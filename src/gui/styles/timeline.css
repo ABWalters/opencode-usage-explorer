@@ -1,0 +1,111 @@
+/* Subagent timeline: names in a gutter, bars on a shared time axis. Row height and chip size come from timeline.tsx. */
+.tu .tu-tl h4 {
+  margin: 0 0 8px;
+}
+.tu .tu-tl-sum {
+  margin: 0 0 10px;
+}
+.tu .tu-tl-body {
+  display: grid;
+  grid-template-columns: minmax(64px, 112px) minmax(0, 1fr);
+  grid-template-areas:
+    ". axis"
+    "names plot";
+  column-gap: 10px;
+  row-gap: 4px;
+}
+.tu .tu-tl-axis {
+  grid-area: axis;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.tu .tu-tl-axis {
+  position: relative;
+  margin-right: 8px;
+}
+.tu .tu-idle-tag {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  font-size: 10px;
+  line-height: 14px;
+}
+.tu .tu-idle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--rule);
+  border-right: 1px dashed var(--rule);
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 4px,
+    color-mix(in srgb, var(--muted) 22%, transparent) 4px 5px
+  );
+}
+.tu .tu-tl-names {
+  grid-area: names;
+  min-width: 0;
+}
+.tu .tu-tl-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--lane);
+  min-width: 0;
+}
+.tu .tu-tl-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tu .tu-tl-name[data-selected] .tu-tl-label {
+  color: var(--ink);
+}
+.tu .tu-fold {
+  flex: none;
+  min-width: 22px;
+  padding: 0 5px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  color: var(--accent-text);
+  font-size: 10px;
+  line-height: 14px;
+}
+.tu .tu-tl-plot {
+  grid-area: plot;
+  position: relative;
+  margin-right: 8px;
+  border-left: 1px solid var(--rule);
+  border-right: 1px solid var(--rule);
+  /* Quarter marks, so parallel bars can be compared across lanes. */
+  background:
+    linear-gradient(
+      to right,
+      transparent calc(25% - 1px),
+      var(--rule) 25%,
+      transparent calc(25% + 1px)
+    )
+    0 0 / 100% 100% no-repeat,
+    linear-gradient(
+      to right,
+      transparent calc(50% - 1px),
+      var(--rule) 50%,
+      transparent calc(50% + 1px)
+    )
+    0 0 / 100% 100% no-repeat,
+    linear-gradient(
+      to right,
+      transparent calc(75% - 1px),
+      var(--rule) 75%,
+      transparent calc(75% + 1px)
+    )
+    0 0 / 100% 100% no-repeat;
+}

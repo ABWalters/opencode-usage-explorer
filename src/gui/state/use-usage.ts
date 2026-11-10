@@ -1,0 +1,98 @@
+import { type Accessor, createMemo, createSignal } from "solid-js"
+import type { Range } from "../../model/range.ts"
+import type { ModelInfo } from "../../types.ts"
+import type { UsageApi } from "../api.ts"
+import { pickServer } from "./machines.ts"
+import { createSchedule, type ScheduleOptions } from "./refresh.ts"
+import { createUi, type View } from "./ui.ts"
+import { useCapacity } from "./use-capacity.ts"
+import { useMachines } from "./use-machines.ts"
+import { useSessions } from "./use-sessions.ts"
+import { useTotals } from "./use-totals.ts"
+
+/**
+ * Composes the usage state. The only module handed a `UsageApi`: it passes each request on to the
+ * state that needs it, and nothing else reads the API. `initialView` and `initialMachine` are read
+ * once, at mount. `capacityOpen` makes the plan limits popover start open (storyboard frames);
+ * nothing is stored. Plan limits load on their own schedule: the machine does not matter to them.
+ * Every refresh probes the machines, then loads the selected one's Totals.
+ */
+export function useUsage(
+  api: UsageApi,
+  options: ScheduleOptions,
+  initialView?: View,
+  initialMachine?: string,
+  initialCapacityOpen = false,
+) {
+  const ui = createUi(initialView)
+  const [chosen, setChosen] = createSignal<string | undefined>(initialMachine)
+  const fleet = useMachines(() => api.machines())
+  const selected = createMemo(() => pickServer(chosen(), fleet.machines(), api.defaultServer()))
+  const machine = createMemo(() => fleet.machines().find((m) => m.server === selected()))
+  /**
+   * The selected machine, when the host says it is offline and there is a selector to leave it by:
+   * nothing is requested from it. A lone machine keeps the plain load-error flow.
+   */
+  const offline = createMemo(() =>
+    fleet.machines().length > 1 && machine()?.online === false ? machine() : undefined,
+  )
+  const loadable = createMemo(() => selected() !== undefined && !offline())
+  const totals = useTotals()
+  const capacity = useCapacity(api, options)
+
+  // The server the shown data belongs to. A change of machine clears the data and the model pick.
+  let scope: string | undefined
+  const refresh = () => {
+    fleet.probe()
+    const server = selected()
+    if (server !== scope) {
+      scope = server
+      totals.reset()
+      ui.setModel(null)
+    }
+    if (server !== undefined && loadable()) totals.start((tz) => api.totals(server, tz))
+  }
+  createSchedule(
+    {
+      visible: options.visible,
+      refreshMs: options.refreshMs,
+      refreshOn: () => [options.refreshOn?.(), selected(), loadable()],
+    },
+    refresh,
+    () => {
+      totals.cancel()
+      fleet.cancel()
+    },
+  )
+
+  /** The Sessions state, made only when the Sessions view is on screen. */
+  const sessions = (models: Accessor<ModelInfo[]>, range: Accessor<Range>) => {
+    // Body mounts only once a server has answered, so the selection is always set here.
+    const server = selected() ?? ""
+    return useSessions(
+      {
+        list: (req) => api.sessions(server, req),
+        detail: (req) => api.session(server, req),
+        day: (req) => api.sessionDay(server, req),
+        toolCalls: (req) => api.toolCalls(server, req),
+        toolCallList: (req) => api.toolCallList(server, req),
+      },
+      { models, range, metric: ui.metric, model: ui.model, narrow: ui.narrow },
+    )
+  }
+  return {
+    ui,
+    totals,
+    capacity,
+    /** Whether the plan limits popover starts open (a storyboard frame's still). */
+    capacityOpen: initialCapacityOpen,
+    sessions,
+    machines: fleet.machines,
+    selected,
+    offline,
+    pick: (server: string) => setChosen(server),
+    retry: refresh,
+  }
+}
+
+export type Usage = ReturnType<typeof useUsage>

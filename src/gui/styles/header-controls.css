@@ -1,0 +1,138 @@
+/* Header controls: the unit toggle, the plan limits ring with its tooltip and popover, and one hover
+   state that every control shares. Scoped under .tu; colours are the plugin's own tokens. */
+
+/* One hover for every control: a neutral fill and a strong border. The accent stays for what is
+   selected, so a hovered control never looks selected and no arc loses contrast. */
+.tu .tu-hit,
+.tu .tu-mode button {
+  border: 1px solid transparent;
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease;
+}
+.tu .tu-hit {
+  border-radius: 999px;
+  color: var(--ink);
+}
+.tu .tu-hit:hover,
+.tu .tu-hit[data-hover],
+.tu .tu-hit[aria-expanded="true"],
+.tu .tu-mode button:not([aria-selected="true"]):hover,
+.tu .tu-pp-trigger:hover,
+.tu .tu-pp-arrow:hover:not(:disabled),
+.tu .tu-machine select:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  border-color: color-mix(in srgb, var(--ink) 60%, transparent);
+}
+.tu .tu-hit:focus-visible,
+.tu .tu-hit[data-focus] {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* The unit toggle is the one control that is a selection: hovered, it keeps its accent tint and
+   text and adds a deeper tint and a strong border, so it never reads less active than at rest. */
+.tu .tu-unit:hover {
+  color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-color: color-mix(in srgb, var(--ink) 60%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tu .tu-hit,
+  .tu .tu-mode button {
+    transition: none;
+  }
+}
+
+/* The unit toggle: one symbol and its word in a rounded square, accent-tinted, so it reads as a
+   control that changes the panel and not as another step arrow. */
+.tu .tu-unit {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px 0 8px;
+  border-radius: 8px;
+  border-color: var(--rule);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  color: var(--accent-text);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tu .tu-dollar {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* The ring. The button is 32 px with a 1 px border, so its 30 px svg fills the content. The arc's
+   outer edge sits 1.5 px inside the svg, so the top-right box is pulled 2.5 px past the column's edge. */
+.tu .tu-ringwrap {
+  position: relative;
+  flex: none;
+}
+.tu .tu-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+.tu .tu-ring svg {
+  display: block;
+  width: 30px;
+  height: 30px;
+}
+.tu .tu-track,
+.tu .tu-arc {
+  fill: none;
+  stroke-width: 3;
+}
+.tu .tu-track {
+  stroke: var(--cap-track);
+}
+.tu .tu-arc {
+  stroke: var(--text);
+  stroke-linecap: round;
+}
+.tu .tu-centre {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 9px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.tu .tu-ring[data-tone="near"] .tu-arc {
+  stroke: var(--cap-fill-warn);
+}
+.tu .tu-ring[data-tone="near"] .tu-centre {
+  color: var(--cap-warn);
+}
+.tu .tu-ring[data-tone="reached"] .tu-arc {
+  stroke: var(--cap-fill-bad);
+  stroke-width: 4;
+}
+.tu .tu-ring[data-tone="reached"] .tu-centre {
+  color: var(--cap-bad);
+  font-size: 15px;
+  line-height: 1;
+}
+.tu .tu-ring[data-tone="stale"] .tu-track,
+.tu .tu-ring[data-tone="error"] .tu-track,
+.tu .tu-ring[data-tone="loading"] .tu-track {
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-dasharray: 2.6 3;
+}
+.tu .tu-ring[data-tone="stale"] .tu-centre {
+  color: var(--cap-warn);
+}
+.tu .tu-ring[data-tone="error"] .tu-centre,
+.tu .tu-ring[data-tone="loading"] .tu-centre {
+  color: var(--muted);
+}

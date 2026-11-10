@@ -1,0 +1,37 @@
+import {
+  type Agg,
+  GROUPS_MAX,
+  TOOLS_MAX,
+  type ToolAgg,
+  type ToolBreakdown,
+} from "../../tool-types.ts"
+import { aggregate, byMetric, split } from "./aggregate.ts"
+import { shellHint } from "./hint.ts"
+import type { Call } from "./types.ts"
+
+/** Groups kept per metric; the union of the three sets is at most `GROUPS_MAX`. */
+const PER_METRIC = GROUPS_MAX / 3
+
+/** A tool's totals, and its groups: the biggest by calls, time and tokens, the rest only counted. */
+function toolAgg(tool: string, calls: Call[]): ToolAgg {
+  const groups = [...split(calls, (c) => c.group)].map(([g, cs]) => aggregate(tool, g, cs))
+  const kept = new Set<Agg>()
+  for (const m of ["calls", "time", "tokens"] as const)
+    for (const g of [...groups].sort(byMetric(m)).slice(0, PER_METRIC)) kept.add(g)
+  return {
+    ...aggregate(tool, tool, calls),
+    groups: [...kept].sort(byMetric("calls")),
+    groupTotal: groups.length,
+  }
+}
+
+/**
+ * The Tool calls tab's first screen, from all the calls of a tree: one entry per tool (subagents
+ * included, the GUI separates them), with its groups. Numbers only, no individual calls.
+ */
+export function breakdownOf(id: string, calls: Call[]): ToolBreakdown {
+  const tools = [...split(calls, (c) => c.tool)]
+    .map(([tool, cs]) => toolAgg(tool, cs))
+    .sort((a, b) => b.n - a.n || a.tool.localeCompare(b.tool))
+  return { id, calls: calls.length, tools: tools.slice(0, TOOLS_MAX), hint: shellHint(calls) }
+}

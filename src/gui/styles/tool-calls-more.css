@@ -1,0 +1,22 @@
+/* Tool calls tab: the shell hint and the subagent section. */
+.tu .tc-hint,
+.tu .tc-foot {
+  margin: 0;
+  font-size: 11px;
+}
+.tu .tc-section {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--rule);
+}
+.tu .tc-section h4 {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

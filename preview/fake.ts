@@ -1,0 +1,34 @@
+import { createFleet } from "../src/fleet/fleet.ts"
+import type { ServerSource, ServerView } from "../src/fleet/source.ts"
+import type { UsageApi } from "../src/gui/api.ts"
+import type { CapacityScenario } from "./fake/capacity.ts"
+import { PLANS, type Scenario } from "./fake/plans.ts"
+import { fakeServer } from "./fake/server.ts"
+
+export type { CapacityScenario } from "./fake/capacity.ts"
+export type { Scenario } from "./fake/plans.ts"
+
+/**
+ * An in-memory stand-in for the host's servers, for previewing the view without OpenCode's database.
+ * Each listed server answers from its own seeded fixture through the same fleet the GUI uses; the
+ * answers follow the same rules as `src/server/` (ranges, model filter, ranking, bucketing).
+ * `now` pins the clock the fixtures are generated against (default: this moment). `capacity` is how
+ * every server answers the plan limits (default: normal).
+ */
+export function createFakeApi(
+  scenario: Scenario,
+  opts: { now?: number; capacity?: CapacityScenario } = {},
+): UsageApi {
+  const now = opts.now ?? Date.now()
+  const plan = PLANS[scenario]
+  const views = new Map<string, ServerView>()
+  for (const spec of plan.servers) {
+    const view = fakeServer(spec, plan, now, opts.capacity)
+    views.set(view.id, view)
+  }
+  const source: ServerSource = {
+    list: () => [...views.keys()],
+    get: (id) => views.get(id),
+  }
+  return createFleet(source, () => now)
+}

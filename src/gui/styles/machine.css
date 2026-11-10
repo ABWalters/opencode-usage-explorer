@@ -1,0 +1,14 @@
+/* Machine selector: a dim label and a native select, sized like the header's pills. */
+.tu .tu-machine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tu .tu-machine select {
+  font: inherit;
+  color: var(--ink);
+  background: none;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  padding: 2px 10px;
+}

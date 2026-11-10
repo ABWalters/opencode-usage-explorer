@@ -1,0 +1,67 @@
+/* Hero: pixel digits, then the period pill (period-pill.css). */
+.tu .tu-hero {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+.tu .tu-digits {
+  height: calc(var(--rows) * 12px);
+  max-width: 100%;
+  fill: var(--ink);
+}
+.tu .tu-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+  max-width: 100%;
+  color: var(--muted);
+}
+
+@container (max-width: 640px) {
+  .tu .tu-digits {
+    height: calc(var(--rows) * 9px);
+  }
+}
+
+/* The caption: the period pill centred under the number, the unit toggle and the model to its right.
+   Narrower than 560 px the pill no longer centres beside them, so both just wrap to the centre. */
+.tu .tu-caption.tu-caption-unit {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 0 20px;
+  width: 100%;
+}
+.tu .tu-caption-side {
+  display: block;
+}
+.tu .tu-caption-after {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-self: start;
+  white-space: nowrap;
+}
+@container (max-width: 560px) {
+  .tu .tu-caption.tu-caption-unit {
+    display: flex;
+    gap: 6px 14px;
+  }
+  .tu .tu-caption-side {
+    display: none;
+  }
+}
+
+/* The indexing notice hangs in the gap under the caption: out of the flow, so the caption never moves. */
+.tu .tu-caption {
+  position: relative;
+}
+.tu .tu-caption > .tu-indexing {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-top: 4px;
+  transform: translateX(-50%);
+  line-height: 18px;
+}

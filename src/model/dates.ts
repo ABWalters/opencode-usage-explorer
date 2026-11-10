@@ -1,0 +1,48 @@
+/** Local-time date helpers shared by the model and the views. Dates use the local time zone. */
+
+export const HOUR_MS = 3_600_000
+export const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+]
+export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+export const pad = (n: number) => String(n).padStart(2, "0")
+
+/** Local midnight of the day containing `ms`, shifted by `days` calendar days. */
+export function startOfDay(ms: number, days = 0): number {
+  const d = new Date(ms)
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days).getTime()
+}
+
+export const startOfHour = (ms: number) => Math.floor(ms / HOUR_MS) * HOUR_MS
+
+/** Monday-first weekday, 0 = Monday. */
+export const weekday = (ms: number) => (new Date(ms).getDay() + 6) % 7
+
+export const shortDate = (ms: number) =>
+  `${new Date(ms).getDate()} ${MONTHS[new Date(ms).getMonth()]}`
+
+/** Local date like `9 Oct`. */
+export const fmtDay = shortDate
+
+/** Local weekday and date like `Tue 17 Nov`. */
+export const dayName = (ms: number) => `${WEEKDAYS[weekday(ms)]} ${shortDate(ms)}`
+
+/** Local date and time like `9 Oct 14:05`. */
+export function fmtDayTime(ms: number): string {
+  const d = new Date(ms)
+  return `${shortDate(ms)} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+/** The timeline's date and time label; the same text as `fmtDayTime`. */
+export const stamp = fmtDayTime

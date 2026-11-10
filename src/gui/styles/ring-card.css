@@ -1,0 +1,84 @@
+/* The ring's tooltip and popover: floating cards under the ring, flush right with the column. */
+.tu .tu-card {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 8px);
+  /* The ring's box reaches 2.5 px past the column: the card's edge meets the column's. */
+  right: 2.5px;
+  padding: 12px 14px;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 16%, transparent);
+}
+/* Tooltip: a small dark chip, two lines, no shadow: a hint, not a second card. */
+.tu .tu-tip {
+  display: grid;
+  grid-template-columns: auto auto auto auto;
+  gap: 4px 8px;
+  align-items: baseline;
+  width: max-content;
+  max-width: calc(100cqw - 28px);
+  padding: 8px 10px;
+  background: var(--ink);
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--bg);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tu .tu-tip-line {
+  display: contents;
+}
+.tu .tu-tip b {
+  color: inherit;
+}
+.tu .tu-tip .tu-dim {
+  color: color-mix(in srgb, var(--bg) 62%, var(--ink));
+}
+.tu .tu-tip-dot {
+  width: 8px;
+  height: 8px;
+  align-self: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bg) 70%, var(--ink));
+}
+.tu .tu-tip-line[data-tone="near"] .tu-tip-dot {
+  background: var(--cap-fill-warn);
+}
+.tu .tu-tip-line[data-tone="reached"] .tu-tip-dot {
+  background: var(--cap-fill-bad);
+}
+.tu .tu-tip-line[data-tone="stale"] .tu-tip-dot,
+.tu .tu-tip-line[data-tone="off"] .tu-tip-dot {
+  background: var(--faint);
+}
+.tu .tu-tip-line[data-tone="near"] .tu-tip-used,
+.tu .tu-tip-line[data-tone="reached"] .tu-tip-used {
+  font-weight: 700;
+}
+.tu .tu-tip .tu-tip-note {
+  grid-column: 1 / -1;
+  padding-top: 4px;
+  border-top: 1px solid color-mix(in srgb, var(--bg) 20%, transparent);
+}
+
+/* The popover: every window per provider, and the refresh. */
+.tu .tu-pop {
+  display: grid;
+  gap: 14px;
+  width: min(440px, calc(100cqw - 28px));
+}
+.tu .tu-pop:focus {
+  outline: none;
+}
+.tu .tu-pop .cap-head {
+  margin-top: 0;
+}
+.tu .tu-pop .cap-rows {
+  gap: 18px;
+}
+.tu .tu-pop .cap-wins {
+  grid-template-columns: 1fr;
+  padding-left: 0;
+}

@@ -1,0 +1,142 @@
+/**
+ * Which group a shell command belongs to: its first real binary, plus the subcommand for the tools
+ * where that is what tells calls apart. Never the arguments. Looks at the first line only.
+ */
+
+export const SCRIPT = "(script)"
+const SUBCOMMAND = new Set(["git", "pnpm", "npm", "gh", "docker", "cargo", "uv", "bun", "mise"])
+/** Flags that take a separate value, so the value is not mistaken for the subcommand. */
+const FLAG_VALUE = new Set(["-C", "-c", "-R", "-H", "-F", "--git-dir", "--work-tree", "--repo"])
+const FLAG_VALUE_MORE = ["--dir", "--filter", "--host", "--manifest-path", "--directory", "--cwd"]
+/** Segments that only set the scene (a directory, a variable) before the real command. */
+const SETUP = new Set(["cd", "pushd", "popd", "export", "set", "source", ".", "unset", "local"])
+/** Banner-like commands that rarely are the point of a `a; b` chain. */
+const NOISE = new Set(["echo", "printf", "sleep", "true", "false", ":", "clear"])
+const LOOPS = new Set(["for", "while", "until", "if", "case", "select", "function"])
+const SHELLS = new Set(["bash", "sh", "zsh"])
+const WRAP = new Set([
+  "nice",
+  "ionice",
+  "time",
+  "timeout",
+  "env",
+  "sudo",
+  "nohup",
+  "command",
+  "exec",
+])
+const ASSIGN = /^[A-Za-z_][A-Za-z0-9_]*=/
+const WORD = /^[a-z][a-z0-9-]*$/
+
+/** Splits on `&&`, `||` and `;` outside quotes, stopping at the first pipe. */
+export function segments(line: string): string[] {
+  const out: string[] = []
+  let cur = ""
+  let quote = ""
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i] as string
+    if (quote) {
+      cur += ch
+      if (ch === quote) quote = ""
+      else if (ch === "\\" && quote === '"') cur += line[++i] ?? ""
+      continue
+    }
+    if (ch === '"' || ch === "'") quote = ch
+    if (ch === "\\") {
+      cur += ch + (line[++i] ?? "")
+      continue
+    }
+    const two = line.slice(i, i + 2)
+    if (two === "&&" || two === "||") {
+      out.push(cur)
+      cur = ""
+      i++
+    } else if (ch === ";") {
+      out.push(cur)
+      cur = ""
+    } else if (ch === "|") {
+      break
+    } else cur += ch
+  }
+  out.push(cur)
+  return out.map((s) => s.trim()).filter(Boolean)
+}
+
+const words = (seg: string) => seg.match(/"[^"]*"?|'[^']*'?|\S+/g) ?? []
+const unquote = (t: string) => t.replace(/^["']|["']$/g, "")
+const base = (t: string) =>
+  unquote(t)
+    .replace(/[)};]+$/, "")
+    .split("/")
+    .filter(Boolean)
+    .pop() ?? ""
+
+/** Drops `nice -n 5`, `timeout 30`, `sudo -u x`, `env A=b`, `A=b` … down to the command itself. */
+function unwrap(tokens: string[]): string[] {
+  let t: string[] = tokens
+  for (;;) {
+    const head = t[0] ?? ""
+    if (ASSIGN.test(head)) t = t.slice(1)
+    else if (WRAP.has(head)) {
+      let i = 1
+      while (i < t.length && ((t[i] as string).startsWith("-") || ASSIGN.test(t[i] as string))) {
+        i += ["-n", "-u", "-g", "-s", "-k"].includes(t[i] as string) ? 2 : 1
+      }
+      if (head === "timeout" || head === "nice") if (/^\d/.test(t[i] ?? "")) i++
+      t = t.slice(i)
+    } else return t
+  }
+}
+
+/** The subcommand words after `bin`, skipping global flags such as `git -C dir`. */
+function sub(bin: string, rest: string[]): string[] {
+  const flagValue = (f: string) => FLAG_VALUE.has(f) || FLAG_VALUE_MORE.includes(f)
+  let i = 0
+  while (i < rest.length && ((rest[i] as string).startsWith("-") || (rest[i] as string)[0] === "+"))
+    i += flagValue(rest[i] as string) ? 2 : 1
+  const out: string[] = []
+  const max = bin === "gh" ? 2 : 1
+  while (out.length < max && WORD.test(unquote(rest[i] ?? "")))
+    out.push(unquote(rest[i++] as string))
+  return out
+}
+
+function classify(seg: string): string | null {
+  const tokens = unwrap(words(seg.replace(/^[({!\s]+/, "")))
+  const first = tokens[0] ?? ""
+  if (!first) return null
+  if (LOOPS.has(first) || /^(\$\(|`|\[|test$)/.test(first)) return SCRIPT
+  const bin = base(first)
+  if (!bin) return null
+  const rest = tokens.slice(1)
+  if (SHELLS.has(bin) || /^python[\d.]*$/.test(bin)) {
+    return /^-[a-z]*c$/.test(rest[0] ?? "") ? `${bin} -c` : bin
+  }
+  if (bin === "mise" && /^(exec|x)$/.test(rest[0] ?? "")) {
+    const at = rest.indexOf("--")
+    return at >= 0 ? classify(rest.slice(at + 1).join(" ")) : "mise exec"
+  }
+  return SUBCOMMAND.has(bin) ? [bin, ...sub(bin, rest)].join(" ") : bin
+}
+
+const isSetup = (seg: string) => {
+  const t = words(seg.replace(/^[({\s]+/, ""))
+  const head = t[0] as string
+  return t.length > 0 && (t.every((w) => ASSIGN.test(w)) || SETUP.has(head) || NOISE.has(head))
+}
+
+/** The first line with a real command in it, else the first line. */
+function pick(command: string): string[] {
+  const lines = command.split("\n").filter((l) => l.trim() && !l.trim().startsWith("#"))
+  const lineSegs = lines.slice(0, 6).map(segments)
+  return lineSegs.find((segs) => segs.some((s) => !isSetup(s))) ?? lineSegs[0] ?? []
+}
+
+/** The group of one shell command (`git status`, `pnpm test`, `rg`, `(script)`), at most 40 chars. */
+export function shellGroup(command: string): string {
+  const segs = pick(command)
+  if (segs.some((s) => /(^|[^<])<<-?\s*['"\\]?\w/.test(s))) return SCRIPT
+  const real = segs.find((s) => !isSetup(s)) ?? segs[0] ?? ""
+  const group = classify(real) ?? "(shell)"
+  return group.length > 40 ? `${group.slice(0, 39)}…` : group
+}

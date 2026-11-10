@@ -1,0 +1,48 @@
+import type { ToolCallsData } from "../../tool-types.ts"
+import { estimateTokens } from "./estimate.ts"
+import { groupOf } from "./group.ts"
+import type { Call } from "./types.ts"
+
+/** Exact usage of one session of the tree, from its own messages. */
+export type Usage = { tokens: number; cost: number; wall: number }
+
+/** What the call builder needs to know about a session: its agent name and depth in the tree. */
+export type UnitFacts = { agent: string; depth: number }
+
+/** The agent name a session shows as: its own, else `main` for the root and `agent` for subagents. */
+export const agentName = (u: UnitFacts) => u.agent || (u.depth === 0 ? "main" : "agent")
+
+/**
+ * The raw rows as calls: grouped, with estimated result tokens. `units[i]` describes
+ * `data.units[i]`. A subagent call carries its child session's exact tokens and cost instead, and
+ * its wall time is the child's own (the call only dispatches it); when several calls resumed one
+ * child, they share it.
+ */
+export function buildCalls(
+  data: ToolCallsData,
+  units: UnitFacts[],
+  usage: Map<string, Usage>,
+): Call[] {
+  const agents = new Map(
+    data.units.map((id, i) => [id, agentName(units[i] ?? { agent: "", depth: 1 })]),
+  )
+  const shares = new Map<string, number>()
+  for (const c of data.calls) if (c.child) shares.set(c.child, (shares.get(c.child) ?? 0) + 1)
+  return data.calls.map((c, id) => {
+    const exact = c.child ? usage.get(c.child) : undefined
+    const share = c.child ? (shares.get(c.child) ?? 1) : 1
+    return {
+      id,
+      tool: c.tool,
+      group: groupOf(c.tool, c.label, c.sub || agents.get(c.child ?? "")),
+      label: c.label,
+      at: c.at,
+      ms: exact ? exact.wall / share : c.ms,
+      tok: exact ? exact.tokens / share : c.tool === "subagent" ? 0 : estimateTokens(c.chars),
+      cost: exact ? exact.cost / share : 0,
+      status: c.status,
+      ...(c.exit === undefined ? {} : { exit: c.exit }),
+      agent: agents.get(data.units[c.u] ?? "") ?? "agent",
+    }
+  })
+}

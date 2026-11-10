@@ -1,0 +1,113 @@
+/* Session detail: tabs, cost, drivers, facts, tool calls. Content sits in a centred --tu-measure
+   column; the timeline tab opts out and uses the whole column. */
+.tu .tu-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--tu-measure)) minmax(0, 1fr);
+  align-content: start;
+  row-gap: 12px;
+  min-width: 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+.tu .tu-detail > * {
+  grid-column: 2;
+}
+.tu .tu-detail > .tu-panel[data-tab="timeline"] {
+  grid-column: 1 / -1;
+}
+.tu .tu-detail h3 {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.tu .tu-detail h4 {
+  margin: 10px 0 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.tu .tu-detail p {
+  margin: 2px 0 0;
+}
+.tu .tu-detail p i,
+.tu .tu-drivers td i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+}
+.tu .tu-detail-cost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.tu .tu-detail-cost strong {
+  font-size: 28px;
+  line-height: 1.2;
+}
+.tu .tu-split {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+}
+.tu .tu-split span {
+  min-width: 2px;
+}
+.tu .tu-drivers th,
+.tu .tu-drivers td {
+  padding: 5px 0 5px 10px;
+}
+.tu .tu-drivers th:first-child,
+.tu .tu-drivers td:first-child {
+  padding-left: 0;
+}
+.tu .tu-drivers tbody tr {
+  border-top: 1px solid var(--rule);
+}
+.tu .tu-drivers[data-zero] td {
+  color: var(--muted);
+}
+.tu .tu-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 8px;
+  padding: 12px 0 2px;
+}
+.tu .tu-facts div {
+  display: grid;
+  gap: 0;
+}
+.tu .tu-facts span {
+  color: var(--muted);
+}
+/* One grid for the list, so names, bars and counts line up. The name column fits the longest
+   name up to 45% of the width; a longer one is cut with an ellipsis (title shows it whole). */
+.tu .tu-tools {
+  display: grid;
+  grid-template-columns: fit-content(45%) minmax(48px, 1fr) auto;
+  gap: 6px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tu .tu-tools li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+.tu .tu-tools .tu-tool-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tu .tu-tools .tu-share-bar {
+  display: block;
+  width: 100%;
+  margin: 0;
+}

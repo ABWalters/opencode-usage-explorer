@@ -1,0 +1,56 @@
+/* Theme tokens: the host's --v2-* colours with fallbacks, surfaces, accent, heat scale and the model
+   palette (a light and a dark shade; light-dark() follows the host's color-scheme). */
+.tu {
+  /* Text: ink (strongest) > text > muted. */
+  --ink: var(--v2-text-text-base, CanvasText);
+  --text: var(--v2-text-text-muted, color-mix(in srgb, CanvasText 70%, transparent));
+  /* The host's faint grey measures 3.8-4.0:1 on the panel surfaces, under WCAG AA. Pulling it a fifth
+     of the way to ink gives 5.0+ in the stand-in light and dark themes and keeps it below --text. */
+  --faint: var(--v2-text-text-faint, color-mix(in srgb, CanvasText 50%, Canvas));
+  --muted: color-mix(in srgb, var(--faint) 80%, var(--ink));
+  /* Surfaces: the real background (only for blending colours), a raised row, and hairlines. */
+  --bg: var(--v2-background-bg-base, Canvas);
+  --raise: var(--v2-background-bg-layer-01, color-mix(in srgb, CanvasText 5%, Canvas));
+  --rule: var(--v2-border-border-base, color-mix(in srgb, CanvasText 14%, transparent));
+  /* Accent: selected pills and the activity scale. */
+  --accent: var(--v2-background-bg-accent, #5b8def);
+  /* The selected pills put accent text on an 18% accent tint: 4.0:1 in the light theme. Toward ink. */
+  --accent-text: color-mix(in srgb, var(--v2-text-text-accent, var(--accent)) 82%, var(--ink));
+  --focus: var(--v2-border-border-focus, var(--accent));
+  --l0: color-mix(in srgb, var(--ink) 12%, transparent);
+  --l1: color-mix(in srgb, var(--accent) 28%, transparent);
+  --l2: color-mix(in srgb, var(--accent) 50%, transparent);
+  --l3: color-mix(in srgb, var(--accent) 75%, transparent);
+  --l4: var(--accent);
+
+  /* Model colours, a light and a dark shade each; light-dark() follows the host's color-scheme. */
+  --tu-m0: light-dark(#7a5cf0, #b9a6ff);
+  --tu-m1: light-dark(#3f63e8, #6f8bff);
+  --tu-m2: light-dark(#17a38a, #4fc4b0);
+  --tu-m3: light-dark(#d99a1f, #e8b866);
+  --tu-m4: light-dark(#e0527c, #ee8aa8);
+  --tu-m5: light-dark(#1b8fc4, #7fd3ff);
+  --tu-m6: light-dark(#7aa10f, #c9e26b);
+  --tu-m7: light-dark(#e0653a, #ff9e7a);
+  --tu-pill: 156px;
+  /* One column rule for the whole panel (base.css): children cap at --tu-max and centre; detail
+     text and tables cap at the narrower --tu-measure. Keep --tu-max + 48px in header.css. */
+  --tu-max: 1000px;
+  --tu-measure: 760px;
+  --tu-gap: 3px;
+
+  /* Plan limits: ok is the ring's neutral text colour (the arc under 80%); near and reached darken
+     in the light theme so that text on the pill's tint keeps 4.5:1 (near 5.2, reached 5.2 light; 9.0
+     and 5.6 dark). */
+  /* Each provider's colour: its name and its pill dot. Near and reached keep amber and red. */
+  --cap-claude: light-dark(#c2501a, #f0875a); /* 4.7:1 on white, 7.2:1 on #161616 */
+  --cap-codex: light-dark(#2f55d4, #7aa0ff); /* 6.2:1 on white, 7.2:1 on #161616 */
+  --cap-ok: var(--text);
+  --cap-warn: light-dark(#8f5506, #f2cf76);
+  --cap-bad: light-dark(#b82d35, #f17471);
+  --cap-fill-warn: light-dark(#c2760a, #f2cf76);
+  --cap-fill-bad: light-dark(#c9343c, #f17471);
+  --cap-track: color-mix(in srgb, var(--ink) 14%, transparent);
+  --cap-tint-warn: color-mix(in srgb, var(--cap-fill-warn) 13%, var(--bg));
+  --cap-tint-bad: color-mix(in srgb, var(--cap-fill-bad) 11%, var(--bg));
+}

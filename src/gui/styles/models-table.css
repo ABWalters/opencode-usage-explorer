@@ -1,0 +1,131 @@
+/* Tables and the models breakdown. */
+.tu .tu-tabs {
+  display: flex;
+  gap: 4px;
+}
+.tu .tu-head-left {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+.tu .tu-tabs button {
+  padding: 3px 10px;
+  color: var(--muted);
+}
+.tu .tu-tabs button:not([aria-selected="true"]):hover {
+  color: var(--ink);
+}
+.tu .tu-tabs [aria-selected="true"] {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.tu table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.tu th,
+.tu td {
+  padding: 7px 8px;
+  text-align: left;
+  white-space: nowrap;
+}
+.tu th {
+  font-weight: 400;
+  color: var(--muted);
+}
+.tu th:first-child,
+.tu td:first-child {
+  padding-left: 0;
+}
+.tu th:last-child,
+.tu td:last-child {
+  padding-right: 0;
+}
+.tu .tu-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tu tfoot td {
+  border-top: 1px solid var(--rule);
+  color: var(--ink);
+  font-weight: 700;
+}
+.tu .tu-share-bar {
+  display: inline-block;
+  width: 120px;
+  height: 6px;
+  margin-right: 10px;
+  vertical-align: middle;
+  background: var(--rule);
+}
+.tu .tu-share-bar i {
+  display: block;
+  height: 100%;
+}
+.tu td:has(.tu-share-bar) {
+  color: var(--muted);
+  white-space: pre;
+}
+.tu tbody tr {
+  border-top: 1px solid var(--rule);
+}
+.tu tbody td {
+  color: var(--ink);
+}
+.tu tbody td:first-child {
+  width: 100%;
+  max-width: 0;
+}
+.tu tbody td:first-child button {
+  max-width: 100%;
+  min-width: 0;
+}
+.tu tbody td:first-child button > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tu tbody tr:hover td {
+  background: color-mix(in srgb, var(--c) 34%, var(--bg));
+}
+.tu tbody tr[data-dim] td {
+  color: var(--muted);
+}
+.tu tbody tr[data-dim] i {
+  opacity: 0.45;
+}
+.tu tbody tr[data-selected] td {
+  background: var(--raise);
+}
+.tu tbody tr[data-selected] td:first-child {
+  box-shadow: -10px 0 0 var(--raise);
+}
+.tu tbody tr[data-selected] td:last-child {
+  box-shadow: 10px 0 0 var(--raise);
+}
+.tu td small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+@container (max-width: 640px) {
+  .tu .tu-wide,
+  .tu small {
+    display: none;
+  }
+}
+
+@container (max-width: 640px) {
+  .tu .tu-share-bar {
+    width: 40px;
+    margin-right: 8px;
+  }
+}
+
+@container (max-width: 640px) {
+  .tu .tu-hint {
+    display: none;
+  }
+}

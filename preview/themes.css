@@ -1,0 +1,57 @@
+/*
+ * Stand-ins for the host's theme tokens, so the preview can show the plugin under more than one theme.
+ * Only the --v2-* tokens the panel's CSS reads are set; the app sets the same names on the document.
+ * Switch live with `setTheme("dark" | "light" | "forest")` in the console, or ?theme=.
+ */
+[data-color-scheme="dark"] {
+  color-scheme: dark;
+  --v2-background-bg-deep: #141318;
+  --v2-background-bg-base: #1c1b22;
+  --v2-background-bg-layer-01: #24232b;
+  --v2-text-text-base: #ececf1;
+  --v2-text-text-muted: #a9a8b5;
+  --v2-text-text-faint: #7b7a88;
+  --v2-border-border-base: #34333d;
+  --v2-border-border-focus: #6c9cff;
+  --v2-background-bg-accent: #3b82f6;
+  --v2-text-text-accent: #7fb0ff;
+}
+[data-color-scheme="light"] {
+  color-scheme: light;
+  --v2-background-bg-deep: #ececef;
+  --v2-background-bg-base: #fafafb;
+  --v2-background-bg-layer-01: #f0f0f3;
+  --v2-text-text-base: #1b1b20;
+  --v2-text-text-muted: #55555f;
+  --v2-text-text-faint: #85858f;
+  --v2-border-border-base: #dcdce2;
+  --v2-border-border-focus: #2563eb;
+  --v2-background-bg-accent: #2563eb;
+  --v2-text-text-accent: #1d4ed8;
+}
+/* A custom dark theme with a different hue, to check nothing is tied to the default accent. */
+[data-color-scheme="forest"] {
+  color-scheme: dark;
+  --v2-background-bg-deep: #0f1a14;
+  --v2-background-bg-base: #14221a;
+  --v2-background-bg-layer-01: #1b2d22;
+  --v2-text-text-base: #e4f0e7;
+  --v2-text-text-muted: #a3bba9;
+  --v2-text-text-faint: #73897a;
+  --v2-border-border-base: #2a4233;
+  --v2-border-border-focus: #5fd68a;
+  --v2-background-bg-accent: #2fb872;
+  --v2-text-text-accent: #6fe0a0;
+}
+body {
+  margin: 0;
+  background: var(--v2-background-bg-deep);
+}
+/* Like the host's side region: a fixed-height box that clips its content. */
+#panel {
+  background: var(--v2-background-bg-base);
+  overflow: hidden;
+}
+#root {
+  height: 100%;
+}

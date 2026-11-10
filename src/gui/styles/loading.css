@@ -1,0 +1,58 @@
+/* Loading: the old content dims while the next loads; first loads show a rippling grid (and, in Totals, scrambling pixels). */
+.tu .tu-grid-wrap,
+.tu .tu-detail-wrap {
+  transition: opacity 0.15s ease;
+}
+.tu .tu-grid-wrap[data-loading],
+.tu .tu-detail-wrap[data-loading] {
+  opacity: 0.55;
+}
+.tu .tu-skeleton-totals {
+  display: contents;
+}
+/* Invisible, but takes the space of the control it stands for. */
+.tu .sk-ghost {
+  visibility: hidden;
+}
+.tu .sk-period {
+  display: block;
+  width: 220px;
+  height: 36px;
+}
+.tu .sk-caption {
+  display: block;
+  width: 200px;
+  height: 20px;
+}
+.tu .tu-ripple {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows), auto);
+  grid-auto-flow: column;
+  gap: var(--tu-gap);
+}
+.tu .tu-cell[data-ripple] {
+  width: 100%;
+  height: auto;
+  border-radius: 2px;
+  background: var(--l0);
+  animation: tu-ripple 2s ease-in-out infinite;
+  animation-delay: calc((var(--c) + var(--r)) * 40ms);
+}
+@keyframes tu-ripple {
+  0%,
+  45%,
+  100% {
+    background: var(--l0);
+    transform: scale(1);
+  }
+  20% {
+    background: var(--accent);
+    transform: scale(1.12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tu .tu-cell[data-ripple] {
+    animation: none;
+  }
+}

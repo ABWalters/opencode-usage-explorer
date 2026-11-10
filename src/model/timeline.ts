@@ -1,0 +1,74 @@
+import type { AgentRow, Metric, SessionDetail } from "../types.ts"
+import { type IdleGap, warpTime } from "./idle.ts"
+
+/** One lane of the timeline: the root session (lane 0) or a subagent. */
+export type Lane = AgentRow & {
+  /** The usage in the active metric, and its share of the rolled-up total. */
+  value: number
+  share: number
+  /** Index of the lane that dispatched it (-1 for the root). */
+  parentLane: number
+  /** Where on the parent's lane it was dispatched, clamped into the timeline, ms. */
+  dispatched: number
+  /** Direct subagents of this lane. */
+  kids: number
+  /** Whether it sent any message in range (otherwise it only has a dispatch point). */
+  ran: boolean
+}
+
+export type Timeline = {
+  start: number
+  end: number
+  /** Root first, then each subagent depth-first with siblings in start order, so a nested subagent follows its parent. */
+  lanes: Lane[]
+  /** The root's message density across the axis. */
+  activity: number[]
+  /** Pauses where nothing ran; the axis squeezes each to a short marker. */
+  idle: IdleGap[]
+  /** A time in [start, end] as 0..1 along that axis. */
+  at: (ms: number) => number
+  own: number
+  subagents: number
+  total: number
+}
+
+/** The session as lanes over time: when each subagent ran, where it was dispatched from, and what it used. */
+export function timeline(d: SessionDetail, metric: Metric): Timeline {
+  const value = (a: AgentRow) => (metric === "cost" ? a.cost : a.tokens)
+  const total = metric === "cost" ? d.cost : d.tokens
+  const kidsOf = new Map<number, AgentRow[]>()
+  for (const a of d.agents)
+    if (a.depth > 0) kidsOf.set(a.parent, [...(kidsOf.get(a.parent) ?? []), a])
+  const startOf = (a: AgentRow) => a.first ?? a.created
+  const lanes: Lane[] = []
+  const add = (a: AgentRow, parentLane: number) => {
+    const kids = (kidsOf.get(a.unit) ?? []).sort(
+      (x, y) => startOf(x) - startOf(y) || x.unit - y.unit,
+    )
+    const at = lanes.length
+    lanes.push({
+      ...a,
+      value: value(a),
+      share: total > 0 ? value(a) / total : 0,
+      parentLane,
+      dispatched: Math.min(d.last, Math.max(d.first, a.created || startOf(a))),
+      kids: kids.length,
+      ran: a.first !== null,
+    })
+    for (const k of kids) add(k, at)
+  }
+  const root = d.agents.find((a) => a.depth === 0)
+  if (root) add(root, -1)
+  const own = root ? value(root) : 0
+  return {
+    start: d.first,
+    end: d.last,
+    lanes,
+    activity: d.activity,
+    idle: d.idle,
+    at: warpTime(d.first, d.last, d.idle),
+    own,
+    subagents: total - own,
+    total,
+  }
+}

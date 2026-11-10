@@ -1,0 +1,112 @@
+/* Panel shell: the scroll root, the .tu column, resets, shared helpers and notices. */
+/*
+ * Colours come from the host's theme tokens (--v2-*), which the app sets on the document and updates when the
+ * theme or light/dark mode changes, so nothing here needs a reload. The fallbacks only matter outside the app.
+ */
+
+/* The panel host gives its content a fixed height, so the wrapper is the scroll root for both modes. */
+.tu-wrap {
+  container-type: inline-size;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.tu {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  width: 100%;
+  min-width: 0;
+  padding: 20px 24px 32px;
+  background: transparent;
+  color: var(--text);
+  font: 400 12px / 1.5 var(--tu-font, ui-monospace, monospace);
+}
+/* The column rule: every section caps at --tu-max and centres when the panel is wider. */
+.tu > * {
+  width: 100%;
+  max-width: var(--tu-max);
+  margin-inline: auto;
+}
+.tu *,
+.tu *::before,
+.tu *::after {
+  box-sizing: border-box;
+}
+.tu button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.tu button:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: 2px;
+}
+.tu h2 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.tu b,
+.tu strong {
+  font-weight: 700;
+  color: var(--ink);
+}
+.tu .tu-dim {
+  color: var(--muted);
+}
+
+@container (max-width: 640px) {
+  .tu {
+    gap: 22px;
+    padding: 16px 14px 24px;
+  }
+}
+
+.tu .tu-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.tu .tu-status {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 48px 0;
+  color: var(--muted);
+}
+
+/* Retry controls share the clear-link style, whichever view or notice they sit in. */
+.tu .tu-clear,
+.tu .tu-retry {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.tu .tu-empty {
+  margin: 24px 0;
+  text-align: center;
+}
+.tu .tu-refresh-error {
+  margin: 0;
+}
+/* The indexing notice: inline in a caption or note row, muted, never wrapping inside itself. */
+.tu .tu-indexing {
+  color: var(--muted);
+  white-space: nowrap;
+}

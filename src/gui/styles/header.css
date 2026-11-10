@@ -1,0 +1,67 @@
+/* The top row: Mode and the machine at the left, the plan limits ring at the right edge of the same
+   column. Mode, machine and ring share one row down to 420 px. */
+.tu .tu-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+}
+.tu .tu-top-left {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px 12px;
+  min-width: 0;
+}
+.tu .tu-top-right {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  /* The arc sits 2.5 px inside its 32 px box: the column's edge is the arc's, not the box's. */
+  margin-right: -2.5px;
+}
+
+.tu .tu-mode {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  flex: none;
+  width: var(--tu-pill);
+  padding: 2px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+}
+/* A highlight that slides to the selected side. */
+.tu .tu-mode::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc(50% - 2px);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  transition: transform 0.25s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.tu .tu-mode[data-index="1"]::before {
+  transform: translateX(100%);
+}
+.tu .tu-mode button {
+  position: relative;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: var(--muted);
+  transition: color 0.2s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tu .tu-mode::before,
+  .tu .tu-mode button {
+    transition: none;
+  }
+}
+.tu .tu-mode [aria-selected="true"] {
+  color: var(--accent-text);
+  font-weight: 700;
+}

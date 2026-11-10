@@ -1,0 +1,66 @@
+import { For, Show } from "solid-js"
+import { stamp } from "../../model/dates.ts"
+import { elapsed } from "../../model/format.ts"
+import type { IdleGap } from "../../model/idle.ts"
+import { LANE } from "./constants.ts"
+import type { ShownLane } from "./rows.ts"
+
+/** Idle gaps across the plot: a hatched band each, behind the lanes. */
+export function IdleMarks(props: { idle: IdleGap[]; pct: (ms: number) => number }) {
+  return (
+    <For each={props.idle}>
+      {(g) => (
+        <i
+          class="tu-idle"
+          title={`Idle ${elapsed(g.to - g.from)} · ${stamp(g.from)} – ${stamp(g.to)}`}
+          style={{
+            left: `${props.pct(g.from)}%`,
+            width: `${props.pct(g.to) - props.pct(g.from)}%`,
+          }}
+        />
+      )}
+    </For>
+  )
+}
+
+/** Thin lines from each subagent's dispatch point on its parent's lane down to its own row. */
+export function Connectors(props: {
+  rows: ShownLane[]
+  rowOf: Map<number, number>
+  pct: (ms: number) => number
+}) {
+  const parentRow = (r: ShownLane) => props.rowOf.get(r.lane.parentLane) ?? 0
+  return (
+    <For each={props.rows.filter((r) => r.lane.parentLane >= 0)}>
+      {(r) => {
+        const x = () => props.pct(r.lane.dispatched)
+        return (
+          <>
+            <i
+              class="tu-conn"
+              style={{
+                left: `${x()}%`,
+                top: `${parentRow(r) * LANE + LANE / 2}px`,
+                height: `${(r.row - parentRow(r)) * LANE}px`,
+              }}
+            />
+            <i
+              class="tu-dot"
+              style={{ left: `${x()}%`, top: `${parentRow(r) * LANE + LANE / 2}px` }}
+            />
+            <Show when={r.lane.ran && props.pct(r.lane.first as number) > x()}>
+              <i
+                class="tu-conn-h"
+                style={{
+                  left: `${x()}%`,
+                  width: `${props.pct(r.lane.first as number) - x()}%`,
+                  top: `${r.row * LANE + LANE / 2}px`,
+                }}
+              />
+            </Show>
+          </>
+        )
+      }}
+    </For>
+  )
+}

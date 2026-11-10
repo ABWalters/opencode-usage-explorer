@@ -1,0 +1,60 @@
+import { render } from "solid-js/web"
+import type { UsageApi } from "../src/gui/api.ts"
+import { UsageView } from "../src/gui/panel.tsx"
+import "../src/gui/styles/index.css"
+import { type CapacityScenario, createFakeApi } from "./fake.ts"
+import "./themes.css"
+
+// ?theme=dark|light|forest (default dark), ?width=<px> (default 760), ?height=<px> (default 900).
+const params = new URLSearchParams(location.search)
+const width = Number(params.get("width") ?? 760)
+const height = Number(params.get("height") ?? 900)
+const panel = document.getElementById("panel") as HTMLElement
+panel.style.cssText = `width:${width}px;height:${height}px`
+
+// Changing the attribute is all a host theme switch does: the tokens change under the mounted view.
+const setTheme = (name: string) => document.documentElement.setAttribute("data-color-scheme", name)
+;(window as unknown as { setTheme: typeof setTheme }).setTheme = setTheme
+setTheme(params.get("theme") ?? "dark")
+
+// The preview API (bun preview/serve.ts) answers the same three calls the host's RPC does.
+const call = async (path: string, body: unknown) => {
+  const response = await fetch(`http://localhost:5192${path}`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) throw new Error(await response.text())
+  return response.json()
+}
+// ?machines=one|two|offline swaps the real-DB API for the fake fleet (preview/fake.ts);
+// ?machine=<server id> opens that machine first (e.g. ssh:host-b).
+const fakeFleet = {
+  one: "populated",
+  two: "two-machines",
+  offline: "host-b-offline",
+} as const
+const fake = params.get("machines") as keyof typeof fakeFleet | null
+// The real-DB API has no credentials to read limits with: they come from the fake fleet,
+// ?capacity=normal|near|reached|stale|loading|signed-out|error (default normal).
+const limits = createFakeApi("populated", {
+  capacity: (params.get("capacity") as CapacityScenario | null) ?? "normal",
+})
+const api: UsageApi =
+  fake && fake in fakeFleet
+    ? createFakeApi(fakeFleet[fake])
+    : {
+        defaultServer: () => "preview",
+        machines: async () => [{ server: "preview", name: "preview", online: true }],
+        totals: (_server, tz) => call("/totals", { tz }),
+        capacity: (force) => limits.capacity(force),
+        sessions: (_server, req) => call("/sessions", req),
+        session: (_server, req) => call("/session", req),
+        sessionDay: (_server, req) => call("/sessionDay", req),
+        toolCalls: (_server, req) => call("/toolCalls", req),
+        toolCallList: (_server, req) => call("/toolCallList", req),
+      }
+
+render(
+  () => <UsageView api={api} machine={params.get("machine") ?? undefined} />,
+  document.getElementById("root") as HTMLElement,
+)

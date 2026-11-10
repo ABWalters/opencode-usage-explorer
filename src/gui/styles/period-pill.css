@@ -1,0 +1,113 @@
+/* Period pill: ‹ [Last 7 days · 20 – 26 Nov ▾] › and its grouped menu. */
+.tu .tu-pp {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+.tu .tu-pp-menu {
+  min-width: 0;
+}
+.tu .tu-pp-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 3px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.tu .tu-pp-trigger > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* At 420 px the dates would push the unit toggle onto a second row. They stay in the menu. */
+@container (max-width: 480px) {
+  .tu .tu-pp-dates {
+    display: none;
+  }
+}
+.tu .tu-pp-trigger:hover,
+.tu .tu-pp-trigger[aria-expanded="true"] {
+  border-color: var(--muted);
+}
+.tu .tu-pp-caret {
+  flex: none;
+  color: var(--muted);
+}
+.tu .tu-pp-arrow {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1;
+}
+.tu .tu-pp-arrow:hover:not(:disabled) {
+  border-color: var(--muted);
+}
+.tu .tu-pp-arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+/* The menu floats under the pill and never resizes the hero. */
+.tu .tu-pp-panel {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 2px;
+  width: min(340px, calc(100cqw - 28px));
+  padding: 8px;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 16%, transparent);
+}
+.tu .tu-pp-head {
+  margin: 6px 6px 2px;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tu .tu-pp-panel > div:first-child .tu-pp-head {
+  margin-top: 2px;
+}
+.tu .tu-pp-row {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 6px;
+  border-radius: 6px;
+  color: var(--ink);
+  text-align: left;
+  white-space: nowrap;
+}
+.tu .tu-pp-row > .tu-dim {
+  font-size: 11px;
+}
+.tu .tu-pp-row:hover {
+  background: var(--raise);
+}
+.tu .tu-pp-row[aria-checked="true"] {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  font-weight: 700;
+}
+.tu .tu-pp-mark {
+  display: grid;
+  place-items: center;
+  color: var(--accent-text);
+}

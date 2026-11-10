@@ -1,0 +1,47 @@
+import type { Agg } from "../../tool-types.ts"
+import type { Call, Metric } from "./types.ts"
+
+export const METRICS: { id: Metric; label: string }[] = [
+  { id: "calls", label: "Calls" },
+  { id: "time", label: "Time" },
+  { id: "tokens", label: "Est. tokens" },
+]
+
+const percentile = (sorted: number[], p: number) =>
+  sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] ?? 0
+
+/** The totals of a set of calls, all under one tool and group. */
+export function aggregate(tool: string, group: string, calls: Call[]): Agg {
+  const times = calls.map((c) => c.ms).sort((a, b) => a - b)
+  const sum = (f: (c: Call) => number) => calls.reduce((n, c) => n + f(c), 0)
+  return {
+    tool,
+    group,
+    n: calls.length,
+    ms: sum((c) => c.ms),
+    tok: sum((c) => c.tok),
+    cost: sum((c) => c.cost),
+    p50: percentile(times, 0.5),
+    p95: percentile(times, 0.95),
+    max: times[times.length - 1] ?? 0,
+    errors: calls.filter((c) => c.status !== "ok").length,
+  }
+}
+
+export const metricValue = (a: Agg, m: Metric) =>
+  m === "calls" ? a.n : m === "time" ? a.ms : a.tok
+
+/** Biggest first under the metric, then most calls, then by name. */
+export const byMetric = (m: Metric) => (a: Agg, b: Agg) =>
+  metricValue(b, m) - metricValue(a, m) || b.n - a.n || a.group.localeCompare(b.group)
+
+/** Splits a list by a key, keeping each key's calls in their order. */
+export function split<T>(items: T[], key: (item: T) => string): Map<string, T[]> {
+  const out = new Map<string, T[]>()
+  for (const item of items) {
+    const list = out.get(key(item))
+    if (list) list.push(item)
+    else out.set(key(item), [item])
+  }
+  return out
+}

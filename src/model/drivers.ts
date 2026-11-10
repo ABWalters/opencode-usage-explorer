@@ -1,0 +1,46 @@
+import type { Driver, ModelInfo, Rate, Row } from "../types.ts"
+
+export type { Driver } from "../types.ts"
+
+export type Tokens = Record<Driver["key"], number>
+
+/** Relative price of each token type when a model has no listed rate. */
+const FALLBACK: Rate = [1, 5, 0.1, 1.25]
+
+/**
+ * Driver costs are tokens × the model's listed rate, scaled so they add up to the recorded cost;
+ * without a rate the usual price ratios stand in. Returns the drivers largest first, and the
+ * tokens of each type.
+ */
+export function driversOf(
+  rows: Row[],
+  models: ModelInfo[],
+  cost: number,
+): { drivers: Driver[]; tokens: Tokens } {
+  const tokens: Tokens = { output: 0, cacheWrite: 0, cacheRead: 0, input: 0 }
+  const weighted: Tokens = { output: 0, cacheWrite: 0, cacheRead: 0, input: 0 }
+  for (const r of rows) {
+    const rate = models[r.m]?.rate ?? FALLBACK
+    const out = r.output + r.reasoning
+    tokens.output += out
+    tokens.cacheWrite += r.cacheWrite
+    tokens.cacheRead += r.cacheRead
+    tokens.input += r.input
+    weighted.output += out * rate[1]
+    weighted.cacheWrite += r.cacheWrite * rate[3]
+    weighted.cacheRead += r.cacheRead * rate[2]
+    weighted.input += r.input * rate[0]
+  }
+  const weightTotal = weighted.output + weighted.cacheWrite + weighted.cacheRead + weighted.input
+  const scale = weightTotal > 0 ? cost / weightTotal : 0
+  const label = {
+    output: "Output",
+    cacheWrite: "Cache write",
+    cacheRead: "Cache read",
+    input: "Input",
+  } as const
+  const drivers = (Object.keys(label) as Driver["key"][])
+    .map((key) => ({ key, label: label[key], tokens: tokens[key], cost: weighted[key] * scale }))
+    .sort((a, b) => b.cost - a.cost || b.tokens - a.tokens)
+  return { drivers, tokens }
+}

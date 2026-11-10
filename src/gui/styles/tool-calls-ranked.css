@@ -1,0 +1,119 @@
+/* Tool calls tab, part 2: the worst calls under a group, expanded commands, ranked calls, subagents. */
+/* the worst calls under a group */
+.tu .tc-worst {
+  display: grid;
+  gap: 8px;
+  margin: 2px 0 8px 24px;
+  padding: 8px 10px;
+  background: var(--raise);
+  border-radius: 8px;
+}
+.tu .tc-worst ul {
+  display: grid;
+  gap: 8px;
+}
+.tu .tc-call > button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  width: 100%;
+  column-gap: 10px;
+  text-align: left;
+  color: var(--text);
+}
+.tu .tc-call-v {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.tu .tc-call-meta {
+  grid-column: 1 / -1;
+  min-width: 0;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.tu .tc-on {
+  color: var(--ink);
+  font-weight: 700;
+}
+.tu .tc-flag {
+  margin-left: 4px;
+  padding: 0 6px;
+  white-space: nowrap;
+  border-radius: 999px;
+  font-size: 10px;
+}
+.tu .tc-error {
+  background: var(--cap-tint-bad);
+  color: var(--cap-bad);
+}
+.tu .tc-timeout {
+  background: var(--cap-tint-warn);
+  color: var(--cap-warn);
+}
+.tu .tc-full {
+  margin: 4px 0 2px;
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  color: var(--ink);
+  font:
+    11px ui-monospace,
+    Menlo,
+    monospace;
+}
+.tu .tc-full-meta {
+  margin: 0 0 4px;
+  font-size: 11px;
+}
+
+/* ranked calls */
+.tu .tc-calls > li {
+  border-top: 1px solid var(--rule);
+}
+.tu .tc-calls > li > button {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  grid-template-areas: "rank name v" ". bar bar" ". meta meta";
+  gap: 3px 10px;
+  width: 100%;
+  padding: 8px 0;
+  text-align: left;
+  color: var(--text);
+}
+.tu .tc-rank {
+  grid-area: rank;
+  color: var(--muted);
+  text-align: right;
+  font-size: 11px;
+}
+.tu .tc-calls .tc-name {
+  grid-area: name;
+}
+.tu .tc-calls .tc-v {
+  grid-area: v;
+}
+.tu .tc-calls .tc-bar {
+  grid-area: bar;
+}
+.tu .tc-calls .tc-call-meta {
+  grid-area: meta;
+}
+.tu .tc-calls .tc-full,
+.tu .tc-calls .tc-full-meta {
+  margin-left: 32px;
+}
+.tu .tc-tag {
+  display: inline-block;
+  max-width: 52%;
+  margin-right: 6px;
+  padding: 0 6px;
+  overflow: hidden;
+  vertical-align: bottom;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+}

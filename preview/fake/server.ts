@@ -1,0 +1,59 @@
+import type { ServerView, UsageRpc } from "../../src/fleet/source.ts"
+import type { Info } from "../../src/types.ts"
+import type { Fixture } from "../fixtures/model.ts"
+import { type FixtureOptions, makeFixture } from "../fixtures.ts"
+import { type CapacityScenario, capacityOf } from "./capacity.ts"
+import type { Plan, ServerSpec } from "./plans.ts"
+import { sessionDayOf, sessionOf } from "./session.ts"
+import { sessionsOf } from "./sessions.ts"
+import { toolCallListOf, toolCallsOf } from "./tool-calls.ts"
+import { totalsOf } from "./totals.ts"
+
+/** Answers one call after the plan's delay, or rejects as a down server does. */
+function respond<T>(plan: Plan, spec: ServerSpec, work: () => T): Promise<T> {
+  if (spec.down) return Promise.reject({ type: "rpc.unavailable", message: spec.down })
+  if (plan.never) return new Promise<T>(() => {})
+  if (!plan.delay) return Promise.resolve().then(work)
+  return new Promise<T>((resolve, reject) =>
+    setTimeout(() => {
+      try {
+        resolve(work())
+      } catch (e) {
+        reject(e)
+      }
+    }, plan.delay),
+  )
+}
+
+/** The server's ref as the fleet reads it: its id, display name and the five RPC methods. */
+export function fakeServer(
+  spec: ServerSpec,
+  plan: Plan,
+  now: number,
+  capacity: CapacityScenario = "normal",
+): ServerView {
+  let calls = 0
+  const options: FixtureOptions = { seed: spec.seed, scale: spec.scale }
+  const fx: Fixture = makeFixture(now, options)
+  const info: Info = { host: spec.host, dbKey: `fake:${spec.host}` }
+  const rpc: UsageRpc = {
+    info: () => respond(plan, spec, () => info),
+    totals: (input) => respond(plan, spec, () => totalsOf(fx, input.tz)),
+    capacity: () =>
+      capacity === "loading"
+        ? new Promise(() => {})
+        : respond(plan, spec, () => capacityOf(capacity, now, ++calls)),
+    sessions: (req) => respond(plan, spec, () => sessionsOf(fx, req)),
+    session: (req) => respond(plan, spec, () => sessionOf(fx, req)),
+    sessionDay: (req) => respond(plan, spec, () => sessionDayOf(fx, req)),
+    toolCalls: (req) => respond(plan, spec, () => toolCallsOf(fx, req)),
+    toolCallList: (req) => respond(plan, spec, () => toolCallListOf(fx, req)),
+  }
+  return {
+    id: spec.local ? "sidecar" : `ssh:${spec.host}`,
+    name: spec.host,
+    local: spec.local,
+    compatible: true,
+    rpc,
+  }
+}

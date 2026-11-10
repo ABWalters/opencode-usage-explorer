@@ -1,0 +1,18 @@
+import { createSignal } from "solid-js"
+import type { Machine } from "../../fleet/types.ts"
+
+/** The machines the host lists, probed on demand. A probe that finishes after a newer one is dropped. */
+export function useMachines(list: () => Promise<Machine[]>) {
+  const [machines, setMachines] = createSignal<Machine[]>([])
+  let seq = 0
+  return {
+    machines,
+    probe: () => {
+      const id = ++seq
+      list().then((value) => {
+        if (id === seq) setMachines(value)
+      })
+    },
+    cancel: () => seq++,
+  }
+}

@@ -1,0 +1,97 @@
+/* Plan limits: the popover's parts (the ring and its tooltip are in header-controls.css). */
+.tu .cap-dim {
+  color: var(--muted);
+}
+.tu .cap-pct {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The popover's head: its title, and the refresh at the right. */
+.tu .cap-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 24px;
+}
+.tu .cap-rows {
+  display: grid;
+  gap: 26px;
+}
+.tu .cap-row {
+  --prov: var(--cap-ok);
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  align-items: center;
+  gap: 4px 12px;
+}
+.tu .cap-row[data-provider="claude"] {
+  --prov: var(--cap-claude);
+}
+.tu .cap-row[data-provider="codex"] {
+  --prov: var(--cap-codex);
+}
+.tu .cap-row > b:first-child {
+  align-self: start;
+  font-size: 13px;
+  letter-spacing: 0.01em;
+  color: var(--prov);
+}
+.tu .cap-row[data-state="unavailable"] > b:first-child {
+  color: var(--muted);
+}
+.tu .cap-row > :not(b:first-child) {
+  grid-column: 2;
+}
+.tu .cap-wins {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 20px;
+  padding-left: 14px;
+}
+.tu .cap-win {
+  display: grid;
+  grid-template-columns: 44px minmax(36px, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.tu .cap-win > .cap-dim:first-child {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.tu .cap-val {
+  display: grid;
+  min-width: 12ch;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.tu .cap-win[data-tone="near"] .cap-pct {
+  color: var(--cap-warn);
+}
+.tu .cap-win[data-tone="reached"] .cap-pct,
+.tu .cap-flag {
+  color: var(--cap-bad);
+}
+.tu .cap-banner {
+  color: var(--muted);
+}
+.tu .cap-problem {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: var(--muted);
+}
+
+@container (max-width: 640px) {
+  .tu .cap-row {
+    grid-template-columns: 1fr;
+  }
+  .tu .cap-row > :not(b:first-child) {
+    grid-column: 1;
+  }
+  .tu .cap-wins {
+    grid-template-columns: 1fr;
+  }
+}

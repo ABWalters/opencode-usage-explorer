@@ -1,0 +1,48 @@
+// Serves the RPC methods from the real OpenCode database, read-only, for the browser preview.
+// Run with: bun preview/serve.ts   (OPENCODE_USAGE_DB overrides the path; PORT overrides 5192)
+import { createUsage } from "../src/server/usage.ts"
+import type { CallsRequest, ToolCallsRequest } from "../src/tool-types.ts"
+import type { SessionDayRequest, SessionRequest, SessionsRequest } from "../src/types.ts"
+
+// No model list outside the host, so listed rates are empty and the fallback prices apply.
+const usage = createUsage({ listModels: async () => [] })
+
+const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type" }
+
+Bun.serve({
+  port: Number(process.env.PORT ?? 5192),
+  async fetch(req) {
+    if (req.method === "OPTIONS") return new Response(null, { headers: cors })
+    const { pathname } = new URL(req.url)
+    const body: unknown = await req.json().catch(() => ({}))
+    const started = performance.now()
+    try {
+      const result =
+        pathname === "/totals"
+          ? await usage.totals(body as { tz?: string })
+          : pathname === "/sessions"
+            ? await usage.sessions(body as SessionsRequest)
+            : pathname === "/session"
+              ? await usage.session(body as SessionRequest)
+              : pathname === "/sessionDay"
+                ? await usage.sessionDay(body as SessionDayRequest)
+                : pathname === "/toolCalls"
+                  ? await usage.toolCalls(body as ToolCallsRequest)
+                  : pathname === "/toolCallList"
+                    ? await usage.toolCallList(body as CallsRequest)
+                    : undefined
+      if (!result) return new Response("not found", { status: 404, headers: cors })
+      const json = JSON.stringify(result)
+      console.log(
+        `${pathname} ${Math.round(performance.now() - started)} ms ${(json.length / 1024).toFixed(1)} KB`,
+      )
+      return new Response(json, { headers: { ...cors, "content-type": "application/json" } })
+    } catch (e) {
+      return new Response(String(e instanceof Error ? e.message : e), {
+        status: 500,
+        headers: cors,
+      })
+    }
+  },
+})
+console.log(`token-usage preview API on http://localhost:${process.env.PORT ?? 5192}`)
