@@ -1,0 +1,72 @@
+import { For, Show } from "solid-js"
+import {
+  NAMES,
+  okWindows,
+  SHORT,
+  span,
+  tightest,
+  toneOf,
+  unavailable,
+} from "../../model/capacity.ts"
+import { staleNote } from "../../model/ring.ts"
+import type { ProviderCapacity } from "../../types.ts"
+import type { Limits } from "../state/use-capacity.ts"
+import { Refresh } from "./refresh.tsx"
+import { ProviderRow } from "./rows.tsx"
+
+/** One provider, one line: a tone dot, its tightest window and when it resets. */
+function Line(props: { p: ProviderCapacity; now: number; stale: boolean }) {
+  const w = () => tightest(okWindows(props.p))
+  const off = () => unavailable(props.p)
+  const tone = () => (props.stale ? "stale" : toneOf(w()?.used ?? 0))
+  return (
+    <div class="tu-tip-line" data-provider={props.p.id} data-tone={w() ? tone() : "off"}>
+      <i class="tu-tip-dot" aria-hidden="true" />
+      <b>{NAMES[props.p.id]}</b>
+      <Show when={w()} fallback={<span class="tu-dim">{off()?.short ?? "unavailable"}</span>}>
+        {(win) => (
+          <>
+            <span class="tu-tip-used">
+              {SHORT[win().kind]} {Math.round(win().used)}% used
+            </span>
+            <span class="tu-dim">resets in {span(win().resetsAt - props.now)}</span>
+          </>
+        )}
+      </Show>
+    </div>
+  )
+}
+
+/** The hover and focus tooltip: a dark chip with the tightest window per account. */
+export function LimitsTip(props: { limits: Limits; providers: ProviderCapacity[] }) {
+  return (
+    <div class="tu-card tu-tip" role="tooltip" id="tu-tip">
+      <For each={props.providers}>
+        {(p) => <Line p={p} now={props.limits.now()} stale={props.limits.stale()} />}
+      </For>
+      <Show when={props.limits.stale()}>
+        <span class="tu-dim tu-tip-note">{staleNote(props.limits.readAt())}</span>
+      </Show>
+    </div>
+  )
+}
+
+/** The click popover: every window per provider (or why not), and the refresh. */
+export function LimitsMenu(props: { limits: Limits; providers: ProviderCapacity[] }) {
+  const l = () => props.limits
+  return (
+    <div class="tu-card tu-pop" role="dialog" aria-label="Plan limits" id="tu-menu" tabindex="-1">
+      <div class="cap-head">
+        <h2>Plan limits</h2>
+        <Refresh limits={l()} />
+      </div>
+      <div class="cap-rows">
+        <For each={props.providers}>
+          {(p) => (
+            <ProviderRow p={p} now={l().now()} neutral={l().stale()} retry={() => l().refresh()} />
+          )}
+        </For>
+      </div>
+    </div>
+  )
+}
