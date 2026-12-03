@@ -1,0 +1,104 @@
+import * as z from "zod/mini"
+import { list, MODELS_MAX, ModelInfo, modelKeys, num, str } from "./shared.ts"
+
+export const Driver = z.object({
+  key: z.enum(["output", "cacheWrite", "cacheRead", "input"]),
+  label: str,
+  tokens: num,
+  cost: num,
+})
+
+/** One session of a tree: the root (depth 0) or a subagent, with what it used itself. */
+export const AgentRow = z.object({
+  /** Index into the tree's units, root first; `parent` points into the same list. */
+  unit: num,
+  depth: num,
+  agent: str,
+  title: str,
+  /** The model that cost (or used) the most in this session; -1 when it sent nothing. */
+  model: num,
+  tokens: num,
+  cost: num,
+  messages: num,
+  /** First message and end of the last one, ms; null when it sent nothing. */
+  first: z.nullable(num),
+  last: z.nullable(num),
+  /** The unit that dispatched it (-1 for the root) and when its session was created, ms. */
+  parent: num,
+  created: num,
+})
+
+/** A stretch where nothing in the session ran, ms. */
+export const IdleGap = z.object({ from: num, to: num })
+
+/** The most subagents (and idle gaps) one detail lists; the rest only count in the totals. */
+export const AGENTS_MAX = 600
+export const IDLE_MAX = 500
+
+export const SessionDetail = z.object({
+  first: num,
+  last: num,
+  minutes: num,
+  tokens: num,
+  cost: num,
+  /** The model that cost (or used) the most. */
+  model: num,
+  messages: num,
+  drivers: list(Driver, 4),
+  hitRate: num,
+  peakContext: num,
+  /** The root session's own messages per slice of the timeline axis (idle gaps squeezed). */
+  activity: list(num, 48),
+  idle: list(IdleGap, IDLE_MAX),
+  tools: list(z.tuple([str, num]), 300),
+  compactions: num,
+  /** Every session in the tree, root first. Their own usage adds up to `tokens` and `cost`. */
+  agents: list(AgentRow, AGENTS_MAX),
+  /** How many sessions of the tree are not in `agents` (the smallest ones, when the tree is huge). */
+  omittedAgents: num,
+})
+
+/** One local calendar day of a session, midnight to midnight; a message belongs to the day it started on. */
+export const Day = z.object({
+  start: num,
+  end: num,
+  active: z.boolean(),
+  cost: num,
+  tokens: num,
+  messages: num,
+  /** First message and the end of the last one, clipped to the day; the day's start when empty. */
+  first: num,
+  last: num,
+})
+export const DAYS_MAX = 800
+
+export const SessionRequest = z.object({
+  /** The root session's id. */
+  id: str,
+  models: modelKeys,
+})
+
+/** One root session as the detail view needs it: the summary, never the per-message rows. */
+export const SessionSummary = z.object({
+  id: str,
+  title: str,
+  /** In the order the caller asked for (so colours match the rest of the view), unseen models after. */
+  models: list(ModelInfo, MODELS_MAX),
+  /** Null when the session has no messages. */
+  detail: z.nullable(SessionDetail),
+  /** Every calendar day from the first message to the last, empty ones included. */
+  days: list(Day, DAYS_MAX),
+})
+
+/** The same session restricted to the messages that started in [from, to): one day of it. */
+export const SessionDayRequest = z.object({
+  id: str,
+  /** The summary's model keys, in its order, so model indexes and colours match. */
+  models: modelKeys,
+  from: num,
+  to: num,
+})
+export const SessionDay = z.object({
+  models: list(ModelInfo, MODELS_MAX),
+  detail: z.nullable(SessionDetail),
+})
