@@ -1,0 +1,55 @@
+import { describe, expect, test } from "bun:test"
+import { overall, problem, span, unavailable } from "../src/model/capacity.ts"
+import type { ProviderCapacity } from "../src/types.ts"
+
+describe("the ring's urgency", () => {
+  const ok = (used: number): ProviderCapacity => ({
+    id: "claude",
+    state: "ok",
+    windows: [{ kind: "5h", used, resetsAt: 1 }],
+  })
+  const out: ProviderCapacity = { id: "codex", state: "signed-out" }
+
+  test.each([
+    [[ok(30), ok(79)], false, "ok"],
+    [[ok(30), ok(80)], false, "near"],
+    [[ok(99), ok(100)], false, "reached"],
+    [[ok(10), out], false, "ok"],
+    [[out, out], false, "error"],
+    [[ok(100)], true, "stale"],
+  ] as const)("%j (stale %p) is %s", (providers, stale, tone) => {
+    expect(overall([...providers], stale)).toBe(tone)
+  })
+
+  test("spans read as short countdowns", () => {
+    expect(span(47 * 60_000)).toBe("47m")
+    expect(span((3 * 60 + 12) * 60_000)).toBe("3h 12m")
+    expect(span((3 * 24 + 4) * 3_600_000)).toBe("3d 4h")
+  })
+})
+
+describe("a provider with no limits", () => {
+  test("a signed-out or unsupported sign-in is disabled, not an error", () => {
+    expect(unavailable({ id: "codex", state: "signed-out" })).toEqual({
+      short: "not signed in",
+      text: "Not available: not signed in to Codex.",
+    })
+    expect(unavailable({ id: "codex", state: "error", reason: "unsupported" })).toEqual({
+      short: "not available",
+      text: "Not available: Codex's sign-in method doesn't offer limits.",
+    })
+  })
+
+  test("a read that can recover is not disabled", () => {
+    expect(unavailable({ id: "claude", state: "error", reason: "expired" })).toBeUndefined()
+    expect(unavailable({ id: "claude", state: "error", reason: "failed" })).toBeUndefined()
+    expect(unavailable({ id: "claude", state: "ok", windows: [] })).toBeUndefined()
+  })
+
+  test("a failed read says why and whether to retry", () => {
+    expect(problem({ id: "claude", state: "error", reason: "denied" })).toEqual({
+      text: "Claude refused the limits request.",
+      retry: true,
+    })
+  })
+})
