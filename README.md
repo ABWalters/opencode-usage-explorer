@@ -14,9 +14,14 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/totals-dark.png" alt="Usage Explorer Totals view: example tokens in the last 7 days, a heatmap, tokens per day by model, and a by-model table with cost" width="720">
+  <img src="docs/images/demo.gif" alt="Demo: hovering the daily chart, switching tokens to cost, opening the plan limits popover, then Sessions and Tool calls" width="600">
 </p>
-<p align="center"><sub>Screenshots use synthetic preview data, not a real account.</sub></p>
+<p align="center"><sub>The demo and the smaller screenshots use synthetic preview data.</sub></p>
+
+<p align="center">
+  <img src="docs/images/totals-real.png" alt="Usage Explorer Totals view on a real database: a heatmap, tokens per day by model, and a by-model table with cost" width="720">
+</p>
+<p align="center"><sub>Totals on a real OpenCode database (plan limits ring hidden).</sub></p>
 
 ## Install
 

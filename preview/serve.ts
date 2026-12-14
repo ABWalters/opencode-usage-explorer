@@ -10,6 +10,7 @@ const usage = createUsage({ listModels: async () => [] })
 const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type" }
 
 Bun.serve({
+  hostname: process.env.HOST ?? "127.0.0.1",
   port: Number(process.env.PORT ?? 5192),
   async fetch(req) {
     if (req.method === "OPTIONS") return new Response(null, { headers: cors })
