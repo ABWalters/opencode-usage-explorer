@@ -1,0 +1,144 @@
+<h1 align="center">OpenCode Usage Explorer</h1>
+
+<p align="center">
+  <b>See where your OpenCode tokens and dollars went, and how much Claude and Codex subscription is left.</b><br>
+  Per model, per session, per tool call. A side panel for OpenCode Desktop.
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/opencode-usage-explorer"><img alt="npm" src="https://img.shields.io/npm/v/opencode-usage-explorer?style=flat-square"></a>
+  <a href="https://www.npmjs.com/package/opencode-usage-explorer"><img alt="npm downloads" src="https://img.shields.io/npm/dm/opencode-usage-explorer?style=flat-square"></a>
+  <a href="https://github.com/ABWalters/opencode-usage-explorer/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/ABWalters/opencode-usage-explorer?style=flat-square"></a>
+  <a href="./LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-yellow?style=flat-square"></a>
+  <img alt="OpenCode 2.x" src="https://img.shields.io/badge/OpenCode-2.x%20only-blue?style=flat-square">
+</p>
+
+<p align="center">
+  <img src="docs/images/totals-dark.png" alt="Usage Explorer Totals view: example tokens in the last 7 days, a heatmap, tokens per day by model, and a by-model table with cost" width="720">
+</p>
+<p align="center"><sub>Screenshots use synthetic preview data, not a real account.</sub></p>
+
+## Install
+
+```sh
+opencode plugin add opencode-usage-explorer
+```
+
+Restart OpenCode Desktop, open a session and press `ctrl+cmd+U` (`ctrl+alt+U` on Linux and Windows).
+Or run **Open token usage** from the command palette. The panel also has a launcher on the New tab
+page and in the **+** menu.
+
+> **OpenCode 2.x only.** Usage Explorer is written for the V2 plugin API (`@opencode/plugin` 2.x; built and
+> tested against 2.3.2) and has no V1 build. The side panel needs **OpenCode Desktop**: GUI plugins
+> do not load in the terminal UI or in a plain `opencode serve` web page. The server half (the data
+> RPC) works in any 2.x server.
+
+## What you get
+
+- **Totals.** Tokens or dollars for the last 24 hours, 7 or 30 days, today, this week or this month, with arrows to step back. A heatmap of the last 46 weeks,
+  a stacked per-day chart split by model, and a by-model table with input, output, cache and cost.
+  Click a model to focus it. One click flips every number between tokens and cost.
+- **Plan limits ring.** Your Claude and Codex 5-hour and weekly windows, with the time to reset, in
+  one ring in the header. Hover for a tooltip, click for every window. Amber from 80% used, red at 100%.
+- **Sessions.** A block grid of your biggest sessions (area is tokens or cost). Pick one to see its
+  cost drivers (output, cache read, cache write, input), cache hit rate, duration and message count.
+- **Subagent timeline.** Every subagent lane on one time axis, nested under its parent, with idle gaps.
+  Subagent usage rolls up into the root session.
+- **Tool calls.** Which tools ran, how often, how long, how many failed, and the slowest calls.
+  Shell calls are grouped by the real command (`git push`, `pnpm test`), file tools by extension,
+  web fetches by host. Switch between calls, time and estimated tokens.
+- **Several machines.** If Desktop is connected to more than one server, pick whose usage to show.
+  Plan limits fall back to the next online machine.
+- **Fast on large databases.** Totals read a small rollup cache built a little at a time, not a scan
+  of every message on each refresh (see [the decision](docs/decisions/2026-12-03-token-usage-rollup.md)).
+
+<p align="center">
+  <img src="docs/images/plan-limits.png" alt="The plan limits popover showing Claude and Codex 5-hour and weekly windows" width="420">
+  <img src="docs/images/sessions-cost-drivers.png" alt="Sessions block grid and a session's cost drivers" width="420">
+</p>
+<p align="center">
+  <img src="docs/images/tool-calls.png" alt="Tool calls by time with webfetch grouped by host and the slowest calls" width="420">
+  <img src="docs/images/subagent-timeline.png" alt="Subagent timeline with lanes over one time axis" width="420">
+</p>
+
+## Support
+
+| | |
+|---|---|
+| OpenCode 2.x Desktop | Full panel |
+| OpenCode 2.x server (any client) | Data RPC only (`token-usage.data`) |
+| OpenCode 1.x | Not supported |
+| Runtime | The OpenCode server (Bun), for `bun:sqlite` |
+
+## Configuration
+
+Nothing to configure. These environment variables are for unusual setups, and are read by the
+OpenCode server process:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `OPENCODE_USAGE_DB` | `$XDG_DATA_HOME/opencode/opencode.db` | The OpenCode database to read (read-only) |
+| `OPENCODE_USAGE_ROLLUP` | `$XDG_CACHE_HOME/opencode/token-usage/<db>.sqlite` | Where the rollup cache lives |
+| `OPENCODE_USAGE_LOG` | `info` | `debug` logs indexing per slice |
+
+## Privacy
+
+- Usage comes from your local `opencode.db`, opened read-only. Nothing is uploaded.
+- Plan limits call each provider's own usage endpoint (`api.anthropic.com/api/oauth/usage` for
+  Claude, `chatgpt.com/backend-api/wham/usage` for Codex) with the login OpenCode already holds.
+  Usage Explorer never stores or logs that credential, and it makes no other network calls.
+- Both endpoints are undocumented and can change without notice. If one breaks, only that provider's
+  limits go blank; the rest of the panel keeps working.
+
+## FAQ
+
+**Why is a cost $0?** Usage Explorer shows the cost OpenCode recorded for each message. If a provider or
+model has no recorded cost (a subscription plan, a local model), that message adds $0. Token counts
+are always shown.
+
+**Why do plan limits not show?** You need to be signed in to Claude or Codex through OpenCode.
+A provider you have not connected shows as signed out; a failing endpoint shows the reason.
+
+**How far back does it go?** The last 400 days in Totals. The first open on a big database fills
+older days in over a few refreshes, newest first, and the panel says it is still indexing.
+
+**Does it slow OpenCode down?** Each data call does about 250 ms of indexing work at most, then
+reads a small cache. A corrupt or unwritable cache is replaced or bypassed, never an error.
+
+**Does it work with OpenCode 1?** No. Use V2.
+
+**Can I try it without an account?** Yes: `pnpm install && pnpm preview`, then open
+`http://localhost:5191/?machines=one` for synthetic data (`&theme=light`, `&capacity=near`).
+
+## Verify the install
+
+```sh
+opencode api post "/api/rpc/token-usage.data/totals?location[directory]=$HOME" -d '{"input":{"tz":"UTC"}}'
+```
+
+## Develop
+
+```sh
+pnpm install
+pnpm dev             # rebuild gui-experimental.cjs on save
+pnpm build           # build the GUI bundle
+pnpm typecheck
+pnpm test            # bun test, TZ=UTC
+pnpm preview         # browser harness: http://localhost:5191/?machines=one&theme=dark|light|forest
+pnpm preview-api     # same harness on your real database, served on :5192
+```
+
+Load a local checkout with `"plugins": ["/path/to/opencode-usage-explorer"]` in `opencode.jsonc`. Layout:
+`index.ts` (server entry), `src/contract.ts` (RPC), `src/server/` (queries, rollup, limits),
+`src/model/` (pure aggregation), `src/gui/` (panel), `src/fleet/` (machine selection), `preview/`
+(harness). Behaviour is specified in [`docs/specs/`](docs/specs/index.md), decisions in
+[`docs/decisions/`](docs/decisions/).
+
+## Contributing
+
+Issues and PRs are welcome. Run `pnpm typecheck && pnpm test` and keep to the existing style
+(`pnpm check`). Conventional commit messages, please. Behaviour changes update the matching spec.
+
+## License
+
+[MIT](./LICENSE)
