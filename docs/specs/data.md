@@ -2,7 +2,7 @@
 
 ## Purpose
 
-How the Token usage GUI gets its data from a machine: the data calls, the limits on what a response holds, and the incremental indexing of a long history.
+How the Token usage GUI gets its data from a machine: the data calls, the limits on what a response holds, how history is read and cached, what the panel shows when the database does not match, and what counts as usage.
 
 ## Requirements
 
@@ -10,17 +10,11 @@ How the Token usage GUI gets its data from a machine: the data calls, the limits
 
 The system SHALL expose usage to the GUI through the RPC `token-usage.data` with the methods `info`, `totals`, `capacity`, `sessions`, `session`, `sessionDay`, `toolCalls` and `toolCallList`.
 
-#### Scenario: Legacy machine rejects the clock
+#### Scenario: Totals request
 
-- **GIVEN** a machine whose plugin rejects the `now` field of `totals`
-- **WHEN** Totals is requested from it
-- **THEN** the request is retried with `tz` only and the Totals view still loads
-
-#### Scenario: Machine without identity request
-
-- **GIVEN** a machine whose plugin does not implement `info`
-- **WHEN** machines are listed
-- **THEN** it is shown online under its configured name
+- **GIVEN** a machine running the plugin
+- **WHEN** the Totals view requests data
+- **THEN** the `totals` method answers with the usage for the chosen period
 
 ### Requirement: No row-level data `usage.data-no-rows`
 
@@ -42,41 +36,71 @@ The system SHALL bound every list in a response: past 200 models in Totals or in
 - **WHEN** Totals is requested
 - **THEN** the 199 largest are listed, then "other" with the rest, and the totals are unchanged
 
-### Requirement: Usage index `usage.history-index`
+### Requirement: Live reads `usage.history-live-read`
 
-The system SHALL answer `totals` and `sessions` from a persistent usage index.
+The system SHALL read the current UTC day and the two days before it from the database on every request, and SHALL run all database reads in a background Worker, so that a read does not block the OpenCode server.
 
-#### Scenario: Warm usage index
+#### Scenario: Slow read on a large history
 
-- **GIVEN** the index covers the lookback
+- **GIVEN** a read of the whole history takes several seconds
 - **WHEN** Totals is requested
-- **THEN** the answer does not scan older messages
+- **THEN** the OpenCode server keeps answering other requests while the read runs
 
-#### Scenario: History changed
+### Requirement: Closed-day cache `usage.history-closed-cache`
 
-- **GIVEN** messages in the indexed period were deleted or imported
-- **WHEN** the next request is answered
-- **THEN** the index is rebuilt
+The system SHALL cache each finished UTC day that is older than the live window in one JSON file per day. It SHALL use a cached day only when the day's check value (message count and the sum of message times) matches a fresh read of the database.
 
-### Requirement: Indexing older history `usage.history-backfill`
+#### Scenario: Cached day reused
 
-When history older than 48 hours is not yet indexed, the system SHALL index it once, newest first and a slice per request that takes about 250 milliseconds.
-
-#### Scenario: First request on a large history
-
-- **GIVEN** a database with a year of usage and no usage index yet
+- **GIVEN** a finished day is cached and its check value matches the database
 - **WHEN** Totals is requested
-- **THEN** the newest days are answered at once, and later requests add older days
+- **THEN** that day is answered from the cache and its messages are not read again
 
-### Requirement: Incomplete responses `usage.history-incomplete`
+#### Scenario: Changed day read again
 
-While the whole range is not indexed, the system SHALL mark a response `complete: false`.
+- **GIVEN** a cached day's check value differs from the database
+- **WHEN** that day is needed
+- **THEN** the day is read again and its file is replaced
 
-#### Scenario: Range being indexed
+#### Scenario: Live days never cached
 
-- **GIVEN** a database with a year of usage and no usage index yet
+- **GIVEN** a day is in the live window
+- **WHEN** its usage is read
+- **THEN** no cache file is written for it
+
+#### Scenario: Damaged cache file
+
+- **GIVEN** a cache file is unreadable or malformed
+- **WHEN** its day is needed
+- **THEN** the file counts as missing and the day is read again
+
+#### Scenario: Two processes write one day
+
+- **GIVEN** two OpenCode servers on one database write the same day
+- **WHEN** both finish
+- **THEN** the file is whole, because each write is a temporary file renamed into place
+
+#### Scenario: Cache turned off
+
+- **GIVEN** the `cache` option is `false`
 - **WHEN** Totals is requested
-- **THEN** the response has `complete: false` until later requests have indexed the whole range, after which `complete` is true
+- **THEN** every day is read from the database and no cache file is written
+
+### Requirement: Warming answer `usage.history-warming`
+
+While older days are not yet cached, the system SHALL fill them newest first in the background. If the days a request needs are not ready within about 15 seconds, the system SHALL answer with a `warming` error that gives the days done and the total. The GUI SHALL NOT ask again by itself; Retry and the regular refresh ask again.
+
+#### Scenario: First open on a large history
+
+- **GIVEN** a database with a year of usage and an empty cache
+- **WHEN** Totals is requested and its days are not ready within about 15 seconds
+- **THEN** the answer is a `warming` error with the days done out of the total, and filling continues
+
+#### Scenario: Retry after filling
+
+- **GIVEN** the `warming` error was shown and filling has finished
+- **WHEN** the user presses Retry
+- **THEN** the full answer is shown
 
 ### Requirement: Recent hours read live `usage.history-recent`
 
@@ -88,22 +112,46 @@ The system SHALL read the last 48 hours from the database on every request, by t
 - **WHEN** Totals is requested
 - **THEN** they are read from the database, with the last 48 hours measured by the server's clock
 
-### Requirement: Shared usage index `usage.history-shared`
+### Requirement: Unsupported schema `usage.schema-unsupported`
 
-The system SHALL let two processes share the index file without corrupting it.
+When the database lacks a table, column or message field that the plugin reads, the system SHALL answer every data call with one `unsupported-schema` error that names the missing item, and SHALL show one message in place of the views.
 
-#### Scenario: Two processes
+#### Scenario: Missing column
 
-- **GIVEN** two processes use the same index file
-- **WHEN** both read and write it
-- **THEN** the index is not corrupted
+- **GIVEN** the database lacks a column the usage query reads
+- **WHEN** a data view is opened
+- **THEN** the panel shows one message that names the missing item and the tested OpenCode version, and no partial numbers
 
-### Requirement: Asking again `usage.history-repoll`
+#### Scenario: New migration only
 
-While a response is incomplete, the GUI SHALL show what it has and ask again after at least 600 milliseconds, and after twice as long as the last answer took (at most 10 seconds), starting the count over when the range changes.
+- **GIVEN** the database has a newer migration, and every table and column the plugin reads is present
+- **WHEN** usage is requested
+- **THEN** the usage is shown
 
-#### Scenario: Incomplete response
+#### Scenario: Plan limits with an unsupported schema
 
-- **GIVEN** Totals received a response with `complete: false`
-- **WHEN** the GUI has shown what it has
-- **THEN** it asks again after the waiting time, until the response is complete
+- **GIVEN** the database lacks a column the usage query reads
+- **WHEN** plan limits are read
+- **THEN** plan limits are still shown
+
+### Requirement: Usage counting `usage.counting-rules`
+
+The system SHALL count each assistant and compaction message once. It SHALL skip the copies that a fork writes into its session, which are messages dated before the session's own start. It SHALL count a negative token field as zero.
+
+#### Scenario: Fork copies skipped
+
+- **GIVEN** a forked session holds copies of messages dated before the session started
+- **WHEN** usage is totalled
+- **THEN** those copies add nothing
+
+#### Scenario: Negative token field
+
+- **GIVEN** a message with 100 input tokens and -50 cache read tokens
+- **WHEN** its tokens are totalled
+- **THEN** the total is 100
+
+#### Scenario: Compaction counted
+
+- **GIVEN** a compaction message with recorded usage
+- **WHEN** usage is totalled
+- **THEN** its usage is counted

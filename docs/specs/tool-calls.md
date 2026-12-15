@@ -178,16 +178,6 @@ If loading the tool calls fails, then the system SHALL show "Couldn't load tool 
 - **WHEN** the tab is shown
 - **THEN** "Couldn't load tool calls" with Retry appears above the per-tool counts
 
-### Requirement: Older machine `usage.calls-older-machine`
-
-On a machine whose plugin does not answer the tool-call methods, the system SHALL show "Couldn't load tool calls: <reason>" with a Retry action, and that session's five most used tools with their counts beneath it.
-
-#### Scenario: Machine without tool calls
-
-- **GIVEN** the selected machine runs an older plugin
-- **WHEN** the Tool calls tab is opened
-- **THEN** the failure reason is shown with Retry, and the top five tools with counts are listed
-
 ### Requirement: Breakdown loaded on demand `usage.calls-load-breakdown`
 
 The system SHALL load only per-tool and per-group totals when the Tool calls tab opens, and a group's three worst calls when its row opens.
