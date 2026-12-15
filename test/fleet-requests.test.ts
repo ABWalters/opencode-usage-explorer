@@ -96,9 +96,7 @@ describe("sessions and session", () => {
     const { source } = fakeSource([down])
     const api = createFleet(source)
     await expect(api.sessions("ssh:host-b", req)).rejects.toThrow("no usage rpc")
-    await expect(api.session("ssh:host-b", { id: "x", models: [] })).rejects.toThrow(
-      "no usage rpc",
-    )
+    await expect(api.session("ssh:host-b", { id: "x", models: [] })).rejects.toThrow("no usage rpc")
     await expect(api.sessions("ghost", req)).rejects.toThrow("That machine is offline")
   })
 })
@@ -116,9 +114,6 @@ describe("toolCalls and toolCallList", () => {
     const api = createFleet(source)
     expect(await api.toolCalls("ssh:host-b", { id: "root" })).toEqual(breakdown)
     expect(await api.toolCallList("ssh:host-b", list)).toEqual(page)
-    expect(calls.map((c) => c.name)).toEqual([
-      "ssh:host-b:toolCalls",
-      "ssh:host-b:toolCallList",
-    ])
+    expect(calls.map((c) => c.name)).toEqual(["ssh:host-b:toolCalls", "ssh:host-b:toolCallList"])
   })
 })

@@ -58,18 +58,15 @@ export default Plugin.define({
         />
       ),
     })
-    ctx.add(
-      Command,
-      (): Command => ({
-        id: "open",
-        title: ctx.t("command.open"),
-        keywords: "token usage tokens cost models sessions spend",
-        featured: true,
-        bind: mac ? "ctrl+meta+u" : "ctrl+alt+u",
-        editable: true as const,
-        run: open,
-      }),
-    )
+    ctx.add(Command, (): Command => ({
+      id: "open",
+      title: ctx.t("command.open"),
+      keywords: "token usage tokens cost models sessions spend",
+      featured: true,
+      bind: mac ? "ctrl+meta+u" : "ctrl+alt+u",
+      editable: true as const,
+      run: open,
+    }))
     // A launcher row on the side panel's New tab page and + menu; the page lists it only while the Token usage tab is closed.
     ctx.add(MenuItem, (): MenuItem | undefined => {
       const session = ctx.sessions.current()

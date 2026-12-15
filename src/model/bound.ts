@@ -24,7 +24,7 @@ export function keptAgents(agents: AgentRow[]): AgentRow[] {
   for (const candidate of ranked) {
     if (keep.size === AGENTS_KEEP) break
     const chain: number[] = []
-    for (let a: AgentRow | undefined = candidate; a && !keep.has(a.unit); ) {
+    for (let a: AgentRow | undefined = candidate; a && !keep.has(a.unit);) {
       chain.push(a.unit)
       a = byUnit.get(a.parent)
     }

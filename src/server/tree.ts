@@ -8,7 +8,7 @@ export function sessionTree(meta: SessionMeta[], rootId: string): string[] {
 
   const ids: string[] = []
   const seen = new Set<string>([rootId])
-  for (const queue = [rootId]; queue.length; ) {
+  for (const queue = [rootId]; queue.length;) {
     const id = queue.shift() as string
     ids.push(id)
     for (const kid of kids.get(id) ?? []) {

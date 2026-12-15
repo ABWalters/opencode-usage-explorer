@@ -46,7 +46,6 @@ export const CATALOG: Catalog[] = [
   },
 ]
 
-
 /** A message, with `k` an index into `CATALOG` and `u` an index into the session's units. */
 export type StoredRow = {
   k: number
