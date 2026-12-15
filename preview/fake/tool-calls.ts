@@ -19,7 +19,7 @@ const SHELL = [
   "for f in *.md; do wc -l $f; done",
   "cat README.md",
   "sed -n 1,80p src/a.ts",
-  "pnpm exec biome check .",
+  "pnpm check",
   "git log --oneline -20",
   "ls -la src/app",
 ]

@@ -149,6 +149,7 @@ pnpm dev             # rebuild gui-experimental.cjs on save
 pnpm build           # build the GUI bundle
 pnpm typecheck
 pnpm test            # bun test, TZ=UTC
+pnpm check           # typecheck, oxlint, oxfmt --check, fallow and the ownership check
 pnpm preview         # browser harness: http://localhost:5191/?machines=one&theme=dark|light|forest
 pnpm preview-api     # same harness on your real database, served on :5192
 ```
@@ -163,8 +164,9 @@ selection), `preview/` (harness). Behaviour is specified in [`docs/specs/`](docs
 
 ## Contributing
 
-Issues and PRs are welcome. Run `pnpm typecheck && pnpm test` and keep to the existing style
-(`pnpm check`). Conventional commit messages, please. Behaviour changes update the matching spec.
+Issues and PRs are welcome. Run `pnpm check && pnpm test` before you push. `pnpm format` fixes
+formatting (oxfmt), `pnpm lint` runs oxlint, and `pnpm check:dead` runs fallow. Conventional
+commit messages, please. Behaviour changes update the matching spec.
 
 ## License
 
