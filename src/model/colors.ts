@@ -1,4 +1,10 @@
-/** Model colours by index in the Totals model list (largest first, so the order is stable). `--tu-m0…7` are set in src/gui/styles/tokens.css and follow the theme. */
+/** The fallback colour of a session or lane with no model. A defined token, never `var(--tu-m-1)`. */
+const NO_MODEL = "var(--muted)"
+
+/**
+ * Model colours by index in the Totals model list (largest first, so the order is stable). `--tu-m0…7`
+ * are set in src/gui/styles/tokens.css and follow the theme. A missing model (index -1) gets NO_MODEL.
+ */
 export function modelColor(index: number): string {
-  return `var(--tu-m${index % 8})`
+  return Number.isInteger(index) && index >= 0 ? `var(--tu-m${index % 8})` : NO_MODEL
 }

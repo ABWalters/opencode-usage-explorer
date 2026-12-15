@@ -1,12 +1,9 @@
 import { For, type JSX, Show } from "solid-js"
 import { modelColor } from "../../model/colors.ts"
 import { fmtDay } from "../../model/dates.ts"
-import { compact, usd } from "../../model/format.ts"
+import { valueText } from "../../model/format.ts"
 import type { Metric, ModelInfo } from "../../types.ts"
 import type { Box } from "../state/field.ts"
-
-/** The money value on a block: dollars for cost, compact tokens otherwise. */
-const blockValue = (n: number, metric: Metric) => (metric === "cost" ? usd(n) : compact(n))
 
 /** The field of session blocks. Each block is a button; the selected one is marked. */
 export function Grid(props: {
@@ -53,7 +50,7 @@ function Block(props: {
 }) {
   const b = props.box
   const fit = Math.min(b.width, b.height)
-  const value = () => blockValue(b.s[props.metric], props.metric)
+  const value = () => valueText(b.s[props.metric], props.metric)
   return (
     <button
       type="button"
@@ -69,7 +66,7 @@ function Block(props: {
           top: `${b.top}px`,
           width: `${b.width}px`,
           height: `${b.height}px`,
-          "--c": modelColor(Math.max(0, b.s.model)),
+          "--c": modelColor(b.s.model),
         } as JSX.CSSProperties
       }
     >
