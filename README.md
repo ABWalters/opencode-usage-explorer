@@ -33,8 +33,8 @@ Restart OpenCode Desktop, open a session and press `ctrl+cmd+U` (`ctrl+alt+U` on
 Or run **Open token usage** from the command palette. The panel also has a launcher on the New tab
 page and in the **+** menu.
 
-> **OpenCode 2.x only.** Usage Explorer is written for the V2 plugin API (`@opencode/plugin` 2.x; built and
-> tested against 2.3.2) and has no V1 build. The side panel needs **OpenCode Desktop**: GUI plugins
+> **OpenCode 2.x only.** Usage Explorer is written for the V2 plugin API (`@opencode/plugin` 2.x)
+> and has no V1 build. See [Supported OpenCode](#supported-opencode). The side panel needs **OpenCode Desktop**: GUI plugins
 > do not load in the terminal UI or in a plain `opencode serve` web page. The server half (the data
 > RPC) works in any 2.x server.
 
@@ -54,8 +54,8 @@ page and in the **+** menu.
   web fetches by host. Switch between calls, time and estimated tokens.
 - **Several machines.** If Desktop is connected to more than one server, pick whose usage to show.
   Plan limits fall back to the next online machine.
-- **Fast on large databases.** Totals read a small rollup cache built a little at a time, not a scan
-  of every message on each refresh (see [the decision](docs/decisions/2026-12-03-token-usage-rollup.md)).
+- **Fast on large databases.** Recent usage is read live in a background worker. Finished days are
+  kept in small cache files, so long ranges load faster (see [the decision](docs/decisions/2026-12-16-live-reads-closed-day-cache.md)).
 
 <p align="center">
   <img src="docs/images/plan-limits.png" alt="The plan limits popover showing Claude and Codex 5-hour and weekly windows" width="420">
@@ -66,25 +66,44 @@ page and in the **+** menu.
   <img src="docs/images/subagent-timeline.png" alt="Subagent timeline with lanes over one time axis" width="420">
 </p>
 
-## Support
+## Supported OpenCode
+
+Usage Explorer supports the latest OpenCode release only. At the time of writing that is
+OpenCode 2.4.2, with database migration `20261209143635_add_env_secret`.
+
+If your OpenCode database does not match what the plugin reads, the panel shows one message in
+place of the data. It names the missing item. Plan limits keep working.
+
+The GUI is loaded by the export name `./gui-experimental`, which OpenCode loads. The plugin also
+uses experimental OpenCode host APIs, so a change in OpenCode can break the panel.
 
 | | |
 |---|---|
-| OpenCode 2.x Desktop | Full panel |
+| OpenCode 2.x Desktop (latest release) | Full panel |
 | OpenCode 2.x server (any client) | Data RPC only (`token-usage.data`) |
-| OpenCode 1.x | Not supported |
-| Runtime | The OpenCode server (Bun), for `bun:sqlite` |
+| Older OpenCode releases and OpenCode 1.x | Not supported |
+| Runtime | The OpenCode server (Bun). Database reads run in a Worker. |
 
 ## Configuration
 
-Nothing to configure. These environment variables are for unusual setups, and are read by the
-OpenCode server process:
+Usage Explorer needs no configuration. You can set two options in the plugin entry of your
+OpenCode config (`opencode.jsonc`):
 
-| Variable | Default | Purpose |
+```jsonc
+{
+  "plugins": [
+    { "package": "opencode-usage-explorer", "options": { "cache": false } }
+  ]
+}
+```
+
+| Option | Default | Purpose |
 |---|---|---|
-| `OPENCODE_USAGE_DB` | `$XDG_DATA_HOME/opencode/opencode.db` | The OpenCode database to read (read-only) |
-| `OPENCODE_USAGE_ROLLUP` | `$XDG_CACHE_HOME/opencode/token-usage/<db>.sqlite` | Where the rollup cache lives |
-| `OPENCODE_USAGE_LOG` | `info` | `debug` logs indexing per slice |
+| `database` | OpenCode's own database | The OpenCode database to read (read-only) |
+| `cache` | `true` | Keep small cache files of finished days |
+| Cache files | `$XDG_CACHE_HOME/opencode/usage-explorer/v1/<hash>/<YYYY-MM-DD>.json` (`~/.cache` when `XDG_CACHE_HOME` is unset) | One file per finished UTC day. Safe to delete. |
+
+See docs/configuration.md for the details.
 
 ## Privacy
 
@@ -104,11 +123,12 @@ are always shown.
 **Why do plan limits not show?** You need to be signed in to Claude or Codex through OpenCode.
 A provider you have not connected shows as signed out; a failing endpoint shows the reason.
 
-**How far back does it go?** The last 400 days in Totals. The first open on a big database fills
-older days in over a few refreshes, newest first, and the panel says it is still indexing.
+**How far back does it go?** The last 400 days in Totals. The first open on a big database can show
+a progress message while older days are read. Newest days come first.
 
-**Does it slow OpenCode down?** Each data call does about 250 ms of indexing work at most, then
-reads a small cache. A corrupt or unwritable cache is replaced or bypassed, never an error.
+**Does it slow OpenCode down?** The plugin reads the database in a background Worker, so a slow read
+does not hold up the OpenCode server. Finished days are kept in a small cache, and a missing or
+damaged cache file is read again, never shown as an error.
 
 **Does it work with OpenCode 1?** No. Use V2.
 
@@ -134,9 +154,11 @@ pnpm preview-api     # same harness on your real database, served on :5192
 ```
 
 Load a local checkout with `"plugins": ["/path/to/opencode-usage-explorer"]` in `opencode.jsonc`. Layout:
-`index.ts` (server entry), `src/contract.ts` (RPC), `src/server/` (queries, rollup, limits),
-`src/model/` (pure aggregation), `src/gui/` (panel), `src/fleet/` (machine selection), `preview/`
-(harness). Behaviour is specified in [`docs/specs/`](docs/specs/index.md), decisions in
+`index.ts` (server entry), `gui.tsx` (GUI entry), `src/contract.ts` (RPC), `src/shared/` (constants and
+helpers, no imports), `src/wire/` (schemas for each call), `src/model/` (pure logic, no I/O),
+`src/server/` (RPC, options, plan limits), `src/server/db/` (the only code that reads the database
+or the cache), `src/gui/` (panel), `src/gui/ui/` (shared building blocks), `src/gui/fleet/` (machine
+selection), `preview/` (harness). Behaviour is specified in [`docs/specs/`](docs/specs/index.md), decisions in
 [`docs/decisions/`](docs/decisions/).
 
 ## Contributing
