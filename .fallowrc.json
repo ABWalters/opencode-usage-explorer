@@ -1,0 +1,55 @@
+{
+  "$schema": "./node_modules/fallow/schema.json",
+  "entry": [
+    "index.ts",
+    "gui.tsx",
+    "preview/**/*.{ts,tsx}",
+    "scripts/*.ts",
+    "test/**/*.ts",
+    "vite.config.ts"
+  ],
+  "ignorePatterns": ["gui-experimental.cjs"],
+  "boundaries": {
+    "zones": [
+      {
+        "name": "root",
+        "patterns": [
+          "src/contract.ts",
+          "src/limits.ts",
+          "src/pacing.ts",
+          "src/tool-types.ts",
+          "src/types.ts"
+        ]
+      },
+      { "name": "wire", "patterns": ["src/wire/**"] },
+      { "name": "model", "patterns": ["src/model/**"] },
+      { "name": "server", "patterns": ["src/server/**"] },
+      { "name": "fleet", "patterns": ["src/fleet/**"] },
+      { "name": "gui", "patterns": ["src/gui/**"] }
+    ],
+    "rules": [
+      { "from": "root", "allow": ["wire", "model"] },
+      { "from": "wire", "allow": ["root"] },
+      { "from": "model", "allow": ["root", "wire"] },
+      { "from": "server", "allow": ["root", "wire", "model"] },
+      { "from": "fleet", "allow": ["root", "wire", "model"] },
+      { "from": "gui", "allow": ["root", "wire", "model", "fleet"] }
+    ]
+  },
+  "baselines": {
+    "deadCode": "fallow-baselines/dead-code.json",
+    "dupes": "fallow-baselines/dupes.json"
+  },
+  "rules": {
+    "unused-files": "error",
+    "unused-exports": "error",
+    "unused-types": "error",
+    "duplicate-exports": "error",
+    "circular-dependencies": "error",
+    "boundary-violation": "error",
+    "css-duplicate-block": "error",
+    "complexity-crap": "off",
+    "complexity-cyclomatic": "warn",
+    "complexity-cognitive": "warn"
+  }
+}

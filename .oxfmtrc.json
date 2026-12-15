@@ -7,6 +7,6 @@
   "singleQuote": false,
   "trailingComma": "all",
   "endOfLine": "lf",
-  "ignorePatterns": ["dist/**", "gui-experimental.cjs", "pnpm-lock.yaml"],
+  "ignorePatterns": ["dist/**", "gui-experimental.cjs", "pnpm-lock.yaml", "fallow-baselines/**"],
   "sortPackageJson": false
 }
