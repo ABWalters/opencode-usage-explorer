@@ -1,13 +1,13 @@
 import { type JSX, Show } from "solid-js"
 import { stamp } from "../../model/dates.ts"
-import { elapsed } from "../../model/format.ts"
+import { elapsed, valueText } from "../../model/format.ts"
 import type { Lane } from "../../model/timeline.ts"
 import type { Metric, ModelInfo } from "../../types.ts"
-import { formatValue, laneColor, laneInitial, laneName, unitOf } from "./labels.ts"
+import { laneColor, laneInitial, laneName, unitOf } from "./labels.ts"
 
 /** The hovered (or pinned) lane's details, under the timeline. */
 export function Card(props: { lane: Lane | undefined; models: ModelInfo[]; metric: Metric }) {
-  const fmt = (n: number) => formatValue(n, props.metric)
+  const fmt = (n: number) => valueText(n, props.metric)
   const unit = () => unitOf(props.metric)
   const model = (l: Lane) => props.models[l.model]
 

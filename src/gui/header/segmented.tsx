@@ -3,7 +3,7 @@ import { For } from "solid-js"
 /** A two-way pill: the highlight slides to the selected side. Width comes from `--tu-pill`. */
 export function Segmented<T extends string>(props: {
   label: string
-  options: { id: T; label: string; name?: string }[]
+  options: { id: T; label: string }[]
   value: T
   onPick: (id: T) => void
 }) {
@@ -20,8 +20,6 @@ export function Segmented<T extends string>(props: {
             type="button"
             role="tab"
             aria-selected={x.id === props.value}
-            aria-label={x.name}
-            title={x.name}
             onClick={() => props.onPick(x.id)}
           >
             {x.label}

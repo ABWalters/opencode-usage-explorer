@@ -19,10 +19,10 @@ import type {
 import { createField } from "./field.ts"
 import { createGate, createLoad, FIRST_LOAD, RELOAD } from "./load.ts"
 import { createCompleteLoad } from "./load-complete.ts"
+import { TOP_ROWS } from "./ui.ts"
 import { useToolCalls } from "./use-tool-calls.ts"
 
 /** How many sessions the grid tries to draw: fewer in a narrow panel, where blocks get small. */
-const TOP_NARROW = 8
 const TOP_WIDE = 20
 /** How many sessions to ask for per metric; the grid shows fewer. */
 const LIMIT = TOP_WIDE
@@ -80,7 +80,7 @@ export function useSessions(source: SessionsSource, input: SessionsInput) {
     const all = data.sessions
       .filter((s) => s[m] > 0)
       .sort((a, b) => b[m] - a[m] || a.first - b.first)
-    return { top: all.slice(0, input.narrow() ? TOP_NARROW : TOP_WIDE), total: data.total[m] }
+    return { top: all.slice(0, input.narrow() ? TOP_ROWS : TOP_WIDE), total: data.total[m] }
   })
   const field = createField(() => top().top, input.metric)
 

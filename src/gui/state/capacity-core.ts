@@ -1,3 +1,4 @@
+import { errorMessage } from "./error-message.ts"
 import type { Capacity } from "../../types.ts"
 
 /** A reading this old is read again on the next tick. */
@@ -42,7 +43,7 @@ export function createCapacityCore(deps: {
       (error: unknown) => {
         if (id !== seq) return
         attemptedAt = deps.now()
-        set({ failed: error instanceof Error ? error.message : String(error), busy: false })
+        set({ failed: errorMessage(error), busy: false })
       },
     )
   }

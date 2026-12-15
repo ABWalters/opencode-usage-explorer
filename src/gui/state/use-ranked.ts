@@ -1,6 +1,7 @@
 import { type Accessor, createEffect, createSignal, on } from "solid-js"
 import type { Call, SortKey } from "../../model/tools/types.ts"
 import type { CallsPage } from "../../types.ts"
+import { errorMessage } from "./error-message.ts"
 import type { ListFn } from "./use-tool-calls.ts"
 
 /** Calls per page of the ranked list: "Show more" asks for the next one. */
@@ -33,7 +34,7 @@ export function useRanked(list: ListFn, query: Accessor<Ranking>) {
       },
       (e: unknown) => {
         if (id !== seq) return
-        setError(e instanceof Error ? e.message : String(e))
+        setError(errorMessage(e))
         setLoading(false)
       },
     )

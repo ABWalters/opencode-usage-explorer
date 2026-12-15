@@ -1,7 +1,7 @@
 import type { Lane } from "../../model/timeline.ts"
 
-/** A lane on screen: its row, and how many nested lanes a fold hides under it. */
-export type ShownLane = { lane: Lane; row: number; hidden: number; descendants: number }
+/** A lane on screen: its row, and how many nested lanes sit under it. */
+export type ShownLane = { lane: Lane; row: number; descendants: number }
 
 /**
  * The lanes on screen. A folded lane hides everything nested under it, so the rows after it
@@ -19,7 +19,7 @@ export function visibleRows(lanes: Lane[], isOpen: (l: Lane) => boolean) {
     if (lane.depth > skip) return
     const folded = lane.depth > 0 && descendants > 0 && !isOpen(lane)
     rowOf.set(i, rows.length)
-    rows.push({ lane, row: rows.length, hidden: folded ? descendants : 0, descendants })
+    rows.push({ lane, row: rows.length, descendants })
     if (folded) skip = lane.depth
   })
   return { rows, rowOf }

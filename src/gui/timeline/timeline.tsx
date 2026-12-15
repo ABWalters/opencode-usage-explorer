@@ -1,11 +1,12 @@
 import { createMemo, createSignal, type JSX, Show } from "solid-js"
 import type { SessionDetail } from "../../model/session-detail.ts"
+import { valueText } from "../../model/format.ts"
 import { type Lane, timeline } from "../../model/timeline.ts"
 import type { Metric, ModelInfo } from "../../types.ts"
 import { Axis } from "./axis.tsx"
 import { Card } from "./card.tsx"
 import { BAR_MAX, BAR_MIN, CHIP, FOLD_ABOVE, LANE } from "./constants.ts"
-import { formatValue, unitOf } from "./labels.ts"
+import { unitOf } from "./labels.ts"
 import { Lanes } from "./lanes.tsx"
 import { Connectors, IdleMarks } from "./marks.tsx"
 import { Names } from "./names.tsx"
@@ -25,7 +26,7 @@ type Props = {
  */
 export function SubagentTimeline(props: Props) {
   const tl = createMemo(() => timeline(props.d, props.metric))
-  const fmt = (n: number) => formatValue(n, props.metric)
+  const fmt = (n: number) => valueText(n, props.metric)
   const count = () => tl().lanes.length - 1
   const unit = () => unitOf(props.metric)
 

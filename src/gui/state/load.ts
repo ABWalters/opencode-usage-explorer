@@ -1,4 +1,5 @@
 import { type Accessor, createEffect, createSignal, on, onCleanup } from "solid-js"
+import { errorMessage } from "./error-message.ts"
 
 /**
  * Loads on mount and whenever `key` changes (an `undefined` key loads nothing). A load that finishes
@@ -30,7 +31,7 @@ export function createLoad<K, V>(key: Accessor<K | undefined>, fetch: (key: K) =
       },
       (e: unknown) => {
         if (id !== seq) return
-        setError(e instanceof Error ? e.message : String(e))
+        setError(errorMessage(e))
         setLoading(false)
       },
     )

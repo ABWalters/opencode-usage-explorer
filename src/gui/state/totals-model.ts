@@ -5,7 +5,7 @@ import { heatmap } from "../../model/heatmap.ts"
 import { type Range, rangeFor } from "../../model/range.ts"
 import { rowsIn, rowValue } from "../../model/rows.ts"
 import type { Totals } from "../../types.ts"
-import type { Ui } from "./ui.ts"
+import { heatWeeks, type Ui } from "./ui.ts"
 
 /** Everything the Totals view draws, derived from one Totals load and the picks in `ui`. */
 export function createTotalsModel(data: Accessor<Totals>, ui: Ui) {
@@ -38,7 +38,7 @@ export function createTotalsModel(data: Accessor<Totals>, ui: Ui) {
     }
   })
   const heat = createMemo(() =>
-    heatmap(rows(), ui.narrow() ? 16 : 46, ui.metric(), rng(), data().now, ui.model()),
+    heatmap(rows(), heatWeeks(ui.narrow()), ui.metric(), rng(), data().now, ui.model()),
   )
   const shown = (i: number) => ui.model() === null || ui.model() === i
   const selected = () => {

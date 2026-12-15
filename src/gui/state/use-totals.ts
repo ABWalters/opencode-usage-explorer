@@ -1,5 +1,6 @@
 import { createSignal } from "solid-js"
 import type { Totals } from "../../types.ts"
+import { errorMessage } from "./error-message.ts"
 import { createGate, FIRST_LOAD } from "./load.ts"
 import { createRetry } from "./until-complete.ts"
 
@@ -30,7 +31,7 @@ export function useTotals() {
         retry.settle(value.complete, performance.now() - started)
       },
       (e: unknown) => {
-        if (id === seq) setError(e instanceof Error ? e.message : String(e))
+        if (id === seq) setError(errorMessage(e))
       },
     )
   }

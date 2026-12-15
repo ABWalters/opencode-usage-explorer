@@ -3,22 +3,22 @@
   "clone_groups": [
     "preview/fake/sessions.ts:60-70|src/server/sessions.ts:63-73",
     "preview/fake/sessions.ts:53-57|src/server/sessions.ts:56-60",
-    "src/gui/state/load.ts:27-38|src/gui/state/use-ranked.ts:30-43",
     "src/fleet/fleet.ts:109-113|src/fleet/fleet.ts:93-97",
-    "src/gui/capacity/plan-ring.tsx:19-27|src/gui/header/period-pill.tsx:42-49"
+    "src/gui/capacity/plan-ring.tsx:19-27|src/gui/header/period-pill.tsx:37-44",
+    "src/gui/state/load.ts:28-39|src/gui/state/use-ranked.ts:31-44"
   ],
   "clone_fingerprints": [
     "dup:1592b37a:2",
     "dup:283ded0a:2",
-    "dup:f13edfd7:2",
     "dup:d9a0cb28:2",
-    "dup:d0a97be7:2"
+    "dup:d0a97be7:2",
+    "dup:6333d99e:2"
   ],
   "normalized_clone_fingerprints": [
     "dup:30910313:2",
     "dup:ddbc3b0b:2",
-    "dup:03b8ca05:2",
     "dup:b521f4bf:2",
-    "dup:637f14fc:2"
+    "dup:637f14fc:2",
+    "dup:98ddc2c8:2"
   ]
 }

@@ -10,9 +10,13 @@ const LENGTH = 2 * Math.PI * R
  * 80%, amber from 80%, red with "!" at 100%. Old, unreadable or loading data greys it out.
  */
 export function Ring(
-  props: { reading: RingReading; open?: boolean } & JSX.HTMLAttributes<HTMLButtonElement>,
+  props: {
+    reading: RingReading
+    open?: boolean
+    popupId: string
+  } & JSX.HTMLAttributes<HTMLButtonElement>,
 ) {
-  const [own, rest] = splitProps(props, ["reading", "open"])
+  const [own, rest] = splitProps(props, ["reading", "open", "popupId"])
   return (
     <button
       type="button"
@@ -20,7 +24,7 @@ export function Ring(
       class="tu-hit tu-ring"
       data-tone={own.reading.tone}
       aria-haspopup="dialog"
-      aria-controls="tu-menu"
+      aria-controls={own.popupId}
       aria-expanded={own.open ? "true" : "false"}
       aria-label={describeRing(own.reading)}
     >

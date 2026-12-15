@@ -6,12 +6,7 @@ import {
   periodLabel,
   samePeriod,
 } from "../../model/period.ts"
-
-const Check = () => (
-  <svg class="tu-pp-check" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
-    <path d="M2.5 6.5l2.5 2.5 4.5-5.5" fill="none" stroke="currentColor" stroke-width="1.6" />
-  </svg>
-)
+import { Check } from "./glyphs.tsx"
 
 /** Move focus between the menu's rows with the arrow keys. */
 function moveFocus(e: KeyboardEvent) {

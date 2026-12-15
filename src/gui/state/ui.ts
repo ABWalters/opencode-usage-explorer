@@ -9,7 +9,10 @@ export type View = "totals" | "sessions"
 export const NARROW_PX = 640
 /** Weeks the real heatmap draws, so the loading placeholder is the same size. */
 export const heatWeeks = (narrow: boolean) => (narrow ? 16 : 46)
-/** How many rows a list shows before "+ N more": the first few, then the rest on request. */
+/**
+ * How many items a short view shows first: a list's rows before "+ N more", and the sessions grid
+ * in a narrow panel. The rest is one click away, or left out.
+ */
 export const TOP_ROWS = 8
 
 export type Ui = ReturnType<typeof createUi>

@@ -21,6 +21,9 @@ export function money(n: number) {
 
 export const format = (n: number, metric: Metric) => (metric === "cost" ? money(n) : compact(n))
 
+/** A block or lane value in full precision: `$12.40` for cost, compact tokens otherwise. */
+export const valueText = (n: number, metric: Metric) => (metric === "cost" ? usd(n) : compact(n))
+
 /** An axis label for cost: the digits follow the axis top, so every tick on one axis matches. */
 export function costTick(n: number, top: number) {
   if (top >= 1000) return `$${(n / 1000).toFixed(1)}K`

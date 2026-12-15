@@ -6,13 +6,8 @@ import {
   periodLabel,
   stepPeriod,
 } from "../../model/period.ts"
+import { Caret } from "./glyphs.tsx"
 import { PeriodMenu } from "./period-menu.tsx"
-
-const Caret = () => (
-  <svg class="tu-pp-caret" viewBox="0 0 10 10" width="9" height="9" aria-hidden="true">
-    <path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" />
-  </svg>
-)
 
 const Arrow = (props: { dir: -1 | 1; off: boolean; onClick: () => void }) => (
   <button

@@ -51,11 +51,14 @@ export function LimitsTip(props: { limits: Limits; providers: ProviderCapacity[]
   )
 }
 
+/** The id of the click popover, which the ring names in `aria-controls`. */
+export const MENU_ID = "tu-menu"
+
 /** The click popover: every window per provider (or why not), and the refresh. */
 export function LimitsMenu(props: { limits: Limits; providers: ProviderCapacity[] }) {
   const l = () => props.limits
   return (
-    <div class="tu-card tu-pop" role="dialog" aria-label="Plan limits" id="tu-menu" tabindex="-1">
+    <div class="tu-card tu-pop" role="dialog" aria-label="Plan limits" id={MENU_ID} tabindex="-1">
       <div class="cap-head">
         <h2>Plan limits</h2>
         <Refresh limits={l()} />

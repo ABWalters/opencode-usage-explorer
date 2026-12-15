@@ -1,7 +1,7 @@
 import { createSignal, onCleanup, Show } from "solid-js"
 import { readingOf } from "../../model/ring.ts"
 import type { Limits } from "../state/use-capacity.ts"
-import { LimitsMenu, LimitsTip } from "./limits-card.tsx"
+import { LimitsMenu, LimitsTip, MENU_ID } from "./limits-card.tsx"
 import { Ring } from "./ring.tsx"
 
 /**
@@ -30,6 +30,7 @@ export function PlanRing(props: { limits: Limits }) {
       <Ring
         reading={readingOf(l().providers(), l().stale())}
         open={menu()}
+        popupId={MENU_ID}
         onPointerEnter={() => setTip(true)}
         onPointerLeave={() => setTip(false)}
         onFocus={() => setTip(true)}
