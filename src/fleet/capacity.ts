@@ -6,6 +6,14 @@ import { CALL_TIMEOUT_MS, withTimeout } from "./timeout.ts"
 const missing = (p: ProviderCapacity) =>
   p.state === "signed-out" || (p.state === "error" && p.reason === "unsupported")
 
+/** Keeps `base`, but takes each provider it lacks from `answer` when `answer` can read it. */
+const merge = (base: Capacity, answer: Capacity): Capacity => ({
+  ...base,
+  providers: base.providers.map((p) =>
+    missing(p) ? (answer.providers.find((q) => q.id === p.id && q.state === "ok") ?? p) : p,
+  ),
+})
+
 /**
  * Plan limits belong to the accounts, so no machine is chosen: the first server (local first)
  * answers, and a provider it cannot read is taken from the next server that can. A server that
@@ -27,15 +35,7 @@ export async function readCapacity(
       failure = error
       continue
     }
-    const base = result
-    result = base
-      ? {
-          ...base,
-          providers: base.providers.map((p) =>
-            missing(p) ? (answer.providers.find((q) => q.id === p.id && q.state === "ok") ?? p) : p,
-          ),
-        }
-      : answer
+    result = result ? merge(result, answer) : answer
     if (!result.providers.some(missing)) break
   }
   if (!result) throw failure ?? new Error("No machine is online")

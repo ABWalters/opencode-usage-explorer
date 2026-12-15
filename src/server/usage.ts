@@ -1,5 +1,6 @@
 import type { Database } from "bun:sqlite"
 import { hostname as osHostname } from "node:os"
+import { CONTRACT_VERSION } from "../wire/info.ts"
 import type { CallsRequest, ToolCallsRequest } from "../tool-types.ts"
 import type { Info, SessionDayRequest, SessionRequest, SessionsRequest } from "../types.ts"
 import { defaultDatabasePath, openReadonly } from "./db/open.ts"
@@ -80,7 +81,7 @@ export function createUsage(opts: UsageOptions) {
   return {
     info: async (): Promise<Info> => {
       const host = hostname()
-      return { host, dbKey: `${host}:${resolvedPath(pathOf())}` }
+      return { host, dbKey: `${host}:${resolvedPath(pathOf())}`, contractVersion: CONTRACT_VERSION }
     },
     totals: async (input: { tz?: string; now?: number }) => {
       // The viewer's clock only buckets the answer. What is old enough to be stored is decided by this

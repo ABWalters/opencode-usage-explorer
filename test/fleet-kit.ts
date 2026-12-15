@@ -1,4 +1,5 @@
 import type { ServerSource, ServerView } from "../src/fleet/source.ts"
+import { CONTRACT_VERSION } from "../src/wire/info.ts"
 import type { CallsPage, ToolBreakdown } from "../src/tool-types.ts"
 import type {
   Capacity,
@@ -48,8 +49,6 @@ export type Fake = {
   compatible?: boolean
   info?: Answer<Info>
   totals?: Answer<Totals>
-  /** Rejects `totals` input that has `now` with `rpc.invalid_input`. */
-  strictTotals?: boolean
   sessions?: Answer<SessionsData>
   session?: Answer<SessionSummary>
   sessionDay?: Answer<SessionDay>
@@ -64,13 +63,13 @@ export const hostBTotals = totalsOf(["x/one"], [slice(0, 20, 7)])
 export const hostA: Fake = {
   id: "sidecar",
   local: true,
-  info: { host: "host-a", dbKey: "a" },
+  info: { host: "host-a", dbKey: "a", contractVersion: CONTRACT_VERSION },
   totals: hostATotals,
 }
 export const hostB: Fake = {
   id: "ssh:host-b",
   name: "host-b",
-  info: { host: "host-b", dbKey: "b" },
+  info: { host: "host-b", dbKey: "b", contractVersion: CONTRACT_VERSION },
   totals: hostBTotals,
 }
 
@@ -103,9 +102,6 @@ export function fakeSource(fakes: Fake[]) {
       ) =>
       (input: unknown) => {
         calls.push({ name: `${fake.id}:${name}`, input })
-        if (name === "totals" && fake.strictTotals && "now" in (input as object)) {
-          throw { type: "rpc.invalid_input", message: "invalid input" }
-        }
         return answer<unknown>(fake[name])
       }
     return {

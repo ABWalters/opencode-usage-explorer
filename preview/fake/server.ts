@@ -1,4 +1,5 @@
 import type { ServerView, UsageRpc } from "../../src/fleet/source.ts"
+import { CONTRACT_VERSION } from "../../src/wire/info.ts"
 import type { Info } from "../../src/types.ts"
 import type { Fixture } from "../fixtures/model.ts"
 import { type FixtureOptions, makeFixture } from "../fixtures.ts"
@@ -35,7 +36,11 @@ export function fakeServer(
   let calls = 0
   const options: FixtureOptions = { seed: spec.seed, scale: spec.scale }
   const fx: Fixture = makeFixture(now, options)
-  const info: Info = { host: spec.host, dbKey: `fake:${spec.host}` }
+  const info: Info = {
+    host: spec.host,
+    dbKey: `fake:${spec.host}`,
+    contractVersion: CONTRACT_VERSION,
+  }
   const rpc: UsageRpc = {
     info: () => respond(plan, spec, () => info),
     totals: (input) => respond(plan, spec, () => totalsOf(fx, input.tz)),

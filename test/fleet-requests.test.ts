@@ -1,15 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { createFleet } from "../src/fleet/fleet.ts"
 import type { SessionSummary, SessionsData } from "../src/types.ts"
-import {
-  type Fake,
-  fakeSource,
-  hostA,
-  hostB,
-  hostBTotals,
-  methodMissing,
-  unavailable,
-} from "./fleet-kit.ts"
+import { type Fake, fakeSource, hostA, hostB, hostBTotals, unavailable } from "./fleet-kit.ts"
 
 const hostBSessions: SessionsData = {
   sessions: [],
@@ -43,14 +35,6 @@ describe("totals", () => {
     expect(calls.map((c) => c.input)).toEqual([{ tz: "Europe/Berlin", now: 1000 }])
   })
 
-  test("a strict legacy server gets `totals` again without `now`", async () => {
-    const strict: Fake = { ...withSessions, info: { reject: methodMissing }, strictTotals: true }
-    const { source, calls } = fakeSource([strict])
-    const data = await createFleet(source, () => 1000).totals("ssh:host-b", "UTC")
-    expect(data).toEqual(hostBTotals)
-    expect(calls.map((c) => c.input)).toEqual([{ tz: "UTC", now: 1000 }, { tz: "UTC" }])
-  })
-
   test("a host rejection reaches the GUI as an Error with its message", async () => {
     const down: Fake = { ...withSessions, totals: { reject: unavailable } }
     const { source } = fakeSource([down])
@@ -61,7 +45,9 @@ describe("totals", () => {
     const old: Fake = { ...withSessions, id: "old", compatible: false }
     const { source, calls, set } = fakeSource([hostA, old])
     const api = createFleet(source)
-    await expect(api.totals("old", "UTC")).rejects.toThrow("That machine is offline")
+    await expect(api.totals("old", "UTC")).rejects.toThrow(
+      "That machine has an incompatible version",
+    )
     set("sidecar", undefined)
     await expect(api.totals("sidecar", "UTC")).rejects.toThrow("That machine is offline")
     expect(calls).toEqual([])

@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test"
 import { createFleet } from "../src/fleet/fleet.ts"
+import { CONTRACT_VERSION } from "../src/wire/info.ts"
 import { type Fake, fakeSource, hostA, hostB, methodMissing, unavailable } from "./fleet-kit.ts"
+
+const UPDATE = "Update Usage Explorer on this machine"
 
 describe("machines", () => {
   test("the local server comes first, then the rest in list order", async () => {
@@ -16,7 +19,7 @@ describe("machines", () => {
       ...hostB,
       id: "ssh:copy",
       name: "copy",
-      info: { host: "copy", dbKey: "a" },
+      info: { host: "copy", dbKey: "a", contractVersion: CONTRACT_VERSION },
     }
     const { source } = fakeSource([hostA, copy])
     expect(await createFleet(source).machines()).toEqual([
@@ -54,20 +57,33 @@ describe("machines", () => {
     expect(calls.filter((c) => c.name.startsWith("old:"))).toEqual([])
   })
 
-  test("a server without `info` is an online legacy machine under the server's name", async () => {
-    const legacy: Fake = { ...hostB, info: { reject: methodMissing } }
-    const { source } = fakeSource([hostA, legacy])
+  test("a server without `info` is offline with the update reason", async () => {
+    const old: Fake = { ...hostB, info: { reject: methodMissing } }
+    const { source } = fakeSource([hostA, old])
+    expect(await createFleet(source).machines()).toEqual([
+      { server: "sidecar", name: "host-a", online: true },
+      { server: "ssh:host-b", name: "host-b", online: false, reason: UPDATE },
+    ])
+  })
+
+  test("a server with another contract version is offline with the update reason", async () => {
+    const other: Fake = {
+      ...hostB,
+      info: { host: "host-b", dbKey: "b", contractVersion: CONTRACT_VERSION + 1 },
+    }
+    const { source } = fakeSource([hostA, other])
+    expect(await createFleet(source).machines()).toEqual([
+      { server: "sidecar", name: "host-a", online: true },
+      { server: "ssh:host-b", name: "host-b", online: false, reason: UPDATE },
+    ])
+  })
+
+  test("a server at the same contract version works", async () => {
+    const { source } = fakeSource([hostA, hostB])
     expect(await createFleet(source).machines()).toEqual([
       { server: "sidecar", name: "host-a", online: true },
       { server: "ssh:host-b", name: "host-b", online: true },
     ])
-  })
-
-  test("two legacy servers are two machines, not one", async () => {
-    const a: Fake = { ...hostB, id: "a", info: { reject: methodMissing } }
-    const b: Fake = { ...hostB, id: "b", info: { reject: methodMissing } }
-    const machines = await createFleet(fakeSource([a, b]).source).machines()
-    expect(machines.map((m) => m.server)).toEqual(["a", "b"])
   })
 
   test("probing never asks for totals", async () => {

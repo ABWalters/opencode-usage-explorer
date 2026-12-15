@@ -3,6 +3,7 @@ import { mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { createUsage } from "../src/server/usage.ts"
+import { CONTRACT_VERSION } from "../src/wire/info.ts"
 import { fixture, opus, tokens } from "./server-fixture.ts"
 
 const dir = realpathSync(mkdtempSync(join(tmpdir(), "token-usage-info-")))
@@ -24,7 +25,11 @@ describe("info", () => {
   test("reports the host and a dbKey with the real database path", async () => {
     const path = dbAt("a.db", [])
     const info = await createUsage({ path, listModels: async () => [], hostname }).info()
-    expect(info).toEqual({ host: "box", dbKey: `box:${join(dir, "a.db")}` })
+    expect(info).toEqual({
+      host: "box",
+      dbKey: `box:${join(dir, "a.db")}`,
+      contractVersion: CONTRACT_VERSION,
+    })
   })
 
   test("a symlink to the same database yields the same dbKey", async () => {

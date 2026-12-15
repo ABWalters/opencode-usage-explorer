@@ -9,8 +9,8 @@ export function reasonOf(error: unknown): string {
   return String(error)
 }
 
-const hasType = (error: unknown, type: string) =>
-  typeof error === "object" && error !== null && (error as { type?: unknown }).type === type
-
-export const isMethodNotFound = (error: unknown) => hasType(error, "rpc.method_not_found")
-export const isInvalidInput = (error: unknown) => hasType(error, "rpc.invalid_input")
+/** The host's answer for a method the server does not have: an older server without `info`. */
+export const isMethodNotFound = (error: unknown) =>
+  typeof error === "object" &&
+  error !== null &&
+  (error as { type?: unknown }).type === "rpc.method_not_found"
