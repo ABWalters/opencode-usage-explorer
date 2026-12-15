@@ -1,5 +1,5 @@
 import type { Database } from "bun:sqlite"
-import { QUARTER, USAGE } from "../database.ts"
+import { QUARTER, USAGE } from "../db/usage-sql.ts"
 import type { Span } from "./window.ts"
 
 /** Usage of one model in one quarter. `model` is "provider/id". */

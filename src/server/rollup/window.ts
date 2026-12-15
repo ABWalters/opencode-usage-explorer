@@ -1,4 +1,4 @@
-import { QUARTER } from "../database.ts"
+import { QUARTER } from "../db/usage-sql.ts"
 
 const MINUTE = 60_000
 const HOUR = 3_600_000

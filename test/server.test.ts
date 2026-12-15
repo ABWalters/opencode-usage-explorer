@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { defaultDatabasePath } from "../src/server/database.ts"
+import { defaultDatabasePath } from "../src/server/db/open.ts"
 import { createUsage } from "../src/server/usage.ts"
 import { fixture, opus, tokens } from "./server-fixture.ts"
 

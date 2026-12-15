@@ -1,6 +1,6 @@
 import type { Database } from "bun:sqlite"
 import { zoneOf } from "../src/model/zone.ts"
-import { LOOKBACK_MS } from "../src/server/database.ts"
+import { LOOKBACK_MS } from "../src/server/db/usage-sql.ts"
 import { rootOf } from "../src/server/meta.ts"
 import type { SessionsRequest } from "../src/types.ts"
 import { HOUR } from "./rollup-kit.ts"

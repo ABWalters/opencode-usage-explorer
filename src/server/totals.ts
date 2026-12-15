@@ -1,6 +1,6 @@
 import { zoneOf } from "../model/zone.ts"
 import type { ModelInfo, Slice, Totals } from "../types.ts"
-import { LOOKBACK_MS, QUARTER } from "./database.ts"
+import { LOOKBACK_MS, QUARTER } from "./db/usage-sql.ts"
 import type { Rollup } from "./rollup/index.ts"
 import { boundTotals } from "./totals-bounds.ts"
 

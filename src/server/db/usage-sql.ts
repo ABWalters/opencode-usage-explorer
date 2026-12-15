@@ -1,34 +1,9 @@
-import { Database } from "bun:sqlite"
-import { homedir } from "node:os"
-import { join } from "node:path"
-
-/**
- * Reads OpenCode's own database, read-only, one query per view. OpenCode's HTTP API only lists
- * messages per session with their full content, which is far more data than usage needs, so usage
- * is taken from the database instead. Nothing is cached: every call opens, queries and closes.
- */
+/** The SQL the readers share, and the constants its time windows use. */
 
 const DAY = 24 * 3_600_000
 export const QUARTER = 900_000
 /** How far back the heatmap can look. */
 export const LOOKBACK_MS = 400 * DAY
-
-export function defaultDatabasePath(env: NodeJS.ProcessEnv = process.env): string {
-  if (env.OPENCODE_USAGE_DB) return env.OPENCODE_USAGE_DB
-  return join(env.XDG_DATA_HOME || join(homedir(), ".local", "share"), "opencode", "opencode.db")
-}
-
-/**
- * Memory-maps the file for reads, which speeds up a cold scan of the rollup source. Read-only, so
- * it cannot change the file.
- */
-const MMAP_BYTES = 256 * 1024 * 1024
-
-export function openReadonly(path: string): Database {
-  const db = new Database(path, { readonly: true })
-  db.run(`PRAGMA mmap_size = ${MMAP_BYTES}`)
-  return db
-}
 
 /**
  * One row per assistant or compaction message with its usage pulled out of the JSON.
@@ -47,3 +22,21 @@ export const USAGE = `WITH m AS MATERIALIZED (
   FROM session_message
   WHERE type IN ('assistant', 'compaction') AND time_created >= ? AND time_created <= ?
     AND json_extract(data, '$.tokens') IS NOT NULL)`
+
+/**
+ * Where a tool call is stored. One form keeps an assistant message's calls inline, in
+ * `session_message.data` `$.content`. The other keeps them as `session_part` rows
+ * (`type = 'tool'`, the same JSON as the inline item). A message uses one form or the other, so the
+ * union counts each call once. Yields `session`, `created` (the message time) and `value` (the item).
+ *
+ * The `IN` list is `marks` and takes the session ids twice: once per branch.
+ */
+export function toolCallsSql(marks: string): string {
+  return `SELECT m.session_id AS session, m.time_created AS created, j.value AS value
+    FROM session_message m, json_each(m.data, '$.content') j
+    WHERE m.session_id IN (${marks}) AND m.type = 'assistant' AND instr(m.data, '"tool"') > 0
+    UNION ALL
+    SELECT m.session_id, m.time_created, p.data
+    FROM session_part p JOIN session_message m ON m.id = p.message_id
+    WHERE m.session_id IN (${marks}) AND m.type = 'assistant' AND p.type = 'tool'`
+}

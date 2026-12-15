@@ -2,7 +2,8 @@ import type { Database } from "bun:sqlite"
 import { hostname as osHostname } from "node:os"
 import type { CallsRequest, ToolCallsRequest } from "../tool-types.ts"
 import type { Info, SessionDayRequest, SessionRequest, SessionsRequest } from "../types.ts"
-import { defaultDatabasePath, openReadonly } from "./database.ts"
+import { defaultDatabasePath, openReadonly } from "./db/open.ts"
+import { assertSupported } from "./db/probe.ts"
 import { parseRates } from "./rates.ts"
 import { defaultRollupPath, type Rollup, withRollup } from "./rollup/index.ts"
 import { startIndexer } from "./rollup/indexer.ts"
@@ -39,6 +40,7 @@ export function createUsage(opts: UsageOptions) {
   const withDb = <T>(use: (db: Database) => T): T => {
     const db = openReadonly(pathOf())
     try {
+      assertSupported(db) // an unsupported schema fails every read with one clear message
       return use(db)
     } finally {
       db.close()

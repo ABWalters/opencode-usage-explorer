@@ -1,5 +1,5 @@
 import { BUDGET_MS } from "../../pacing.ts"
-import { openReadonly } from "../database.ts"
+import { openReadonly } from "../db/open.ts"
 import {
   type ChunkTrace,
   chunkLine,

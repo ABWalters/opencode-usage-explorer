@@ -1,5 +1,5 @@
 import type { Database } from "bun:sqlite"
-import { QUARTER, USAGE } from "../database.ts"
+import { QUARTER, USAGE } from "../db/usage-sql.ts"
 import type { QuarterPrint, StoredRow } from "./store.ts"
 import { MINUTE_MS, quarterDown } from "./window.ts"
 

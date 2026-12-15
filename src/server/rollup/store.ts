@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite"
 import { mkdirSync, rmSync } from "node:fs"
 import { dirname } from "node:path"
-import { QUARTER } from "../database.ts"
+import { QUARTER } from "../db/usage-sql.ts"
 
 /**
  * The rollup's own SQLite file: a pure cache of the source's usage rows, per quarter, session and
