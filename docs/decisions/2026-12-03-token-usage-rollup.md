@@ -1,6 +1,6 @@
 # token-usage reads a persistent rollup, and its RPC returns bounded, on-demand payloads
 
-2026-12-03
+2026-12-03 · superseded by [Live reads and a closed-day cache replace the rollup](2026-12-16-live-reads-closed-day-cache.md)
 
 ## Decision
 
