@@ -1,4 +1,4 @@
-export type DbErrorCode = "unsupported-schema" | "query" | "timeout" | "worker-crashed"
+type DbErrorCode = "unsupported-schema" | "query" | "timeout" | "worker-crashed"
 
 /**
  * A database failure with a code the caller can tell apart. The message is what the GUI shows in

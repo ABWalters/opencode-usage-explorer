@@ -34,7 +34,7 @@ const LEGACY: ReadonlyArray<readonly [rule: string, file: string]> = [
   ["time", "src/model/zone.ts"],
   ["time", "src/server/capacity/claude.ts"],
   ["time", "src/server/capacity/read.ts"],
-  ["time", "src/server/database.ts"],
+  ["time", "src/server/db/usage-sql.ts"],
   ["time", "src/server/rollup/window.ts"],
   ["time", "src/server/tools/cache.ts"],
   ["time", "src/server/totals.ts"],

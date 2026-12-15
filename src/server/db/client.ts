@@ -2,7 +2,7 @@ import { Worker } from "node:worker_threads"
 import { DbError, fromWire } from "./errors.ts"
 import type { Request, Response } from "./serve.ts"
 
-export type DbClientOptions = {
+type DbClientOptions = {
   /** The database to read; resolved on every call. */
   path: () => string
   /** A Worker entry other than `worker.ts` (a test hook). */
@@ -11,7 +11,7 @@ export type DbClientOptions = {
   timeoutMs?: number
 }
 
-export type DbClient = {
+type DbClient = {
   call<T>(name: string, input?: unknown): Promise<T>
   close(): void
 }

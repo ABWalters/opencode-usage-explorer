@@ -13,7 +13,7 @@ const NEEDED: Record<string, string[]> = {
 }
 
 /** What the database lacks, as short phrases such as `column session_message.data`. */
-export function missingFrom(db: Database): string[] {
+function missingFrom(db: Database): string[] {
   const missing: string[] = []
   for (const [table, columns] of Object.entries(NEEDED)) {
     const have = new Set(
