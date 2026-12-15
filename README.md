@@ -19,9 +19,9 @@
 <p align="center"><sub>The demo and the smaller screenshots use synthetic preview data.</sub></p>
 
 <p align="center">
-  <img src="docs/images/totals-real.png" alt="Usage Explorer Totals view on a real database: a heatmap, tokens per day by model, and a by-model table with cost" width="720">
+  <img src="docs/images/totals.png" alt="Usage Explorer Totals view with synthetic preview data: tokens in the last 7 days, a heatmap, tokens per day by model, and a by-model table" width="720">
 </p>
-<p align="center"><sub>Totals on a real OpenCode database (plan limits ring hidden).</sub></p>
+<p align="center"><sub>Totals on synthetic preview data.</sub></p>
 
 ## Install
 
