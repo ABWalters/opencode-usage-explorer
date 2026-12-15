@@ -1,12 +1,27 @@
 import { Show } from "solid-js"
 import { fmtDayTime } from "../../model/dates.ts"
-import { fmtCallTokens, fmtCost, fmtMs } from "../../model/tools/format.ts"
+import { usd } from "../../model/format.ts"
+import { fmtCallTokens, fmtMs } from "../../model/tools/format.ts"
 import { rowLabel } from "../../model/tools/label.ts"
 import { type Call, isSub, type Metric } from "../../model/tools/types.ts"
 import { Flag, Name } from "./parts.tsx"
 
-/** The command of a label without its set-up, for a row; the whole label shows on expand. */
-export const firstLine = rowLabel
+/** A call's name in a row: its command without the set-up. The whole label shows on expand. */
+export function CallName(props: { call: Call }) {
+  return <Name mono text={rowLabel(props.call.label) || props.call.tool} />
+}
+
+/** When and by whom a call ran, and any flag. `tag` leads the line when a list needs one. */
+export function CallMeta(props: { call: Call; tag?: string }) {
+  return (
+    <span class="tu-dim tc-call-meta">
+      <Show when={props.tag !== undefined}>
+        <span class="tc-tag">{props.tag}</span>
+      </Show>
+      {fmtDayTime(props.call.at)} · {props.call.agent} <Flag call={props.call} />
+    </span>
+  )
+}
 
 /** The full label, and how the call ran, shown when its row is open. */
 export function FullCall(props: { call: Call }) {
@@ -17,7 +32,7 @@ export function FullCall(props: { call: Call }) {
         {isSub(props.call) ? "wall " : "ran "}
         {fmtMs(props.call.ms)} · {isSub(props.call) ? "" : "result "}
         {fmtCallTokens(props.call)}
-        <Show when={isSub(props.call)}> · {fmtCost(props.call.cost)}</Show>
+        <Show when={isSub(props.call)}> · {usd(props.call.cost)}</Show>
       </p>
     </>
   )
@@ -29,14 +44,12 @@ export function CallLine(props: { call: Call; m?: Metric; open: boolean; onToggl
   return (
     <li class="tc-call">
       <button type="button" aria-expanded={props.open} onClick={props.onToggle}>
-        <Name mono text={firstLine(c().label) || c().tool} />
+        <CallName call={c()} />
         <span class="tc-call-v">
           <span classList={{ "tc-on": props.m === "time" }}>{fmtMs(c().ms)}</span> ·{" "}
           <span classList={{ "tc-on": props.m === "tokens" }}>{fmtCallTokens(c())}</span>
         </span>
-        <span class="tu-dim tc-call-meta">
-          {fmtDayTime(c().at)} · {c().agent} <Flag call={c()} />
-        </span>
+        <CallMeta call={c()} />
       </button>
       <Show when={props.open}>
         <FullCall call={c()} />

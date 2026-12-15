@@ -1,5 +1,5 @@
 import type { Agg } from "../../tool-types.ts"
-import { compact, usd } from "../format.ts"
+import { compact } from "../format.ts"
 import { metricValue } from "./aggregate.ts"
 import { type Call, isSub, type Metric } from "./types.ts"
 
@@ -36,6 +36,3 @@ export function fmtValue(a: Agg, m: Metric): string {
 
 /** A single call's tokens: exact for a subagent, otherwise an estimate. */
 export const fmtCallTokens = (c: Call) => (isSub(c) ? compact(c.tok) : fmtEst(c.tok))
-
-/** What a subagent call cost, e.g. `$0.42`. */
-export const fmtCost = usd

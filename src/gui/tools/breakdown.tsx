@@ -1,16 +1,14 @@
 import { createMemo, createSignal, For, Show } from "solid-js"
-import { byMetric, METRICS, metricValue } from "../../model/tools/aggregate.ts"
-import type { Metric } from "../../model/tools/types.ts"
-import { SUBAGENT } from "../../model/tools/types.ts"
-import type { ToolAgg, ToolBreakdown } from "../../tool-types.ts"
+import { byMetric, METRICS, peakOf } from "../../model/tools/aggregate.ts"
+import { type Metric, SUBAGENT } from "../../model/tools/types.ts"
+import type { ToolBreakdown } from "../../tool-types.ts"
+import { TOP_ROWS } from "../state/ui.ts"
 import type { ListFn } from "../state/use-tool-calls.ts"
 import { Groups } from "./groups.tsx"
 import { Hint } from "./hint.tsx"
 import { Seg } from "./parts.tsx"
-import { AggRow } from "./rows.tsx"
+import { AggRow, MoreRow } from "./rows.tsx"
 import { Subagents } from "./subagents.tsx"
-
-const TOP = 8
 
 /**
  * The Tool calls tab: one list under a Calls / Time / Est. tokens switch. A tool opens into its
@@ -29,9 +27,9 @@ export function Breakdown(props: {
       [...tools()].sort(byMetric("calls"))[0]?.tool ??
       null,
   )
-  const peak = () => (rows()[0] ? metricValue(rows()[0] as ToolAgg, metric()) : 0)
+  const peak = () => peakOf(rows(), metric())
   const [all, setAll] = createSignal(false)
-  const shown = () => (all() ? rows() : rows().slice(0, TOP))
+  const shown = () => (all() ? rows() : rows().slice(0, TOP_ROWS))
   return (
     <div class="tc-stack">
       <div class="tc-bar-row">
@@ -58,12 +56,8 @@ export function Breakdown(props: {
             </>
           )}
         </For>
-        <Show when={!all() && rows().length > TOP}>
-          <li class="tc-row">
-            <button type="button" class="tc-link" onClick={() => setAll(true)}>
-              + {rows().length - TOP} more tools
-            </button>
-          </li>
+        <Show when={!all() && rows().length > TOP_ROWS}>
+          <MoreRow count={rows().length - TOP_ROWS} noun="tools" onClick={() => setAll(true)} />
         </Show>
       </ul>
       <Show when={props.breakdown.hint}>{(h) => <Hint hint={h()} />}</Show>

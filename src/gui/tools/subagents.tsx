@@ -1,10 +1,11 @@
 import { createMemo, createSignal, For, Show } from "solid-js"
-import { byMetric, metricValue } from "../../model/tools/aggregate.ts"
-import { fmtCost, fmtCount, fmtMs } from "../../model/tools/format.ts"
-import type { Metric } from "../../model/tools/types.ts"
+import { usd } from "../../model/format.ts"
+import { byMetric, peakOf } from "../../model/tools/aggregate.ts"
+import { fmtCount, fmtMs } from "../../model/tools/format.ts"
+import { type Metric, SUBAGENT } from "../../model/tools/types.ts"
 import type { ToolAgg } from "../../tool-types.ts"
 import type { ListFn } from "../state/use-tool-calls.ts"
-import { AggRow, Worst } from "./rows.tsx"
+import { GroupRow } from "./rows.tsx"
 
 /**
  * Subagent dispatches, apart from the tools: their time is wall time, overlapping the work the
@@ -19,8 +20,7 @@ export function Subagents(props: {
 }) {
   const rows = createMemo(() => [...(props.tool?.groups ?? [])].sort(byMetric(props.m)))
   const [open, setOpen] = createSignal<string | null>(null)
-  const [call, setCall] = createSignal<number | null>(null)
-  const peak = () => (rows()[0] ? metricValue(rows()[0] as ToolAgg, props.m) : 0)
+  const peak = () => peakOf(rows(), props.m)
   return (
     <Show when={props.tool && props.tool.n > 0 ? props.tool : undefined}>
       {(tool) => (
@@ -28,37 +28,22 @@ export function Subagents(props: {
           <h4>
             Subagents
             <span class="tu-dim">
-              {fmtCount(tool().n)} dispatched · {fmtCost(tool().cost)}
+              {fmtCount(tool().n)} dispatched · {usd(tool().cost)}
             </span>
           </h4>
           <ul class="tc-list">
             <For each={rows()}>
               {(a) => (
-                <>
-                  <AggRow
-                    a={a}
-                    m={props.m}
-                    whole={peak()}
-                    label={a.group}
-                    open={open() === a.group}
-                    onToggle={() => {
-                      setOpen(open() === a.group ? null : a.group)
-                      setCall(null)
-                    }}
-                  />
-                  <Show when={open() === a.group}>
-                    <Worst
-                      tool="subagent"
-                      group={a.group}
-                      n={a.n}
-                      m={props.m}
-                      list={props.list}
-                      openCall={call()}
-                      onCall={setCall}
-                      onSeeAll={() => props.onSeeAll("subagent", a.group)}
-                    />
-                  </Show>
-                </>
+                <GroupRow
+                  a={a}
+                  tool={SUBAGENT}
+                  m={props.m}
+                  whole={peak()}
+                  open={open() === a.group}
+                  onToggle={() => setOpen(open() === a.group ? null : a.group)}
+                  list={props.list}
+                  onSeeAll={() => props.onSeeAll(SUBAGENT, a.group)}
+                />
               )}
             </For>
           </ul>

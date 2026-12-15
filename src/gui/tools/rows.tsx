@@ -1,13 +1,11 @@
-import { For, Show } from "solid-js"
+import { createSignal, Show } from "solid-js"
 import { metricValue } from "../../model/tools/aggregate.ts"
 import { fmtCalls, fmtCount, fmtMs, fmtValue } from "../../model/tools/format.ts"
-import { WORST } from "../../model/tools/rank.ts"
-import type { Metric } from "../../model/tools/types.ts"
+import { isSub, type Metric } from "../../model/tools/types.ts"
 import type { Agg } from "../../tool-types.ts"
-import { createLoad } from "../state/load.ts"
 import type { ListFn } from "../state/use-tool-calls.ts"
-import { CallLine } from "./call-line.tsx"
 import { Bar, Name } from "./parts.tsx"
+import { Worst } from "./worst.tsx"
 
 /** One row of a ranked list: name, share bar, value, and a chevron when it opens. */
 export function AggRow(props: {
@@ -20,7 +18,7 @@ export function AggRow(props: {
   open: boolean
   onToggle: () => void
 }) {
-  const wall = () => props.m === "time" && props.a.tool === "subagent"
+  const wall = () => props.m === "time" && isSub(props.a)
   const errors = () => props.a.errors
   return (
     <li classList={{ "tc-row": true, "tc-sub": props.sub }}>
@@ -32,7 +30,7 @@ export function AggRow(props: {
           {props.open ? "▾" : "▸"}
         </span>
       </button>
-      <Show when={props.open && props.m === "time" && props.a.tool !== "subagent"}>
+      <Show when={props.open && props.m === "time" && !isSub(props.a)}>
         <span class="tc-note tu-dim">
           {fmtCalls(props.a.n)} · p50 {fmtMs(props.a.p50)} · p95 {fmtMs(props.a.p95)} · max{" "}
           {fmtMs(props.a.max)}
@@ -43,66 +41,66 @@ export function AggRow(props: {
   )
 }
 
+/** A row of a list that is cut short: "+ N more", and a click shows the rest. */
+export function MoreRow(props: {
+  count: number
+  noun: string
+  sub?: boolean
+  onClick: () => void
+}) {
+  return (
+    <li classList={{ "tc-row": true, "tc-sub": props.sub }}>
+      <button type="button" class="tc-link" onClick={props.onClick}>
+        + {fmtCount(props.count)} more {props.noun}
+      </button>
+    </li>
+  )
+}
+
 /**
- * The worst calls of one group under the metric, then a way into the full ranked list. They load
- * when the row opens: one small page of the server's ranking, as long as the row is open.
+ * A group that opens onto its worst calls: its row, then while open the `Worst` calls and a way
+ * into the full ranked list. Opening or closing the row starts with no call open.
  */
-export function Worst(props: {
+export function GroupRow(props: {
+  a: Agg
   tool: string
-  group: string
-  n: number
   m: Metric
+  whole: number
+  mono?: boolean
+  sub?: boolean
+  open: boolean
+  onToggle: () => void
   list: ListFn
-  openCall: number | null
-  onCall: (id: number | null) => void
   onSeeAll: () => void
 }) {
-  const page = createLoad(
-    () => ({
-      sort: WORST[props.m].sort,
-      tool: props.tool,
-      group: props.group,
-      offset: 0,
-      limit: 3,
-    }),
-    (query) => props.list(query),
-  )
+  const [call, setCall] = createSignal<number | null>(null)
   return (
-    <li class="tc-worst">
-      <span class="tu-dim">{WORST[props.m].head}</span>
-      <Show
-        when={page.data()}
-        fallback={
-          <p class="tu-dim">
-            {page.error() ? `Couldn't load calls: ${page.error()}` : "Loading calls…"}{" "}
-            <Show when={page.error()}>
-              <button type="button" class="tu-retry" onClick={page.retry}>
-                Retry
-              </button>
-            </Show>
-          </p>
-        }
-      >
-        {(p) => (
-          <ul>
-            <For each={p().calls}>
-              {(c) => (
-                <CallLine
-                  call={c}
-                  m={props.m}
-                  open={props.openCall === c.id}
-                  onToggle={() => props.onCall(props.openCall === c.id ? null : c.id)}
-                />
-              )}
-            </For>
-          </ul>
-        )}
+    <>
+      <AggRow
+        a={props.a}
+        m={props.m}
+        whole={props.whole}
+        label={props.a.group}
+        mono={props.mono}
+        sub={props.sub}
+        open={props.open}
+        onToggle={() => {
+          setCall(null)
+          props.onToggle()
+        }}
+      />
+      <Show when={props.open}>
+        <Worst
+          tool={props.tool}
+          group={props.a.group}
+          n={props.a.n}
+          m={props.m}
+          list={props.list}
+          openCall={call()}
+          onCall={setCall}
+          onSeeAll={props.onSeeAll}
+        />
       </Show>
-      <Show when={props.n > 3}>
-        <button type="button" class="tc-link" onClick={props.onSeeAll}>
-          See all {fmtCount(props.n)} →
-        </button>
-      </Show>
-    </li>
+    </>
   )
 }

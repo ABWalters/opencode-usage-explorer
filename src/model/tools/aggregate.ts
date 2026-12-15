@@ -31,6 +31,10 @@ export function aggregate(tool: string, group: string, calls: Call[]): Agg {
 export const metricValue = (a: Agg, m: Metric) =>
   m === "calls" ? a.n : m === "time" ? a.ms : a.tok
 
+/** The largest value under the metric in a list: the bar length that means "all of it". */
+export const peakOf = (aggs: Agg[], m: Metric) =>
+  aggs.reduce((n, a) => Math.max(n, metricValue(a, m)), 0)
+
 /** Biggest first under the metric, then most calls, then by name. */
 export const byMetric = (m: Metric) => (a: Agg, b: Agg) =>
   metricValue(b, m) - metricValue(a, m) || b.n - a.n || a.group.localeCompare(b.group)

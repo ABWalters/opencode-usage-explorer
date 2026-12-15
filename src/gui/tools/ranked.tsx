@@ -6,8 +6,9 @@ import { type Call, isSub, type SortKey } from "../../model/tools/types.ts"
 import type { ToolAgg } from "../../tool-types.ts"
 import { RANK_PAGE, type Ranking, useRanked } from "../state/use-ranked.ts"
 import type { ListFn } from "../state/use-tool-calls.ts"
-import { FullCall, firstLine } from "./call-line.tsx"
-import { Bar, Flag, Name, Seg } from "./parts.tsx"
+import { FailedNotice } from "../ui/failed.tsx"
+import { CallMeta, CallName, FullCall } from "./call-line.tsx"
+import { Bar, Seg } from "./parts.tsx"
 
 /** The value a sort shows for a call, and the number its bar is drawn from. */
 function valueFor(c: Call, sort: SortKey): { text: string; n: number } {
@@ -79,7 +80,7 @@ export function Ranked(props: {
           </select>
         </Show>
       </div>
-      <Show when={tool() !== "subagent" && !tool()}>
+      <Show when={!tool()}>
         <p class="tu-dim tc-foot">Subagents are left out: pick the subagent tool to rank them.</p>
       </Show>
       <ol class="tc-calls">
@@ -94,7 +95,7 @@ export function Ranked(props: {
                   onClick={() => setOpen(open() === c.id ? null : c.id)}
                 >
                   <span class="tc-rank">{i() + 1}</span>
-                  <Name mono text={firstLine(c.label) || c.tool} />
+                  <CallName call={c} />
                   <b class="tc-v">{v().text}</b>
                   <Show when={sort() !== "newest" && top()}>
                     <Bar
@@ -104,10 +105,7 @@ export function Ranked(props: {
                       wall={isSub(c)}
                     />
                   </Show>
-                  <span class="tu-dim tc-call-meta">
-                    <span class="tc-tag">{tool() ? c.group : `${c.tool} · ${c.group}`}</span>
-                    {fmtDayTime(c.at)} · {c.agent} <Flag call={c} />
-                  </span>
+                  <CallMeta call={c} tag={tool() ? c.group : `${c.tool} · ${c.group}`} />
                 </button>
                 <Show when={open() === c.id}>
                   <FullCall call={c} />
@@ -119,12 +117,7 @@ export function Ranked(props: {
       </ol>
       <Show when={ranked.error()}>
         {(message) => (
-          <p class="tu-dim">
-            Couldn't load calls: {message()}{" "}
-            <button type="button" class="tu-retry" onClick={ranked.retry}>
-              Retry
-            </button>
-          </p>
+          <FailedNotice label="Couldn't load calls" message={message()} retry={ranked.retry} />
         )}
       </Show>
       <Show when={(ranked.total() ?? 0) > ranked.calls().length}>
