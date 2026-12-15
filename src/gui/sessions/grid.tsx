@@ -20,7 +20,7 @@ export function Grid(props: {
   onPick: (id: string) => void
 }) {
   return (
-    // biome-ignore lint/a11y/useSemanticElements: the field keeps its group role; markup is fixed
+    // The field keeps its group role; the markup is fixed.
     <div
       class="tu-field"
       ref={props.observe}

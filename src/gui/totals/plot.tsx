@@ -28,7 +28,7 @@ export function Plot(props: {
       </div>
       <div class="tu-area">
         <div class="tu-grid" aria-hidden="true" />
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: bars are hover targets; markup is fixed */}
+        {/* Bars are hover targets; the markup is fixed. */}
         <div class="tu-bars" onMouseLeave={() => props.onHover(null)}>
           <For each={props.bars}>
             {(b, i) => (

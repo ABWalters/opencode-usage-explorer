@@ -9,7 +9,7 @@ export function Seg<T extends string>(props: {
   onPick: (id: T) => void
 }) {
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a fieldset brings a border and legend the pills don't want
+    // A fieldset brings a border and legend the pills do not want.
     <div class="tc-seg" role="group" aria-label={props.label}>
       <For each={props.items}>
         {(it) => (

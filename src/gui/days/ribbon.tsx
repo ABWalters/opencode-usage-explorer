@@ -35,7 +35,7 @@ export function Ribbon(props: Props) {
   })
 
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a fieldset brings a border and legend this strip doesn't want
+    // A fieldset brings a border and legend this strip does not want.
     <div class="tu-ribbon" role="group" aria-label="Days of the session">
       <Arrow dir={-1} pick={props.pick} />
       <div class="tu-weeks" ref={scroller}>

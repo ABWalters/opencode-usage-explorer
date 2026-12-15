@@ -73,7 +73,7 @@ export function SubagentTimeline(props: Props) {
         <div class="tu-tl-body">
           <Axis tl={tl()} pct={pct} />
           <Names rows={shown().rows} selected={card()?.unit} isOpen={isOpen} onToggle={toggle} />
-          {/* biome-ignore lint/a11y/noStaticElementInteractions: clears the hover card on leave; the bars are the focusable controls */}
+          {/* Clears the hover card on leave; the bars are the focusable controls. */}
           <div
             class="tu-tl-plot"
             style={{ height: `${shown().rows.length * LANE}px` }}

@@ -31,7 +31,7 @@ export function PeriodMenu(props: { period: Period; now: number; onPick: (p: Per
     <div class="tu-pp-panel" role="menu" aria-label="Period" onKeyDown={moveFocus}>
       <For each={PERIOD_GROUPS}>
         {(group) => (
-          // biome-ignore lint/a11y/useSemanticElements: a group inside role=menu, not a form fieldset
+          // A group inside role=menu, not a form fieldset.
           <div role="group" aria-label={group.label}>
             <p class="tu-pp-head" aria-hidden="true">
               {group.title}
