@@ -77,12 +77,12 @@ place of the data. It names the missing item. Plan limits keep working.
 The GUI is loaded by the export name `./gui-experimental`, which OpenCode loads. The plugin also
 uses experimental OpenCode host APIs, so a change in OpenCode can break the panel.
 
-| | |
-|---|---|
-| OpenCode 2.x Desktop (latest release) | Full panel |
-| OpenCode 2.x server (any client) | Data RPC only (`token-usage.data`) |
-| Older OpenCode releases and OpenCode 1.x | Not supported |
-| Runtime | The OpenCode server (Bun). Database reads run in a Worker. |
+|                                          |                                                            |
+| ---------------------------------------- | ---------------------------------------------------------- |
+| OpenCode 2.x Desktop (latest release)    | Full panel                                                 |
+| OpenCode 2.x server (any client)         | Data RPC only (`token-usage.data`)                         |
+| Older OpenCode releases and OpenCode 1.x | Not supported                                              |
+| Runtime                                  | The OpenCode server (Bun). Database reads run in a Worker. |
 
 ## Configuration
 
@@ -91,16 +91,14 @@ OpenCode config (`opencode.jsonc`):
 
 ```jsonc
 {
-  "plugins": [
-    { "package": "opencode-usage-explorer", "options": { "cache": false } }
-  ]
+  "plugins": [{ "package": "opencode-usage-explorer", "options": { "cache": false } }],
 }
 ```
 
-| Option | Default | Purpose |
-|---|---|---|
-| `database` | OpenCode's own database | The OpenCode database to read (read-only) |
-| `cache` | `true` | Keep small cache files of finished days |
+| Option      | Default                                                                                                           | Purpose                                        |
+| ----------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `database`  | OpenCode's own database                                                                                           | The OpenCode database to read (read-only)      |
+| `cache`     | `true`                                                                                                            | Keep small cache files of finished days        |
 | Cache files | `$XDG_CACHE_HOME/opencode/usage-explorer/v1/<hash>/<YYYY-MM-DD>.json` (`~/.cache` when `XDG_CACHE_HOME` is unset) | One file per finished UTC day. Safe to delete. |
 
 See docs/configuration.md for the details.
