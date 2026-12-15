@@ -7,6 +7,10 @@ export type View = "totals" | "sessions"
 
 /** Narrow means the wrapper is at most this wide (CSS `@container` uses the same number). */
 export const NARROW_PX = 640
+/** Weeks the real heatmap draws, so the loading placeholder is the same size. */
+export const heatWeeks = (narrow: boolean) => (narrow ? 16 : 46)
+/** How many rows a list shows before "+ N more": the first few, then the rest on request. */
+export const TOP_ROWS = 8
 
 export type Ui = ReturnType<typeof createUi>
 

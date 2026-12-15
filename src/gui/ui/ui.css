@@ -1,0 +1,10 @@
+/* Shared building blocks: the Retry control and failed notices. Every feature uses these. */
+
+.tu .tu-retry {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tu .tu-refresh-error {
+  margin: 0;
+}

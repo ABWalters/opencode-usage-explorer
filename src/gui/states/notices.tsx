@@ -1,37 +1,12 @@
 import type { Machine } from "../../fleet/types.ts"
-
-/** A refresh over data on screen failed: the data stays, with the message and a retry. */
-export function RefreshFailed(props: { message: string; retry: () => void }) {
-  return (
-    <p class="tu-dim tu-refresh-error">
-      Refresh failed: {props.message}{" "}
-      <button type="button" class="tu-retry" onClick={props.retry}>
-        Retry
-      </button>
-    </p>
-  )
-}
-
-/** A first load failed: the label names what, e.g. "Couldn't load sessions". */
-export function LoadFailed(props: { label: string; message: string; retry: () => void }) {
-  return (
-    <p class="tu-dim tu-refresh-error">
-      {props.label}: {props.message}{" "}
-      <button type="button" class="tu-retry" onClick={props.retry}>
-        Retry
-      </button>
-    </p>
-  )
-}
+import { RetryButton } from "../ui/retry.tsx"
 
 /** The whole Totals view failed to load: a status line with a refresh button. */
 export function LoadError(props: { message: string; retry: () => void }) {
   return (
     <div class="tu-status" role="status">
       <span>Couldn't load usage: {props.message}</span>
-      <button type="button" class="tu-retry" onClick={props.retry}>
-        Refresh
-      </button>
+      <RetryButton label="Refresh" onClick={props.retry} />
     </div>
   )
 }
@@ -61,9 +36,7 @@ export function OfflineNotice(props: { machine: Machine; retry: () => void }) {
       <span>
         {props.machine.name} is offline{reason()}
       </span>
-      <button type="button" class="tu-retry" onClick={props.retry}>
-        Retry
-      </button>
+      <RetryButton onClick={props.retry} />
     </div>
   )
 }

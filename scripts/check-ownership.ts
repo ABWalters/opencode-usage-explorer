@@ -41,11 +41,6 @@ const LEGACY: ReadonlyArray<readonly [rule: string, file: string]> = [
   ["time", "test/idle.test.ts"],
   ["time", "test/rollup-kit.ts"],
   ["time", "test/server-session-bounds.test.ts"],
-  ["retry", "src/gui/capacity/rows.tsx"],
-  ["retry", "src/gui/states/notices.tsx"],
-  ["retry", "src/gui/styles/base.css"],
-  ["retry", "src/gui/tools/ranked.tsx"],
-  ["retry", "src/gui/tools/rows.tsx"],
 ]
 
 const allowed = new Set(LEGACY.map(([rule, file]) => `${rule} ${file}`))

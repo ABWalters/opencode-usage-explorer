@@ -10,8 +10,8 @@ import type {
   SessionDetail,
   SessionSummary,
 } from "../../types.ts"
-import { LoadFailed } from "../states/notices.tsx"
-import { heatWeeks, RippleGrid } from "../states/skeleton.tsx"
+import { heatWeeks } from "../state/ui.ts"
+import { Async } from "../ui/async.tsx"
 import { SubagentTimeline } from "../timeline/timeline.tsx"
 import { EmptyDay } from "./empty-day.tsx"
 import { Ribbon } from "./ribbon.tsx"
@@ -85,35 +85,26 @@ function ActiveDay(props: {
   metric: Metric
 }) {
   return (
-    <Show
-      when={props.part.ready()}
-      fallback={
-        <Show
-          when={props.part.error()}
-          fallback={
-            <Show when={props.part.skeleton()}>
-              <RippleGrid cols={heatWeeks(props.narrow)} rows={4} label="Loading day" />
-            </Show>
-          }
-        >
-          {(message) => (
-            <LoadFailed
-              label="Couldn't load the day"
-              message={message()}
-              retry={props.part.retry}
-            />
-          )}
-        </Show>
-      }
+    <Async
+      ready={!!props.part.ready()}
+      error={props.part.error()}
+      skeleton={props.part.skeleton()}
+      cols={heatWeeks(props.narrow)}
+      rows={4}
+      loading="Loading day"
+      failed="Couldn't load the day"
+      retry={props.part.retry}
     >
-      {(loaded) => (
-        <Show when={loaded().detail}>
-          {(detail) => (
-            <SubagentTimeline d={detail()} models={loaded().models} metric={props.metric} />
-          )}
-        </Show>
-      )}
-    </Show>
+      <Show when={props.part.ready()}>
+        {(loaded) => (
+          <Show when={loaded().detail}>
+            {(detail) => (
+              <SubagentTimeline d={detail()} models={loaded().models} metric={props.metric} />
+            )}
+          </Show>
+        )}
+      </Show>
+    </Async>
   )
 }
 

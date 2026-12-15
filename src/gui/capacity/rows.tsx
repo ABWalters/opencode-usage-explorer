@@ -11,6 +11,7 @@ import {
   unavailable,
 } from "../../model/capacity.ts"
 import type { LimitWindow, ProviderCapacity } from "../../types.ts"
+import { RetryButton } from "../ui/retry.tsx"
 import { Meter } from "./meter.tsx"
 
 type Reading = { now: number; neutral: boolean }
@@ -55,9 +56,7 @@ function Problem(props: { p: Extract<ProviderCapacity, { state: "error" }>; retr
     <span class="cap-problem">
       <span>{why().text}</span>
       <Show when={why().retry}>
-        <button type="button" class="tu-retry" onClick={props.retry}>
-          Retry
-        </button>
+        <RetryButton onClick={props.retry} />
       </Show>
     </span>
   )

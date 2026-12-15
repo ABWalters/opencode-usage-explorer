@@ -2,8 +2,10 @@ import { Show } from "solid-js"
 import type { Range } from "../../model/range.ts"
 import type { Metric, ModelInfo } from "../../types.ts"
 import type { SessionsState } from "../state/use-sessions.ts"
-import { Indexing, LoadFailed, RefreshFailed } from "../states/notices.tsx"
-import { heatWeeks, RippleGrid } from "../states/skeleton.tsx"
+import { heatWeeks } from "../state/ui.ts"
+import { Indexing } from "../states/notices.tsx"
+import { Async } from "../ui/async.tsx"
+import { FailedNotice } from "../ui/failed.tsx"
 import { SessionDetailPanel } from "./detail.tsx"
 import { Grid } from "./grid.tsx"
 
@@ -23,30 +25,21 @@ export function Sessions(props: {
   }
   return (
     <div class="tu-explorer">
-      <Show
-        when={s.listReady()}
-        fallback={
-          <Show when={s.listError() || s.listSkeleton()}>
-            <Show
-              when={s.listError()}
-              fallback={
-                <RippleGrid cols={heatWeeks(props.narrow)} rows={8} label="Loading sessions" />
-              }
-            >
-              {(message) => (
-                <LoadFailed
-                  label="Couldn't load sessions"
-                  message={message()}
-                  retry={s.retryList}
-                />
-              )}
-            </Show>
-          </Show>
-        }
+      <Async
+        ready={s.listReady()}
+        error={s.listError()}
+        skeleton={s.listSkeleton()}
+        cols={heatWeeks(props.narrow)}
+        rows={8}
+        loading="Loading sessions"
+        failed="Couldn't load sessions"
+        retry={s.retryList}
       >
         <div class="tu-grid-wrap" data-loading={s.listDim() || undefined}>
           <Show when={s.listError()}>
-            {(message) => <RefreshFailed message={message()} retry={s.retryList} />}
+            {(message) => (
+              <FailedNotice label="Refresh failed" message={message()} retry={s.retryList} />
+            )}
           </Show>
           <p class="tu-field-note tu-dim">
             <span class="tu-field-note-text">
@@ -67,44 +60,33 @@ export function Sessions(props: {
             onPick={s.pick}
           />
         </div>
-        <Show when={s.current()}>
-          <Show
-            when={s.detailReady()}
-            fallback={
-              <Show when={s.detailError() || s.detailSkeleton()}>
-                <Show
-                  when={s.detailError()}
-                  fallback={
-                    <RippleGrid cols={heatWeeks(props.narrow)} rows={4} label="Loading session" />
-                  }
-                >
-                  {(message) => (
-                    <LoadFailed
-                      label="Couldn't load the session"
-                      message={message()}
-                      retry={s.retryDetail}
-                    />
-                  )}
-                </Show>
-              </Show>
-            }
-          >
-            {/* Switching sessions keeps the previous detail, dimmed, until the next one arrives. */}
-            <div class="tu-detail-wrap" data-loading={s.detailDim() || undefined}>
-              <SessionDetailPanel
-                top={s.detailTop()}
-                summary={s.detailData()}
-                loadDay={s.loadDay}
-                range={props.range}
-                metric={props.metric}
-                tab={s.detailTab()}
-                onTab={s.setDetailTab}
-                tools={s.tools}
-                narrow={props.narrow}
-              />
-            </div>
-          </Show>
-        </Show>
+      </Async>
+      <Show when={s.current()}>
+        <Async
+          ready={s.detailReady()}
+          error={s.detailError()}
+          skeleton={s.detailSkeleton()}
+          cols={heatWeeks(props.narrow)}
+          rows={4}
+          loading="Loading session"
+          failed="Couldn't load the session"
+          retry={s.retryDetail}
+        >
+          {/* Switching sessions keeps the previous detail, dimmed, until the next one arrives. */}
+          <div class="tu-detail-wrap" data-loading={s.detailDim() || undefined}>
+            <SessionDetailPanel
+              top={s.detailTop()}
+              summary={s.detailData()}
+              loadDay={s.loadDay}
+              range={props.range}
+              metric={props.metric}
+              tab={s.detailTab()}
+              onTab={s.setDetailTab}
+              tools={s.tools}
+              narrow={props.narrow}
+            />
+          </div>
+        </Async>
       </Show>
     </div>
   )

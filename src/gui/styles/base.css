@@ -81,9 +81,8 @@
   color: var(--muted);
 }
 
-/* Retry controls share the clear-link style, whichever view or notice they sit in. */
-.tu .tu-clear,
-.tu .tu-retry {
+/* Clear controls share the link style of the Retry control (ui/ui.css). */
+.tu .tu-clear {
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -92,9 +91,6 @@
 .tu .tu-empty {
   margin: 24px 0;
   text-align: center;
-}
-.tu .tu-refresh-error {
-  margin: 0;
 }
 /* The indexing notice: inline in a caption or note row, muted, never wrapping inside itself. */
 .tu .tu-indexing {

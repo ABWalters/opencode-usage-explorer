@@ -1,5 +1,7 @@
-import { createSignal, For, type JSX, onCleanup } from "solid-js"
+import { createSignal, type JSX, onCleanup } from "solid-js"
 import type { Metric } from "../../types.ts"
+import { heatWeeks } from "../state/ui.ts"
+import { RippleGrid } from "../ui/ripple.tsx"
 import { PixelDigits } from "./pixel-digits.tsx"
 
 const still = () =>
@@ -20,34 +22,6 @@ export function ScrambleDigits(props: { metric: Metric }) {
   }
   return <PixelDigits value={value()} label="Loading" />
 }
-
-/** A grid of cells lighting up in a diagonal wave, the heatmap's own shape. The one placeholder every view uses. */
-export function RippleGrid(props: { cols: number; rows: number; label: string; class?: string }) {
-  const cells = () => Array.from({ length: props.cols * props.rows }, (_, k) => k)
-  return (
-    <div
-      class={props.class ?? "tu-ripple"}
-      role="status"
-      aria-label={props.label}
-      style={{ "--cols": props.cols, "--rows": props.rows } as JSX.CSSProperties}
-    >
-      <For each={cells()}>
-        {(k) => (
-          <i
-            class="tu-cell"
-            data-ripple
-            style={
-              { "--c": Math.floor(k / props.rows), "--r": k % props.rows } as JSX.CSSProperties
-            }
-          />
-        )}
-      </For>
-    </div>
-  )
-}
-
-/** Weeks the real heatmap draws, so the placeholder is the same size. */
-export const heatWeeks = (narrow: boolean) => (narrow ? 16 : 46)
 
 /**
  * The Totals loading state: the hero as scrambling pixels and the heatmap as a rippling grid, nothing else.

@@ -1,6 +1,7 @@
 /* The panel stylesheet: imported once by gui.tsx (?inline) and by the previews. */
 @import "./tokens.css";
 @import "./base.css";
+@import "../ui/ui.css";
 @import "./header.css";
 @import "./hero.css";
 @import "./period-pill.css";

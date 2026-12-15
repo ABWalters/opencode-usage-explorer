@@ -6,8 +6,9 @@ import { Hero } from "./header/hero.tsx"
 import { Sessions } from "./sessions/sessions.tsx"
 import { createTotalsModel, type TotalsModel } from "./state/totals-model.ts"
 import { type Usage, useUsage } from "./state/use-usage.ts"
-import { EmptyRange, LoadError, OfflineNotice, RefreshFailed } from "./states/notices.tsx"
+import { EmptyRange, LoadError, OfflineNotice } from "./states/notices.tsx"
 import { TotalsSkeleton } from "./states/skeleton.tsx"
+import { FailedNotice } from "./ui/failed.tsx"
 import { TotalsSections } from "./totals/totals.tsx"
 
 export type UsageViewProps = {
@@ -74,7 +75,9 @@ function Body(props: { data: Accessor<Totals>; usage: Usage }) {
   return (
     <>
       <Show when={totals.error()}>
-        {(message) => <RefreshFailed message={message()} retry={props.usage.retry} />}
+        {(message) => (
+          <FailedNotice label="Refresh failed" message={message()} retry={props.usage.retry} />
+        )}
       </Show>
       <Hero
         total={model.heroTotal()}
