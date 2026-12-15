@@ -13,8 +13,7 @@ import { useTotals } from "./use-totals.ts"
 /**
  * Composes the usage state. The only module handed a `UsageApi`: it passes each request on to the
  * state that needs it, and nothing else reads the API. `initialView` and `initialMachine` are read
- * once, at mount. `capacityOpen` makes the plan limits popover start open (storyboard frames);
- * nothing is stored. Plan limits load on their own schedule: the machine does not matter to them.
+ * once, at mount. Plan limits load on their own schedule: the machine does not matter to them.
  * Every refresh probes the machines, then loads the selected one's Totals.
  */
 export function useUsage(
@@ -22,7 +21,6 @@ export function useUsage(
   options: ScheduleOptions,
   initialView?: View,
   initialMachine?: string,
-  initialCapacityOpen = false,
 ) {
   const ui = createUi(initialView)
   const [chosen, setChosen] = createSignal<string | undefined>(initialMachine)
@@ -84,8 +82,6 @@ export function useUsage(
     ui,
     totals,
     capacity,
-    /** Whether the plan limits popover starts open (a storyboard frame's still). */
-    capacityOpen: initialCapacityOpen,
     sessions,
     machines: fleet.machines,
     selected,

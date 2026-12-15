@@ -23,13 +23,11 @@ export type UsageViewProps = {
   view?: "totals" | "sessions"
   /** The machine (server id) on first mount; the selector switches it afterwards. Defaults to local. */
   machine?: string
-  /** Whether the plan limits popover starts open (default: closed). Nothing is stored. */
-  capacityOpen?: boolean
 }
 
 /** A self-contained token usage view. Takes no host context, so it also mounts in a plain browser page. */
 export function UsageView(props: UsageViewProps) {
-  const usage = useUsage(props.api, props, props.view, props.machine, props.capacityOpen)
+  const usage = useUsage(props.api, props, props.view, props.machine)
   const { ui, totals } = usage
   return (
     <div

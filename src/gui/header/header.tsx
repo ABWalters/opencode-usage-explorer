@@ -15,7 +15,7 @@ const VIEWS: { id: View; label: string }[] = [
  * Mode is hidden while the selected machine is offline (`controls` false); the ring always shows.
  */
 export function Header(props: { usage: Usage; controls: boolean }) {
-  const { ui, machines, selected, pick, capacity, capacityOpen } = props.usage
+  const { ui, machines, selected, pick, capacity } = props.usage
   return (
     <header class="tu-top">
       <div class="tu-top-left">
@@ -27,7 +27,7 @@ export function Header(props: { usage: Usage; controls: boolean }) {
         </Show>
       </div>
       <div class="tu-top-right">
-        <PlanRing limits={capacity} menu={capacityOpen} />
+        <PlanRing limits={capacity} />
       </div>
     </header>
   )

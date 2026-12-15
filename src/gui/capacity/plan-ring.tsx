@@ -6,11 +6,11 @@ import { Ring } from "./ring.tsx"
 
 /**
  * The plan limits ring with its tooltip (hover or focus) and its popover (click; Escape or a click
- * outside closes it, and focus goes back to the ring). `menu` starts the popover open, for a still.
+ * outside closes it, and focus goes back to the ring).
  */
-export function PlanRing(props: { limits: Limits; menu?: boolean }) {
+export function PlanRing(props: { limits: Limits }) {
   const [tip, setTip] = createSignal(false)
-  const [menu, setMenu] = createSignal(!!props.menu)
+  const [menu, setMenu] = createSignal(false)
   let root: HTMLDivElement | undefined
   const away = (e: Event) => root && !root.contains(e.target as Node) && setMenu(false)
   const key = (e: KeyboardEvent) => {

@@ -40,9 +40,9 @@ export function Bar(props: { part: number; whole: number; warn?: boolean; wall?:
 }
 
 /** A name that may outgrow its column: cut with an ellipsis, whole in the tooltip. */
-export function Name(props: { text: string; mono?: boolean; title?: string }) {
+export function Name(props: { text: string; mono?: boolean }) {
   return (
-    <span classList={{ "tc-name": true, "tc-mono": props.mono }} title={props.title ?? props.text}>
+    <span classList={{ "tc-name": true, "tc-mono": props.mono }} title={props.text}>
       {props.text}
     </span>
   )
