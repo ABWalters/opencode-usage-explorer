@@ -1,16 +1,16 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  // Built-in plugins. `import` powers import/no-cycle; `jsx-a11y` replaces the a11y rules
-  // Biome used to run on the Solid JSX.
+  // Built-in plugins. `import` powers import/no-cycle; `jsx-a11y` checks the Solid JSX markup.
   "plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "jsx-a11y"],
   "ignorePatterns": ["dist/**", "gui-experimental.cjs"],
   "rules": {
     // No import cycles.
     "import/no-cycle": "error",
-    // Biome's noExcessiveLinesPerFile (150, blank lines counted) as a warning.
+    // A 150-line guide per file (blank lines counted). A warning only, not a gate.
     "max-lines": ["warn", { "max": 150, "skipBlankLines": false, "skipComments": false }],
-    // Only the database layer opens bun:sqlite. src/server/ may for now; step 3 moves the
-    // database code into src/server/db/ and removes the src/server entry below.
+    // Only the database layer opens bun:sqlite. Until step 3 moves the database code into
+    // src/server/db/, the override below also lets src/server/, test/ (fixtures) and scripts/
+    // (the profile script, removed in step 5) open it.
     "no-restricted-imports": [
       "error",
       {
@@ -24,7 +24,7 @@
     ],
     // Solid refs (`let el` assigned through `ref={el}`) trip this rule falsely.
     "no-unassigned-vars": "off",
-    // Biome's useSemanticElements is not wanted for the Solid markup in this repo.
+    // The repo does not want the role-to-tag suggestion for its Solid markup.
     "jsx-a11y/prefer-tag-over-role": "off"
   },
   "overrides": [
