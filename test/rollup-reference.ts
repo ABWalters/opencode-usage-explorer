@@ -52,7 +52,10 @@ export function rawUsage(db: Database, from: number, to: number): Raw[] {
   return out
 }
 
-/** The Totals the old full scan gave: per model per hour (yesterday on) or per day, largest first. */
+/**
+ * Reference Totals from a full scan of the source: per model per hour (yesterday on) or per day,
+ * largest first.
+ */
 export function referenceTotals(db: Database, now: number, tz: string) {
   const zone = zoneOf(tz)
   const hourlyFrom = zone.dayStart(zone.dayStart(now) - 1)

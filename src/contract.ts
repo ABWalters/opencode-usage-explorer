@@ -1,7 +1,7 @@
 /**
  * The RPC the server part registers and the GUI calls: an `as const` object whose method inputs and
  * outputs are Zod mini schemas (Standard Schema), so one schema is the type and the host's runtime
- * check (decision: docs/decisions/2026-12-03-plugin-rpc-zod-mini-contract.md). Payload types are
+ * check. Payload types are
  * derived in `types.ts`. Every list is bounded and the heavy views load in steps: `totals` and
  * `sessions` are aggregated on the server, a session's detail and tool calls load when opened, and
  * ranked calls come one page at a time.

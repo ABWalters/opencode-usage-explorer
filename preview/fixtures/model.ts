@@ -46,7 +46,6 @@ export const CATALOG: Catalog[] = [
   },
 ]
 
-export const catalogIndex = (key: string) => CATALOG.findIndex((c) => c.key === key)
 
 /** A message, with `k` an index into `CATALOG` and `u` an index into the session's units. */
 export type StoredRow = {

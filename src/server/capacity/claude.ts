@@ -34,7 +34,7 @@ export const claudeProvider: Provider = {
   async fetch(credential, fetcher, signal, now) {
     const token = oauthAccess(credential, ["claude-max"])
     if (token === undefined) return { reason: "unsupported" }
-    // Refresh belongs to the auth plugin; an expired token here means it did not refresh.
+    // This code never refreshes a token: an expired one is reported as expired.
     const expires = credential?.expires
     if (typeof expires === "number" && expires <= now) return { reason: "expired" }
     const response = await fetcher(CLAUDE_USAGE_URL, {

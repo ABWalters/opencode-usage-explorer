@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "types": ["vite/client", "bun"]
   },
-  "include": ["*.ts", "*.tsx", "src", "test", "preview"]
+  "include": ["*.ts", "*.tsx", "src", "test", "preview", "scripts"]
 }

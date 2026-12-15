@@ -48,7 +48,7 @@ export type Fake = {
   compatible?: boolean
   info?: Answer<Info>
   totals?: Answer<Totals>
-  /** Rejects `totals` input that has `now`, like the old plugin's strict validation. */
+  /** Rejects `totals` input that has `now` with `rpc.invalid_input`. */
   strictTotals?: boolean
   sessions?: Answer<SessionsData>
   session?: Answer<SessionSummary>
@@ -56,6 +56,22 @@ export type Fake = {
   toolCalls?: Answer<ToolBreakdown>
   toolCallList?: Answer<CallsPage>
   capacity?: Answer<Capacity>
+}
+
+/** Shared machine fixtures: `hostA` is the local server, `hostB` is a remote one over ssh. */
+export const hostATotals = totalsOf(["x/one"], [slice(0, 10, 5)])
+export const hostBTotals = totalsOf(["x/one"], [slice(0, 20, 7)])
+export const hostA: Fake = {
+  id: "sidecar",
+  local: true,
+  info: { host: "host-a", dbKey: "a" },
+  totals: hostATotals,
+}
+export const hostB: Fake = {
+  id: "ssh:host-b",
+  name: "host-b",
+  info: { host: "host-b", dbKey: "b" },
+  totals: hostBTotals,
 }
 
 const answer = async <T>(value: Answer<T> | undefined): Promise<T> => {

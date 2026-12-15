@@ -1,19 +1,13 @@
 import { describe, expect, test } from "bun:test"
 import { createFleet } from "../src/fleet/fleet.ts"
-import { type Fake, fakeSource, methodMissing, slice, totalsOf, unavailable } from "./fleet-kit.ts"
-
-const hostA: Fake = {
-  id: "sidecar",
-  local: true,
-  info: { host: "host-a", dbKey: "a" },
-  totals: totalsOf(["x/one"], [slice(0, 10, 5)]),
-}
-const hostB: Fake = {
-  id: "ssh:host-b",
-  name: "host-b",
-  info: { host: "host-b", dbKey: "b" },
-  totals: totalsOf(["x/one"], [slice(0, 20, 7)]),
-}
+import {
+  type Fake,
+  fakeSource,
+  hostA,
+  hostB,
+  methodMissing,
+  unavailable,
+} from "./fleet-kit.ts"
 
 describe("machines", () => {
   test("the local server comes first, then the rest in list order", async () => {

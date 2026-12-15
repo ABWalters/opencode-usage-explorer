@@ -4,7 +4,7 @@ import { readToolCounts } from "../src/server/session-rows.ts"
 import { readRawRows } from "../src/server/tools/raw.ts"
 import { fixture } from "./server-fixture.ts"
 
-/** A tool call stored as a `session_part` row, the shape newer OpenCode writes. */
+/** A tool call stored as a `session_part` row (the part form, not the inline form). */
 function addPart(db: Database, time: number, ordinal: number, item: unknown) {
   const msg = db
     .query("SELECT id, session_id FROM session_message WHERE time_created = ?")
@@ -21,7 +21,7 @@ function addPart(db: Database, time: number, ordinal: number, item: unknown) {
 }
 
 /**
- * Old shape: `root` at 1000 keeps two calls inline in `$.content`. New shape: `root` at 2000 has its
+ * Inline form: `root` at 1000 keeps two calls in `$.content`. Part form: `root` at 2000 has its
  * calls only as `session_part` rows, and `child` at 3000 has one of each. A user message's part is
  * not counted.
  */

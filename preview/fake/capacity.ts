@@ -68,7 +68,11 @@ function readable(kind: keyof typeof READINGS, now: number): Capacity {
 }
 
 /** The `capacity` answer for the nth call (from 1) a fake server gets. */
-export function capacityOf(scenario: CapacityScenario, now: number, call: number): Capacity {
+export function capacityOf(
+  scenario: Exclude<CapacityScenario, "loading">,
+  now: number,
+  call: number,
+): Capacity {
   switch (scenario) {
     case "signed-out":
       return {
@@ -93,8 +97,6 @@ export function capacityOf(scenario: CapacityScenario, now: number, call: number
       throw { type: "rpc.unavailable", message: "usage endpoint unreachable" }
     case "stale":
       if (call > 1) throw { type: "rpc.unavailable", message: "usage endpoint unreachable" }
-      return readable("normal", now)
-    case "loading":
       return readable("normal", now)
     default:
       return readable(scenario, now)

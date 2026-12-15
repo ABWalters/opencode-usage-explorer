@@ -7,8 +7,8 @@ const cells = (columns: Cell[][]) => columns.flat().filter((c): c is NonNullable
 
 describe("heatmap levels", () => {
   // 25 active days in October, tokens rising by day: 1 Oct is the quietest, 25 Oct the busiest.
-  // With this many days the top cut (92nd percentile) sits below the busiest day, which used to
-  // map it to level 5, a style that does not exist.
+  // With this many days the top cut (92nd percentile) sits below the busiest day. The busiest days
+  // still take the top level, 4; no level above 4 exists.
   const rows = Array.from({ length: 25 }, (_, i) => row({ t: at(9, i + 1), m: 0, input: i + 1 }))
   const h = heatmap(rows, 8, "tokens", rangeFor("calendar", "week", NOW), NOW)
   const levelOn = (day: number) =>
