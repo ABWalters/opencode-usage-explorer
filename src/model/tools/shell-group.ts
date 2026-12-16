@@ -1,9 +1,10 @@
+import { GROUP } from "./types.ts"
+
 /**
  * Which group a shell command belongs to: its first real binary, plus the subcommand for the tools
  * where that is what tells calls apart. Never the arguments. Looks at the first line only.
  */
 
-export const SCRIPT = "(script)"
 const SUBCOMMAND = new Set(["git", "pnpm", "npm", "gh", "docker", "cargo", "uv", "bun", "mise"])
 /** Flags that take a separate value, so the value is not mistaken for the subcommand. */
 const FLAG_VALUE = new Set(["-C", "-c", "-R", "-H", "-F", "--git-dir", "--work-tree", "--repo"])
@@ -105,7 +106,7 @@ function classify(seg: string): string | null {
   const tokens = unwrap(words(seg.replace(/^[({!\s]+/, "")))
   const first = tokens[0] ?? ""
   if (!first) return null
-  if (LOOPS.has(first) || /^(\$\(|`|\[|test$)/.test(first)) return SCRIPT
+  if (LOOPS.has(first) || /^(\$\(|`|\[|test$)/.test(first)) return GROUP.script
   const bin = base(first)
   if (!bin) return null
   const rest = tokens.slice(1)
@@ -135,8 +136,8 @@ function pick(command: string): string[] {
 /** The group of one shell command (`git status`, `pnpm test`, `rg`, `(script)`), at most 40 chars. */
 export function shellGroup(command: string): string {
   const segs = pick(command)
-  if (segs.some((s) => /(^|[^<])<<-?\s*['"\\]?\w/.test(s))) return SCRIPT
+  if (segs.some((s) => /(^|[^<])<<-?\s*['"\\]?\w/.test(s))) return GROUP.script
   const real = segs.find((s) => !isSetup(s)) ?? segs[0] ?? ""
-  const group = classify(real) ?? "(shell)"
+  const group = classify(real) ?? GROUP.shell
   return group.length > 40 ? `${group.slice(0, 39)}…` : group
 }

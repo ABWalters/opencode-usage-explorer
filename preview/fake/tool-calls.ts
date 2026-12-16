@@ -1,7 +1,7 @@
 import { breakdownOf } from "../../src/model/tools/breakdown.ts"
 import { buildCalls, type WallSpend } from "../../src/model/tools/build.ts"
 import { pageOf } from "../../src/model/tools/rank.ts"
-import type { Call } from "../../src/model/tools/types.ts"
+import { type Call, SHELL_TOOLS, SUBAGENT } from "../../src/model/tools/types.ts"
 import type {
   CallsPage,
   CallsRequest,
@@ -64,12 +64,12 @@ function callsOf(s: StoredSession): ToolCallRow[] {
         chars: int(200, 20_000),
         status: "ok",
       }
-      if (tool === "subagent") {
+      if (tool === SUBAGENT) {
         row.label = pick(["Map usage tables", "Check SQL indexes", "Summarise findings"])
         row.sub = pick(SUBS)
         if (children.length) row.child = s.units[pick(children)]?.id ?? s.id
         row.ms = int(20_000, 400_000)
-      } else if (tool === "bash" || tool === "shell") {
+      } else if (SHELL_TOOLS.has(tool)) {
         row.label = pick(SHELL)
         const speed = weighted<"fast" | "slow" | "stuck">([
           ["fast", 85],

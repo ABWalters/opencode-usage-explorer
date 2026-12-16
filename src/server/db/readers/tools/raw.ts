@@ -1,5 +1,6 @@
 import type { Database } from "bun:sqlite"
 import { clipLabel, redactSecrets } from "../../../../model/tools/redact.ts"
+import { SUBAGENT } from "../../../../model/tools/types.ts"
 import type { ToolCallRow, ToolCallStatus } from "../../../../tool-types.ts"
 import { toolCallsSql } from "../../usage-sql.ts"
 
@@ -63,8 +64,8 @@ function statusOf(r: Raw): { status: ToolCallStatus; exit?: number } {
 function rowOf(r: Raw, u: number): ToolCallRow {
   const name = r.name ?? ""
   const { status, exit } = statusOf(r)
-  const sub = name === "subagent" && typeof r.sub === "string" ? r.sub : undefined
-  const child = name === "subagent" && typeof r.child === "string" && r.child ? r.child : undefined
+  const sub = name === SUBAGENT && typeof r.sub === "string" ? r.sub : undefined
+  const child = name === SUBAGENT && typeof r.child === "string" && r.child ? r.child : undefined
   const label = clipLabel(redactSecrets(r.label == null ? "" : String(r.label)))
   const ms =
     typeof r.completed === "number" && typeof r.ran === "number" && r.completed > r.ran

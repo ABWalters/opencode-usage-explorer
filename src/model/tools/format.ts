@@ -31,7 +31,7 @@ export function fmtValue(a: Agg, m: ToolMetric): string {
   const v = metricValue(a, m)
   if (m === "calls") return fmtCount(v)
   if (m === "time") return fmtMs(v)
-  return a.tool === "subagent" ? compact(v) : fmtEst(v)
+  return isSub(a) ? compact(v) : fmtEst(v)
 }
 
 /** A single call's tokens: exact for a subagent, otherwise an estimate. */

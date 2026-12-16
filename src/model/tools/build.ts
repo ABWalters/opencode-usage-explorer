@@ -1,7 +1,7 @@
 import type { ToolCallsData } from "../../tool-types.ts"
 import { estimateTokens } from "./estimate.ts"
 import { groupOf } from "./group.ts"
-import type { Call } from "./types.ts"
+import { type Call, isSub } from "./types.ts"
 
 /** Exact usage of one session of the tree, from its own messages. */
 export type WallSpend = { tokens: number; cost: number; wall: number }
@@ -38,7 +38,7 @@ export function buildCalls(
       label: c.label,
       at: c.at,
       ms: exact ? exact.wall / share : c.ms,
-      tok: exact ? exact.tokens / share : c.tool === "subagent" ? 0 : estimateTokens(c.chars),
+      tok: exact ? exact.tokens / share : isSub(c) ? 0 : estimateTokens(c.chars),
       cost: exact ? exact.cost / share : 0,
       status: c.status,
       ...(c.exit === undefined ? {} : { exit: c.exit }),
