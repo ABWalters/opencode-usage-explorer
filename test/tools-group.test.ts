@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test"
 import { estimateTokens } from "../src/model/tools/estimate.ts"
 import { extensionOf, groupOf } from "../src/model/tools/group.ts"
 import { rowLabel } from "../src/model/tools/label.ts"
-import { clipLabel, redactSecrets } from "../src/model/tools/redact.ts"
+import { clipLabel } from "../src/model/tools/label.ts"
+import { redactSecrets } from "../src/model/tools/redact.ts"
 import { shellGroup } from "../src/model/tools/shell-group.ts"
 
 const g = shellGroup

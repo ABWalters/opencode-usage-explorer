@@ -1,5 +1,6 @@
 import type { Database } from "bun:sqlite"
-import { clipLabel, redactSecrets } from "../../../../model/tools/redact.ts"
+import { clipLabel } from "../../../../model/tools/label.ts"
+import { redactSecrets } from "../../../../model/tools/redact.ts"
 import { SUBAGENT } from "../../../../model/tools/types.ts"
 import type { ToolCallRow, ToolCallStatus } from "../../../../tool-types.ts"
 import { toolCallsSql } from "../../usage-sql.ts"

@@ -37,10 +37,3 @@ export function redactSecrets(text: string): string {
   for (const [pattern, to] of PATTERNS) out = out.replace(pattern, to)
   return out
 }
-
-export const LABEL_MAX = 300
-
-/** Cuts a label to `max` characters, with an ellipsis when something was left off. */
-export function clipLabel(text: string, max = LABEL_MAX): string {
-  return text.length > max ? `${text.slice(0, max)}…` : text
-}
