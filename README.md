@@ -172,7 +172,7 @@ selection), `preview/` (harness). Behaviour is specified in [`docs/specs/`](docs
 ## Contributing
 
 Issues and PRs are welcome. Run `pnpm check && pnpm test` before you push. `pnpm format` fixes
-formatting (oxfmt), `pnpm lint` runs oxlint, and `pnpm check:dead` runs fallow. Conventional
+formatting (oxfmt), `pnpm lint` runs oxlint (the Cloudflare preset plus a few repo rules, see `oxlint.config.ts`), and `pnpm check:dead` runs fallow. Conventional
 commit messages, please. Behaviour changes update the matching spec.
 
 ## License

@@ -37,3 +37,16 @@
 - Complexity checks start as warnings, because many functions are over the limits today.
 - Revisit Effect if the plugin API becomes Effect-first, for example if the promise API is
   deprecated.
+
+## Amendment 2026-12-16: lint builds on the Cloudflare preset
+
+- `oxlint.config.ts` extends `@cloudflare/oxlint-config` (type-aware, through `tsrs`) instead of
+  the hand-written `.oxlintrc.json`. The preset is maintained by others, already carries the
+  anti-slop rules and the type-safety and promise rules, and found real defects here (a floating
+  promise, an async listener, an implicitly `any` map, unchecked casts).
+- Kept from before: `import/no-cycle` and the `bun:sqlite` restriction, which no preset provides.
+  Dropped: the `max-lines` warning (the 150-line figure stays a guide only), and the two rule-offs,
+  which the preset never enables.
+- `options.typeCheck` is `false`: `pnpm typecheck` already runs the compiler, so the preset does
+  not run it twice.
+- Own rules beyond the preset need evidence of real defects on this code; none were added.
