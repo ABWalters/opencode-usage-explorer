@@ -26,8 +26,7 @@ export const slice = (m: number, t: number, tokens: number): Slice => ({
   cost: tokens / 100,
 })
 
-export const totalsOf = (models: string[], rows: Slice[], now = 0): Totals => ({
-  now,
+export const totalsOf = (models: string[], rows: Slice[]): Totals => ({
   models: models.map(model),
   rows,
 })

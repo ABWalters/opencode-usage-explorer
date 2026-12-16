@@ -7,14 +7,15 @@ import { withTempDir } from "./tmp-kit.ts"
 
 /**
  * An independent check: the readers against a plain scan of the same file. The scan shares no
- * production code (no zones, no tree walk); it only sums every counted message, per model and per
- * root session. The cache is on and filled by a first pass, so closed days come from files.
+ * production code (no zones, no tree walk); it only sums every counted message in the range, per
+ * model and per root session. Only assistant messages count; compaction rows do not.
  */
 const { dir, cleanup } = withTempDir("token-usage-oracle-")
 afterAll(cleanup)
 const path = join(dir, "opencode.db")
 parityFixture(path)
-const NOW = utc(11, 3)
+const FROM = utc(10, 5)
+const TO = utc(11, 3, 23, 59)
 
 function scan() {
   const db = new Database(path, { readonly: true })
@@ -28,8 +29,10 @@ function scan() {
   const perModel = new Map<string, number>()
   const perRoot = new Map<string, { tokens: number; cost: number }>()
   const rows = db
-    .query("SELECT session_id, data FROM session_message WHERE type IN ('assistant','compaction')")
-    .all() as Array<{ session_id: string; data: string }>
+    .query(
+      "SELECT session_id, data FROM session_message WHERE type = 'assistant' AND time_created BETWEEN ? AND ?",
+    )
+    .all(FROM, TO) as Array<{ session_id: string; data: string }>
   for (const r of rows) {
     const d = JSON.parse(r.data)
     if (!d.tokens || !d.model) continue
@@ -47,29 +50,22 @@ function scan() {
 
 test("Totals and Sessions equal a plain scan of the database", async () => {
   const want = scan()
-  const usage = createUsage({
-    path,
-    now: () => NOW,
-    cache: { root: join(dir, "cache"), enabled: true },
-    listModels: async () => [],
-  })
-  for (let pass = 0; pass < 2; pass++) {
-    const t = await usage.totals({ tz: "UTC", now: NOW })
-    const got = new Map<string, number>()
-    for (const r of t.rows) {
-      const key = t.models[r.m]?.key as string
-      got.set(key, (got.get(key) ?? 0) + r.cost)
-    }
-    expect(got.size).toBe(want.perModel.size)
-    for (const [k, cost] of want.perModel) expect(got.get(k)).toBeCloseTo(cost, 6)
-
-    const s = await usage.sessions({ from: 0, to: NOW, models: MODEL_KEYS, limit: 50 })
-    for (const item of s.sessions) {
-      const w = want.perRoot.get(item.id)
-      expect(item.tokens).toBe(w?.tokens as number)
-      expect(item.cost).toBeCloseTo(w?.cost as number, 6)
-    }
-    expect(s.total.tokens).toBe(want.perRoot.size)
+  const usage = createUsage({ path, now: () => TO, listModels: async () => [] })
+  const t = await usage.totals({ tz: "UTC", from: FROM, to: TO, bar: "day" })
+  const got = new Map<string, number>()
+  for (const r of t.rows) {
+    const key = t.models[r.m]?.key as string
+    got.set(key, (got.get(key) ?? 0) + r.cost)
   }
+  expect(got.size).toBe(want.perModel.size)
+  for (const [k, cost] of want.perModel) expect(got.get(k)).toBeCloseTo(cost, 6)
+
+  const s = await usage.sessions({ from: FROM, to: TO, models: MODEL_KEYS, limit: 50 })
+  for (const item of s.sessions) {
+    const w = want.perRoot.get(item.id)
+    expect(item.tokens).toBe(w?.tokens as number)
+    expect(item.cost).toBeCloseTo(w?.cost as number, 6)
+  }
+  expect(s.total.tokens).toBe(want.perRoot.size)
   usage.close()
 })

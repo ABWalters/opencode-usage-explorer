@@ -13,13 +13,13 @@ describe("an OpenCode database the plugin does not support", () => {
     const f = fixture([["root", "", "Root", "build", "900"]], path)
     f.db.run("ALTER TABLE session_v2 DROP COLUMN agent")
     f.db.close()
-    const h = await handlers({ database: path, cache: false })
+    const h = await handlers({ database: path })
     const message =
       "This OpenCode version is not supported: column session_v2.agent missing. " +
       "Update OpenCode or the plugin."
     const reads: [string, object][] = [
-      ["totals", { tz: "UTC" }],
-      ["sessions", { from: 0, to: 1e12, models: [], limit: 5 }],
+      ["totals", { tz: "UTC", from: 0, to: 2000, bar: "day" }],
+      ["sessions", { from: 0, to: 2000, models: [], limit: 5 }],
       ["session", { id: "root", models: [] }],
       ["sessionDay", { id: "root", models: [], from: 0, to: 2000 }],
       ["toolCalls", { id: "root" }],
@@ -35,10 +35,10 @@ describe("an OpenCode database the plugin does not support", () => {
     const f = fixture([["root", "", "Root", "build", "900"]], path)
     f.db.run("ALTER TABLE session_v2 DROP COLUMN agent")
     f.db.close()
-    const h = await handlers({ database: path, cache: false }, "9.9.9")
-    await expect(Promise.resolve(h.totals?.({ tz: "UTC" } as never))).rejects.toThrow(
-      "(Tested with OpenCode 2.4.2; running 9.9.9.)",
-    )
+    const h = await handlers({ database: path }, "9.9.9")
+    await expect(
+      Promise.resolve(h.totals?.({ tz: "UTC", from: 0, to: 2000, bar: "day" } as never)),
+    ).rejects.toThrow("(Tested with OpenCode 2.4.2; running 9.9.9.)")
   })
 
   test("a newest assistant message whose usage no longer decodes is unsupported too", async () => {
@@ -46,9 +46,9 @@ describe("an OpenCode database the plugin does not support", () => {
     const f = fixture([["root", "", "Root", "build", "900"]], path)
     f.msg("root", "assistant", 1000, { model: opus, cost: 1, tokens: { input: 1, output: 2 } })
     f.db.close()
-    const h = await handlers({ database: path, cache: false })
-    await expect(Promise.resolve(h.totals?.({ tz: "UTC" } as never))).rejects.toThrow(
-      "message field tokens.reasoning missing",
-    )
+    const h = await handlers({ database: path })
+    await expect(
+      Promise.resolve(h.totals?.({ tz: "UTC", from: 0, to: 2000, bar: "day" } as never)),
+    ).rejects.toThrow("message field tokens.reasoning missing")
   })
 })

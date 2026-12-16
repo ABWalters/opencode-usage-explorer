@@ -7,7 +7,9 @@ import {
   type Period,
   stepPeriod,
 } from "../src/model/period.ts"
+import { periodSpans } from "../src/model/period.ts"
 import { rangeFor } from "../src/model/range.ts"
+import { MAX_WINDOW_MS } from "../src/shared/time.ts"
 import { NOW } from "./fixtures.ts"
 
 // NOW is Tue 10 Nov 2026, 15:30 local time.
@@ -31,7 +33,6 @@ describe("rolling vs calendar labels", () => {
   test("calendar names are fixed to the period", () => {
     expect(text(cal("day"))).toBe("Today · 10 Nov")
     expect(text(cal("week"))).toBe("This week · 9 – 10 Nov")
-    expect(text(cal("month"))).toBe("This month · 1 – 10 Nov")
   })
   test("a range inside one day collapses to that day", () => {
     const monday = new Date(2026, 10, 9, 9).getTime()
@@ -60,8 +61,6 @@ describe("stepping", () => {
     expect(text(cal("week", -1))).toBe("Last week · 2 – 8 Nov")
     expect(text(cal("week", -2))).toBe("2 weeks ago · 26 Oct – 1 Nov")
     expect(text(cal("day", -1))).toBe("Yesterday · 9 Nov")
-    expect(text(cal("month", -1))).toBe("Last month · Oct 2026")
-    expect(text(cal("month", -11))).toBe("11 months ago · Dec 2025")
   })
 })
 
@@ -72,15 +71,6 @@ describe("calendar ranges back", () => {
     expect(r.end).toBe(at(2026, 11, 9) - 1)
     expect(r.buckets.map((b) => b.label)).toEqual(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])
   })
-  test("months step across month and year ends", () => {
-    const oct = rangeFor("calendar", "month", NOW, -1)
-    expect([oct.start, oct.end]).toEqual([at(2026, 10, 1), at(2026, 11, 1) - 1])
-    expect(oct.buckets).toHaveLength(31)
-    const feb = rangeFor("calendar", "month", NOW, -9)
-    expect([feb.start, feb.end]).toEqual([at(2026, 2, 1), at(2026, 3, 1) - 1])
-    expect(feb.buckets).toHaveLength(28)
-    expect(rangeFor("calendar", "month", NOW, -11).start).toBe(at(2025, 12, 1))
-  })
   test("a past day has all 24 hours and ends before today", () => {
     const r = rangeFor("calendar", "day", NOW, -1)
     expect(r.bar).toBe("hour")
@@ -89,5 +79,25 @@ describe("calendar ranges back", () => {
   })
   test("a rolling range ignores the offset", () => {
     expect(rangeFor("relative", "week", NOW, -3)).toEqual(rangeFor("relative", "week", NOW))
+  })
+})
+
+describe("no period is longer than 30 days", () => {
+  test("the menu offers a calendar day and week, and a rolling day, week and 30 days", () => {
+    expect(periodSpans("relative")).toEqual(["day", "week", "month"])
+    expect(periodSpans("calendar")).toEqual(["day", "week"])
+  })
+  test("every offered range fits the limit, in any month, at any offset", () => {
+    for (const month of [0, 2, 9, 10]) {
+      const now = new Date(2026, month, 29, 23, 59).getTime()
+      for (const basis of ["relative", "calendar"] as const) {
+        for (const span of periodSpans(basis)) {
+          for (const offset of [0, -1, -5]) {
+            const r = rangeFor(basis, span, now, offset)
+            expect(r.end - r.start).toBeLessThanOrEqual(MAX_WINDOW_MS)
+          }
+        }
+      }
+    }
   })
 })

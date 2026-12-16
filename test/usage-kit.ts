@@ -4,11 +4,12 @@ import { join } from "node:path"
 import { registerUsage, type ServerContext } from "../src/server/rpc.ts"
 import { createUsage } from "../src/server/usage.ts"
 import type { SessionsRequest } from "../src/wire/sessions.ts"
+import type { TotalsRequest } from "../src/wire/totals.ts"
 import { withTempDir } from "./tmp-kit.ts"
 
 /**
  * The readers as the RPC exposes them, on an in-memory fixture: it is written to a temporary file
- * (the Worker opens files), read once with the cache off, and the file is removed.
+ * (the Worker opens files), and the file is removed afterwards.
  */
 async function withUsage<T>(
   db: Database,
@@ -18,12 +19,7 @@ async function withUsage<T>(
   const { dir, cleanup } = withTempDir("token-usage-kit-")
   const path = join(dir, "opencode.db")
   writeFileSync(path, db.serialize())
-  const usage = createUsage({
-    path,
-    now: () => now,
-    cache: NO_CACHE,
-    listModels: async () => [],
-  })
+  const usage = createUsage({ path, now: () => now, listModels: async () => [] })
   try {
     return await run(usage)
   } finally {
@@ -32,11 +28,7 @@ async function withUsage<T>(
   }
 }
 
-/** The cache off: nothing is read from or written to disk. */
-export const NO_CACHE = { root: "", enabled: false }
-
-export const totalsAt = (db: Database, now: number, tz?: string) =>
-  withUsage(db, now, (u) => u.totals({ tz, now }))
+export const totalsAt = (db: Database, req: TotalsRequest) => withUsage(db, 0, (u) => u.totals(req))
 
 export const sessionsAt = (db: Database, now: number, req: SessionsRequest) =>
   withUsage(db, now, (u) => u.sessions(req))

@@ -5,12 +5,7 @@ import { readQuarterModels } from "../src/server/db/readers/totals.ts"
 import { fixture, opus } from "./server-fixture.ts"
 
 /** The usage definition: what counts as one message's usage (see `usage.counting-rules`). */
-const range = {
-  from: 0,
-  to: 1e12,
-  serverNow: 1e12,
-  cache: { root: "/nonexistent", enabled: false },
-}
+const range = { from: 0, to: 1e6 }
 const usage = (input: number, extra: Record<string, number> = {}) => ({
   model: opus,
   cost: 1,
@@ -78,12 +73,15 @@ describe("negative token counts", () => {
 })
 
 describe("compaction messages", () => {
-  test("still count, as OpenCode's event table is off by default", async () => {
+  test("are not usage: only assistant messages count, but a compaction is still counted as one", async () => {
     const f = fixture([["s", "", "S", "build", "0"]])
     f.msg("s", "assistant", 1000, usage(5))
     f.msg("s", "compaction", 2000, usage(7))
-    expect(sum(await readQuarterModels(f.db, range))).toBe(12)
+    expect(sum(await readQuarterModels(f.db, range))).toBe(5)
+    const { rows } = await readSessionUsage(f.db, range)
+    expect(rows.map((r) => [r.sid, r.tokens])).toEqual([["s", 5]])
     const ds = sessionDataset(f.db, { id: "s", models: [] }, new Map(), 9999)
     expect(ds.sessions[0]?.compactions).toBe(1)
+    expect(ds.rows.map((r) => r.input)).toEqual([5])
   })
 })

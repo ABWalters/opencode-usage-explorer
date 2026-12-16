@@ -1,5 +1,4 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import { existsSync, readdirSync } from "node:fs"
 import { join } from "node:path"
 import { resolveConfig } from "../src/server/options.ts"
 import { fixture, opus, tokens } from "./server-fixture.ts"
@@ -13,18 +12,14 @@ const env = { XDG_DATA_HOME: "/data", XDG_CACHE_HOME: "/cache" }
 const host = { env, home: "/home/u" }
 
 describe("defaults", () => {
-  test("OpenCode's own database and the default cache folder", () => {
-    expect(resolveConfig(undefined, host)).toEqual({
-      path: "/data/opencode/opencode.db",
-      cache: { root: "/cache/opencode/usage-explorer", enabled: true },
-    })
+  test("OpenCode's own database", () => {
+    expect(resolveConfig(undefined, host)).toEqual({ path: "/data/opencode/opencode.db" })
     expect(resolveConfig({}, host)).toEqual(resolveConfig(undefined, host))
   })
 
-  test("without XDG variables the folders are under the home folder", () => {
+  test("without XDG variables the database is under the home folder", () => {
     const c = resolveConfig({}, { env: {}, home: "/home/u" })
     expect(c.path).toBe("/home/u/.local/share/opencode/opencode.db")
-    expect(c.cache.root).toBe("/home/u/.cache/opencode/usage-explorer")
   })
 
   test("the database follows OpenCode: OPENCODE_DB, then the release channel", () => {
@@ -49,17 +44,6 @@ describe("options", () => {
     const e = { ...env, OPENCODE_DB: "/other.db" }
     expect(resolveConfig({ database: "/a.db" }, { ...host, env: e }).path).toBe("/a.db")
   })
-
-  test("`cache` false turns it off; true is the default; a path moves it", () => {
-    expect(resolveConfig({ cache: false }, host).cache.enabled).toBe(false)
-    expect(resolveConfig({ cache: true }, host).cache).toEqual(resolveConfig({}, host).cache)
-    expect(resolveConfig({ cache: "/c/usage" }, host).cache).toEqual({
-      root: "/c/usage",
-      enabled: true,
-    })
-    expect(resolveConfig({ cache: "~/c" }, host).cache.root).toBe("/home/u/c")
-    expect(resolveConfig({ cache: "c" }, host).cache.root).toBe("/cache/c")
-  })
 })
 
 describe("invalid options", () => {
@@ -73,14 +57,13 @@ describe("invalid options", () => {
   }
 
   test("each names the option and the shape of the value, not the value", () => {
-    expect(bad({ cache: 5 }).message).toContain("option `cache`: expected true, false or a folder")
-    expect(bad({ cache: 5 }).message).toContain("got number")
     expect(bad({ database: 7 }).message).toContain("option `database`: expected a file path")
     expect(bad({ database: ["x"] }).message).toContain("got an array")
     expect(bad({ database: "" }).message).toContain("option `database`")
     expect(bad({ cashe: true }).message).toContain("option `cashe`: there is no such option")
     expect(bad("secret").message).toContain("expected an object of options, got string")
     expect(bad("secret").message).not.toContain("secret")
+    expect(bad({ cache: 5 }).message).toContain("option `cache`: there is no such option")
     expect(bad({ cache: 5 }).code).toBe("invalid-config")
   })
 })
@@ -94,7 +77,7 @@ describe("through registerUsage", () => {
     f.db.close()
     return path
   }
-  const NOW = Date.UTC(2026, 0, 20)
+  const RANGE = { tz: "UTC", from: Date.UTC(2026, 0, 1), to: Date.UTC(2026, 0, 20), bar: "day" }
 
   test("a bad option fails every data read with one message; info still answers", async () => {
     const h = await handlers({ cache: 5 })
@@ -106,27 +89,9 @@ describe("through registerUsage", () => {
     expect(await h.info?.({} as never)).toMatchObject({ host: expect.any(String) })
   })
 
-  test("`database` picks the file, and `cache` the folder the day files go to", async () => {
-    const folder = join(dir, "cache-on")
-    const h = await handlers({ database: db("on.db"), cache: folder })
-    const t = (await h.totals?.({ tz: "UTC", now: NOW } as never)) as { rows: unknown[] }
+  test("`database` picks the file the reads come from", async () => {
+    const h = await handlers({ database: db("on.db") })
+    const t = (await h.totals?.(RANGE as never)) as { rows: unknown[] }
     expect(t.rows).toHaveLength(1)
-    const written = readdirSync(folder, { recursive: true }).map(String)
-    expect(written.some((f) => f.endsWith("2026-01-05.json"))).toBe(true)
-  })
-
-  test("`cache` false reads the same numbers and writes nothing, even to the default folder", async () => {
-    const xdg = join(dir, "xdg-cache")
-    const saved = process.env.XDG_CACHE_HOME
-    process.env.XDG_CACHE_HOME = xdg
-    try {
-      const h = await handlers({ database: db("off.db"), cache: false })
-      const t = (await h.totals?.({ tz: "UTC", now: NOW } as never)) as { rows: unknown[] }
-      expect(t.rows).toHaveLength(1)
-      expect(existsSync(xdg)).toBe(false)
-    } finally {
-      if (saved === undefined) delete process.env.XDG_CACHE_HOME
-      else process.env.XDG_CACHE_HOME = saved
-    }
   })
 })

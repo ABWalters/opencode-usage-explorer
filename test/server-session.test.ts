@@ -30,7 +30,6 @@ describe("readSession", () => {
       [0, 1, 1000, 1000, 1],
       [1, 1, 2000, 2300, 2], // end time comes from the message's completed time
       [2, 1, 2500, 2500, 3],
-      [0, 1, 4000, 4000, 0.5],
     ])
     expect(ds.rows[0]).toEqual({
       s: 0,
@@ -59,7 +58,7 @@ describe("readSession", () => {
       days: daysOf(ds),
     })
     expect(summary.detail).toMatchObject({
-      cost: 6.5,
+      cost: 6,
       messages: 3,
       compactions: 1,
       omittedAgents: 0,
@@ -107,8 +106,8 @@ describe("readSessionDay", () => {
       readSessionDay(db, { ...req, from, to }, rates, 9999).detail
     // child (2000: cost 2, 7+8+1+12 tokens) and grand (2500: cost 3, 2+2+1+12 tokens)
     expect(day(2000, 3000)).toMatchObject({ cost: 5, tokens: 45, messages: 2, compactions: 0 })
-    // grand again, and the root's compaction at 4000 (cost 0.5, 9+9+1+12 tokens): not a message
-    expect(day(2400, 4001)).toMatchObject({ cost: 3.5, tokens: 48, messages: 1, compactions: 1 })
+    // grand again; the root's compaction at 4000 is counted as a row, but holds no usage
+    expect(day(2400, 4001)).toMatchObject({ cost: 3, tokens: 17, messages: 1, compactions: 1 })
     expect(day(0, 1e12)?.tools).toEqual([])
     expect(day(0, 2400)).toMatchObject({ messages: 2, compactions: 0, cost: 3 })
   })
@@ -129,6 +128,6 @@ describe("readSessionDay", () => {
       [JSON.stringify({ model: opus, cost: 100, tokens: tokens(1, 1), content: [] })],
     )
     expect(readSessionDay(db, window, rates, 1)).toEqual(before)
-    expect(readSession(db, req, rates, 1).detail?.cost).toBeCloseTo(106.5)
+    expect(readSession(db, req, rates, 1).detail?.cost).toBeCloseTo(106)
   })
 })

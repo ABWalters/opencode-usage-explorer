@@ -1,12 +1,10 @@
 import { afterAll, describe, expect, test } from "bun:test"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
-import { zoneOf } from "../src/model/zone.ts"
 import { createUsage } from "../src/server/usage.ts"
-import type { Totals } from "../src/wire/totals.ts"
 import { fixture, opus } from "./server-fixture.ts"
 import { MODEL_KEYS, parityFixture, utc } from "./parity-kit.ts"
-import { HOUR } from "../src/shared/time.ts"
+import { DAY } from "../src/shared/time.ts"
 import { withTempDir } from "./tmp-kit.ts"
 
 /**
@@ -21,49 +19,39 @@ afterAll(cleanup)
 const dbPath = join(dir, "opencode.db")
 parityFixture(dbPath)
 
-/** The readers as the RPC exposes them, on a clock that stands still. */
+/** The readers as the RPC exposes them, on a fixed fixture. */
 function usageAt(path: string, now: number) {
-  return createUsage({
-    path,
-    now: () => now,
-    cache: { root: join(dir, "cache"), enabled: true },
-    listModels: async () => [],
-  })
+  return createUsage({ path, now: () => now, listModels: async () => [] })
 }
 
-type Case = { tz: string; now: number }
-const TOTALS: Case[] = [
-  { tz: "UTC", now: utc(3, 29, 14, 20) },
-  { tz: "Europe/Berlin", now: utc(3, 29, 14, 20) }, // clocks go forward that day
-  { tz: "Asia/Kolkata", now: utc(3, 29, 14, 20) },
-  { tz: "Asia/Kathmandu", now: utc(3, 29, 14, 20) },
-  { tz: "America/New_York", now: utc(3, 8, 20, 20) }, // clocks go forward that day
-  { tz: "America/New_York", now: utc(11, 1, 15, 10) }, // clocks go back that day
-  { tz: "Europe/Berlin", now: utc(10, 25, 13, 0) }, // clocks go back that day
+/** A ten-day Totals request that ends at `end`. */
+const range = (tz: string, end: number, bar: "hour" | "day") => ({
+  tz,
+  from: end - 10 * DAY,
+  to: end,
+  bar,
+})
+
+/** Ten-day ranges ending around each clock change, for both bars, in each zone under test. */
+const TOTALS = [
+  range("UTC", utc(3, 29, 14, 20), "hour"),
+  range("UTC", utc(3, 29, 14, 20), "day"),
+  range("Europe/Berlin", utc(3, 29, 14, 20), "hour"), // clocks go forward that day
+  range("Europe/Berlin", utc(3, 29, 14, 20), "day"),
+  range("Asia/Kolkata", utc(3, 29, 14, 20), "hour"),
+  range("Asia/Kolkata", utc(3, 29, 14, 20), "day"),
+  range("Asia/Kathmandu", utc(3, 29, 14, 20), "hour"),
+  range("Asia/Kathmandu", utc(3, 29, 14, 20), "day"),
+  range("America/New_York", utc(3, 8, 20, 20), "hour"), // clocks go forward that day
+  range("America/New_York", utc(3, 8, 20, 20), "day"),
+  range("America/New_York", utc(11, 1, 15, 10), "hour"), // clocks go back that day
+  range("America/New_York", utc(11, 1, 15, 10), "day"),
+  range("Europe/Berlin", utc(10, 25, 13, 0), "hour"), // clocks go back that day
+  range("Europe/Berlin", utc(10, 25, 13, 0), "day"),
 ]
-const WHOLE_HOURS = (tz: string) => !["Asia/Kolkata", "Asia/Kathmandu"].includes(tz)
-
-/**
- * Totals as stored. In a :30 or :45 zone today's hourly buckets are wrong (see the HAND-WRITTEN
- * test below), so only their sums are kept there.
- */
-function totalsView(t: Totals, tz: string) {
-  if (WHOLE_HOURS(tz)) return t
-  // Today's code puts the first hour of the hourly window just before its start; keep an hour of slack.
-  const from = zoneOf(tz).dayStart(zoneOf(tz).dayStart(t.now) - 1) - HOUR
-  const sum = (key: "input" | "output" | "reasoning" | "cacheRead" | "cacheWrite" | "cost") =>
-    Math.round(t.rows.filter((r) => r.t >= from).reduce((n, r) => n + r[key], 0) * 1e6) / 1e6
-  return {
-    ...t,
-    rows: t.rows.filter((r) => r.t < from),
-    hourlySum: ["input", "output", "reasoning", "cacheRead", "cacheWrite", "cost"].map((k) =>
-      sum(k as "input"),
-    ),
-  }
-}
 
 const SESSIONS = [
-  { name: "march", from: utc(3, 1), to: utc(3, 31, 23, 59), models: MODEL_KEYS, limit: 3 },
+  { name: "march", from: utc(3, 2), to: utc(3, 31, 23, 59), models: MODEL_KEYS, limit: 3 },
   // Edges in the middle of a quarter hour.
   {
     name: "cut",
@@ -74,8 +62,8 @@ const SESSIONS = [
   },
   {
     name: "model",
-    from: utc(3, 1),
-    to: utc(11, 3),
+    from: utc(10, 5),
+    to: utc(11, 3, 23, 59),
     models: MODEL_KEYS,
     model: "google/gem",
     limit: 5,
@@ -86,10 +74,8 @@ const SESSIONS = [
 async function compute() {
   const out: Record<string, unknown> = {}
   const u = usageAt(dbPath, utc(3, 29, 14, 20))
-  for (const c of TOTALS) {
-    const t = await usageAt(dbPath, c.now).totals({ tz: c.tz, now: c.now })
-    out[`totals ${c.tz} ${new Date(c.now).toISOString()}`] = totalsView(t, c.tz)
-  }
+  for (const req of TOTALS)
+    out[`totals ${req.tz} ${req.bar} ${new Date(req.to).toISOString()}`] = await u.totals(req)
   for (const { name, ...req } of SESSIONS) out[`sessions ${name}`] = await u.sessions(req)
   out["session r1"] = await u.session({ id: "r1", models: MODEL_KEYS })
   out["session r3 no models"] = await u.session({ id: "r3", models: [] })
@@ -110,10 +96,6 @@ describe("parity with the stored readers' output", async () => {
   if (process.env.PARITY_UPDATE || !existsSync(FILE))
     writeFileSync(FILE, `${JSON.stringify(got, null, 1)}\n`)
   const want = JSON.parse(readFileSync(FILE, "utf8"), round) as Record<string, unknown>
-
-  test("a second pass, answered from the cache files, is the same", async () => {
-    expect(await compute()).toEqual(got)
-  })
 
   test("the stored cases are the cases computed", () => {
     expect(Object.keys(got)).toEqual(Object.keys(want))
@@ -140,7 +122,9 @@ describe("hourly buckets follow the viewer's zone (HAND-WRITTEN expected values)
   f.msg("s", "assistant", utc(6, 10, 7, 40), data)
   f.db.close()
   const buckets = async (tz: string) =>
-    (await usageAt(path, now).totals({ tz, now })).rows.map((r) => r.t)
+    (await usageAt(path, now).totals({ tz, from: utc(6, 10), to: now, bar: "hour" })).rows.map(
+      (r) => r.t,
+    )
 
   test("Asia/Kolkata (+5:30)", async () => {
     expect(await buckets("Asia/Kolkata")).toEqual([utc(6, 10, 6, 30), utc(6, 10, 7, 30)])

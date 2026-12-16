@@ -9,7 +9,6 @@ describe("rangeFor", () => {
     ["relative", "month", "last 30 days", "day", 30, new Date(2026, 9, 12).getTime()],
     ["relative", "week", "last 7 days", "day", 7, new Date(2026, 10, 4).getTime()],
     ["relative", "day", "last 24 hours", "hour", 24, new Date(2026, 10, 9, 16).getTime()],
-    ["calendar", "month", "this month", "day", 10, new Date(2026, 10, 1).getTime()],
     ["calendar", "week", "this week", "day", 2, new Date(2026, 10, 9).getTime()],
     ["calendar", "day", "today", "hour", 16, new Date(2026, 10, 10).getTime()],
   ] as const
@@ -33,7 +32,7 @@ describe("rangeFor", () => {
 
   test("labels: weekday names for a week, month name on the 1st", () => {
     expect(rangeFor("calendar", "week", NOW).buckets.map((b) => b.label)).toEqual(["Mon", "Tue"])
-    expect(rangeFor("calendar", "month", NOW).buckets[0]?.label).toBe("Nov")
+    expect(rangeFor("relative", "month", NOW).buckets[20]?.label).toBe("Nov")
     expect(rangeFor("relative", "day", NOW).buckets.at(-1)?.label).toBe("15")
   })
 })

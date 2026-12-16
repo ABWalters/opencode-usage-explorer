@@ -20,36 +20,37 @@ const withSessions: Fake = { ...hostB, sessions: hostBSessions, session: hostBSe
 const callsTo = (calls: { name: string }[], server: string) =>
   calls.filter((c) => c.name.startsWith(`${server}:`))
 
+const REQ = { tz: "UTC", from: 0, to: 1000, bar: "day" as const }
+
 describe("totals", () => {
   test("asks only the chosen server, never the others", async () => {
     const { source, calls } = fakeSource([hostA, withSessions])
-    const data = await createFleet(source).totals("ssh:host-b", "UTC")
+    const data = await createFleet(source).totals("ssh:host-b", REQ)
     expect(data).toEqual(hostBTotals)
     expect(callsTo(calls, "sidecar")).toEqual([])
     expect(calls.map((c) => c.name)).toEqual(["ssh:host-b:totals"])
   })
 
-  test("sends the time zone and the clock reading", async () => {
+  test("sends the request as given", async () => {
     const { source, calls } = fakeSource([hostA])
-    await createFleet(source, () => 1000).totals("sidecar", "Europe/Berlin")
-    expect(calls.map((c) => c.input)).toEqual([{ tz: "Europe/Berlin", now: 1000 }])
+    const req = { ...REQ, tz: "Europe/Berlin", bar: "hour" as const }
+    await createFleet(source).totals("sidecar", req)
+    expect(calls.map((c) => c.input)).toEqual([req])
   })
 
   test("a host rejection reaches the GUI as an Error with its message", async () => {
     const down: Fake = { ...withSessions, totals: { reject: unavailable } }
     const { source } = fakeSource([down])
-    await expect(createFleet(source).totals("ssh:host-b", "UTC")).rejects.toThrow("no usage rpc")
+    await expect(createFleet(source).totals("ssh:host-b", REQ)).rejects.toThrow("no usage rpc")
   })
 
   test("an offline or incompatible machine is not asked at all", async () => {
     const old: Fake = { ...withSessions, id: "old", compatible: false }
     const { source, calls, set } = fakeSource([hostA, old])
     const api = createFleet(source)
-    await expect(api.totals("old", "UTC")).rejects.toThrow(
-      "That machine has an incompatible version",
-    )
+    await expect(api.totals("old", REQ)).rejects.toThrow("That machine has an incompatible version")
     set("sidecar", undefined)
-    await expect(api.totals("sidecar", "UTC")).rejects.toThrow("That machine is offline")
+    await expect(api.totals("sidecar", REQ)).rejects.toThrow("That machine is offline")
     expect(calls).toEqual([])
   })
 })

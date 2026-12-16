@@ -7,15 +7,14 @@ import { tree } from "./server-fixture.ts"
 const NOW = 10_000
 
 describe("readSessions", () => {
-  const all = { from: 0, to: 1e12, models: ["openai/small", "anthropic/opus"], limit: 10 }
+  const all = { from: 0, to: 1e6, models: ["openai/small", "anthropic/opus"], limit: 10 }
 
-  test("rolls subagents into the root and counts compaction", async () => {
+  test("rolls subagents into the root; a compaction row is not usage", async () => {
     const { sessions, total } = await sessionsAt(tree(), NOW, all)
     const root = sessions.find((s) => s.id === "root")
-    expect(root).toMatchObject({ title: "Root", cost: 1 + 2 + 3 + 0.5, first: 1000, last: 4000 })
-    expect(root?.tokens).toBe(
-      5 + 6 + 1 + 12 + (7 + 8 + 1 + 12) + (2 + 2 + 1 + 12) + (9 + 9 + 1 + 12),
-    )
+    expect(root).toMatchObject({ title: "Root", cost: 1 + 2 + 3, first: 1000, last: 2500 })
+    // Root, child and grand assistant rows only: (input+output+reasoning+cache read+cache write).
+    expect(root?.tokens).toBe(5 + 6 + 1 + 10 + 2 + (7 + 8 + 1 + 10 + 2) + (2 + 2 + 1 + 10 + 2))
     // The model index points into the request's order, not the database's.
     expect(root?.model).toBe(1)
     expect(sessions.find((s) => s.id === "other")?.model).toBe(0)

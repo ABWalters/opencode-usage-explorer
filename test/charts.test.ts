@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test"
 import { bucketTotals, modelTotals } from "../src/model/buckets.ts"
-import { heatmap } from "../src/model/heatmap.ts"
 import { packRows } from "../src/model/pack.ts"
 import { rangeFor } from "../src/model/range.ts"
 import { rowsIn } from "../src/model/rows.ts"
@@ -37,7 +36,7 @@ describe("bucketTotals", () => {
   })
 })
 
-describe("modelTotals and heatmap", () => {
+describe("modelTotals", () => {
   const rows = [
     row({
       t: at(10, 10),
@@ -55,25 +54,6 @@ describe("modelTotals and heatmap", () => {
     const [a, b] = modelTotals(rows, 3)
     expect(a).toMatchObject({ model: 0, tokens: 15, input: 1, output: 5, cache: 9, cost: 1.5 })
     expect(b).toMatchObject({ model: 1, tokens: 10 })
-  })
-
-  test("heatmap: Monday-first columns, no cells after today, range highlighted", () => {
-    const range = rangeFor("calendar", "week", NOW)
-    const h = heatmap(rows, 4, "tokens", range, NOW)
-    expect(h.columns).toHaveLength(4)
-    const last = h.columns[3] as NonNullable<(typeof h.columns)[number]>
-    expect(last.map((c) => c !== null)).toEqual([true, true, false, false, false, false, false])
-    expect(last.map((c) => c?.inRange)).toEqual([
-      true,
-      true,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-    ])
-    expect(last[1]?.level).toBeGreaterThan(0)
-    expect((h.columns[2] as NonNullable<(typeof h.columns)[number]>)[0]?.inRange).toBe(false)
   })
 })
 

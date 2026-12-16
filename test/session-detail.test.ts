@@ -20,7 +20,6 @@ describe("sessionDetail", () => {
         cost: 5,
       }),
       row({ t: 61_000, input: 0, cacheRead: 1_000_000, cost: 0.1 }),
-      row({ t: 121_000, cost: 0 }), // compaction row
     ],
   }
   test("drivers add up to the recorded cost; stats and tools", () => {
@@ -28,14 +27,14 @@ describe("sessionDetail", () => {
     expect(d.drivers.reduce((n, x) => n + x.cost, 0)).toBeCloseTo(5.1)
     expect([d.drivers[0]?.key, d.drivers[3]?.key]).toEqual(["input", "cacheRead"])
     expect(d.messages).toBe(2)
-    expect(d.minutes).toBe(2)
+    expect(d.minutes).toBe(1)
     expect(d.peakContext).toBe(3_400_000)
     expect(d.hitRate).toBeCloseTo(3_000_000 / 4_400_000)
     expect(d.tools).toEqual([
       ["shell", 5],
       ["read", 2],
     ])
-    expect(d.activity.reduce((n, x) => n + x, 0)).toBe(3)
+    expect(d.activity.reduce((n, x) => n + x, 0)).toBe(2)
   })
   test("unknown session", () => expect(sessionDetail(ds, 3)).toBeNull())
 })

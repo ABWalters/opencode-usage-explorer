@@ -9,10 +9,10 @@ const message = `No OpenCode database at ${missing}. Set the \`database\` option
 describe("a database file that does not exist", () => {
   test("every data read fails with the one clear message, not a raw sqlite error", async () => {
     expect(existsSync(missing)).toBe(false)
-    const h = await handlers({ database: missing, cache: false })
+    const h = await handlers({ database: missing })
     const reads: [string, object][] = [
-      ["totals", { tz: "UTC" }],
-      ["sessions", { from: 0, to: 1e12, models: [], limit: 5 }],
+      ["totals", { tz: "UTC", from: 0, to: 2000, bar: "day" }],
+      ["sessions", { from: 0, to: 2000, models: [], limit: 5 }],
       ["session", { id: "root", models: [] }],
       ["sessionDay", { id: "root", models: [], from: 0, to: 2000 }],
       ["toolCalls", { id: "root" }],
@@ -22,13 +22,8 @@ describe("a database file that does not exist", () => {
       await expect(Promise.resolve(h[name]?.(input as never))).rejects.toThrow(message)
   })
 
-  test("the same message with the cache on", async () => {
-    const h = await handlers({ database: missing, cache: "/nonexistent-cache-root" })
-    await expect(Promise.resolve(h.totals?.({ tz: "UTC" } as never))).rejects.toThrow(message)
-  })
-
   test("info still answers and names the missing path", async () => {
-    const h = await handlers({ database: missing, cache: false })
+    const h = await handlers({ database: missing })
     expect(await h.info?.({} as never)).toMatchObject({
       dbKey: expect.stringContaining(missing),
     })

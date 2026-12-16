@@ -3,7 +3,6 @@ import { join } from "node:path"
 import { createUsage } from "../src/server/usage.ts"
 import { fixture, opus, tokens } from "./server-fixture.ts"
 import { withTempDir } from "./tmp-kit.ts"
-import { NO_CACHE } from "./usage-kit.ts"
 
 // A real file database, read through createUsage the way the RPC handlers use it.
 const { dir, cleanup } = withTempDir("token-usage-")
@@ -18,16 +17,15 @@ f.msg("root", "assistant", 1000, {
 f.db.close()
 afterAll(cleanup)
 
-const usage = createUsage({ path, cache: NO_CACHE, listModels: async () => [], now: () => 2000 })
+const usage = createUsage({ path, listModels: async () => [], now: () => 2000 })
 
 describe("createUsage", () => {
   test("totals, sessions and one session read from the file", async () => {
-    const t = await usage.totals({ tz: "UTC" })
-    expect(t.now).toBe(2000)
+    const t = await usage.totals({ tz: "UTC", from: 0, to: 2000, bar: "day" })
     expect(t.models.map((m) => m.key)).toEqual(["anthropic/opus"])
     expect(t.rows.reduce((n, r) => n + r.cost, 0)).toBe(1)
 
-    const { sessions } = await usage.sessions({ from: 0, to: 1e12, models: [], limit: 5 })
+    const { sessions } = await usage.sessions({ from: 0, to: 1e6, models: [], limit: 5 })
     expect(sessions.map((s) => [s.id, s.cost])).toEqual([["root", 1]])
 
     const summary = await usage.session({ id: "root", models: [] })

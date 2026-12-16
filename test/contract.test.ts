@@ -11,8 +11,11 @@ describe("contract", () => {
   })
 
   test("inputs reject a wrong shape and keep the optional fields optional", () => {
-    validInput("totals", {})
-    validInput("totals", { tz: "UTC", now: 1 })
+    validInput("totals", { from: 0, to: 1, bar: "hour" })
+    validInput("totals", { tz: "UTC", from: 0, to: 1, bar: "day" })
+    expect(
+      TokenUsageRPC.methods.totals.input["~standard"].validate({ from: 0, to: 1 }),
+    ).toHaveProperty("issues")
     validInput("toolCallList", { id: "s", sort: "slowest", offset: 0, limit: 10 })
     const bad = TokenUsageRPC.methods.toolCallList.input["~standard"].validate({ id: "s" })
     expect((bad as { issues?: unknown[] }).issues?.length).toBeGreaterThan(0)
@@ -30,11 +33,10 @@ describe("contract", () => {
       cost: 0,
     }))
     const result = TokenUsageRPC.methods.totals.output["~standard"].validate({
-      now: 0,
       models: [],
       rows,
     }) as { issues?: unknown[] }
     expect(result.issues?.length).toBeGreaterThan(0)
-    validOutput("totals", { now: 0, models: [], rows: rows.slice(0, 10) })
+    validOutput("totals", { models: [], rows: rows.slice(0, 10) })
   })
 })
