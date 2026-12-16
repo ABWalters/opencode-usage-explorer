@@ -6,6 +6,7 @@ import { type Range, rangeFor } from "../../model/range.ts"
 import { rowsIn, rowValue } from "../../model/rows.ts"
 import type { Totals } from "../../types.ts"
 import { heatWeeks, type Ui } from "./ui.ts"
+import { unitToggle, valueOf } from "../../model/unit.ts"
 
 /** Everything the Totals view draws, derived from one Totals load and the picks in `ui`. */
 export function createTotalsModel(data: Accessor<Totals>, ui: Ui) {
@@ -49,7 +50,7 @@ export function createTotalsModel(data: Accessor<Totals>, ui: Ui) {
   // Models table: unfiltered for the range, focus dims the others.
   const table = createMemo(() =>
     modelTotals(inRange(), count()).sort(
-      (a, b) => modelValue(b, ui.metric()) - modelValue(a, ui.metric()),
+      (a, b) => valueOf(b, ui.metric()) - valueOf(a, ui.metric()),
     ),
   )
   const sum = (pick: (t: ModelTotals) => number) => table().reduce((n, t) => n + pick(t), 0)
@@ -78,14 +79,10 @@ export function createTotalsModel(data: Accessor<Totals>, ui: Ui) {
     shown,
     table,
     sums,
-    allValue: () => (ui.metric() === "cost" ? sums().cost : sums().tokens),
+    allValue: () => valueOf(sums(), ui.metric()),
     bar: () => (ui.span() === "day" ? "hour" : "day"),
-    unit: () => (ui.metric() === "cost" ? "Cost" : "Tokens"),
+    unit: () => unitToggle(ui.metric()).label,
   }
 }
 
 export type TotalsModel = ReturnType<typeof createTotalsModel>
-
-/** A model's value in the chosen metric: its cost, or its tokens. */
-export const modelValue = (t: { cost: number; tokens: number }, metric: "tokens" | "cost") =>
-  metric === "cost" ? t.cost : t.tokens

@@ -1,8 +1,9 @@
+import { valueOf } from "../../model/unit.ts"
 import { For, type JSX, Show } from "solid-js"
 import { modelColor } from "../../model/colors.ts"
-import { compact, usd } from "../../model/format.ts"
+import { compact, percent, usd } from "../../model/format.ts"
 import type { Metric } from "../../types.ts"
-import { modelValue, type TotalsModel } from "../state/totals-model.ts"
+import type { TotalsModel } from "../state/totals-model.ts"
 
 /** The per-model breakdown. Clicking a row focuses that model; the others dim. */
 export function ModelsTable(props: {
@@ -14,7 +15,7 @@ export function ModelsTable(props: {
   const focus = () => props.model.focus()
   const selected = () => props.model.selected()
   const share = (t: { cost: number; tokens: number }) =>
-    props.model.allValue() > 0 ? modelValue(t, props.metric) / props.model.allValue() : 0
+    props.model.allValue() > 0 ? valueOf(t, props.metric) / props.model.allValue() : 0
   const sums = () => props.model.sums()
   return (
     <section class="tu-models" aria-label="Breakdown">
@@ -76,7 +77,7 @@ export function ModelsTable(props: {
                         }}
                       />
                     </span>
-                    {String(Math.round(share(t) * 100)).padStart(3, "\u00a0")}%
+                    {String(percent(share(t), 1)).padStart(3, "\u00a0")}%
                   </td>
                   <td class="tu-num tu-wide">{compact(t.input)}</td>
                   <td class="tu-num tu-wide">{compact(t.output)}</td>

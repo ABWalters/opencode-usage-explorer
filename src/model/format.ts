@@ -43,6 +43,10 @@ export function costTick(n: number, top: number) {
   return `$${n.toFixed(top >= 10 ? 0 : 2)}`
 }
 
+/** `part` as a whole percent of `whole`; 0 when there is no whole. */
+export const percent = (part: number, whole: number) =>
+  whole > 0 ? Math.round((part / whole) * 100) : 0
+
 /** A round axis maximum at or above `value`. */
 export function niceMax(value: number) {
   if (!(value > 0)) return 1

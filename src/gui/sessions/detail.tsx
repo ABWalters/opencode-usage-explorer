@@ -3,7 +3,7 @@ import { modelColor } from "../../model/colors.ts"
 import { fmtDayTime } from "../../model/dates.ts"
 import { type DetailTab, detailTabs, resolveTab } from "../../model/detail-tabs.ts"
 import { duration } from "../../model/duration.ts"
-import { compact, usd } from "../../model/format.ts"
+import { compact, usd, valueText } from "../../model/format.ts"
 import type { Range } from "../../model/range.ts"
 import type {
   Metric,
@@ -20,6 +20,7 @@ import { Facts } from "./facts.tsx"
 import { DetailTabs } from "./tabs.tsx"
 import { ToolCalls } from "./tool-calls.tsx"
 import { titleOf } from "../../model/session-title.ts"
+import { valueOf } from "../../model/unit.ts"
 
 export type SessionDetailProps = {
   /** The list entry the detail belongs to: its in-range usage. */
@@ -59,12 +60,11 @@ function DetailBody(props: BodyProps) {
   const partial = () => {
     const t = props.top
     const d = props.d
-    const inRange = props.metric === "cost" ? t.cost : t.tokens
-    const whole = props.metric === "cost" ? d.cost : d.tokens
+    const inRange = valueOf(t, props.metric)
+    const whole = valueOf(d, props.metric)
     return Math.abs(inRange - whole) > Math.max(1e-9, whole * 1e-6)
   }
-  const inRangeText = () =>
-    props.metric === "cost" ? usd(props.top.cost) : compact(props.top.tokens)
+  const inRangeText = () => valueText(valueOf(props.top, props.metric), props.metric)
 
   return (
     <aside class="tu-detail" aria-label="Session detail">

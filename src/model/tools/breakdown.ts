@@ -8,6 +8,7 @@ import {
 import { aggregate, byMetric, split } from "./aggregate.ts"
 import { shellHint } from "./hint.ts"
 import type { Call } from "./types.ts"
+import { byCountThenName } from "../sort.ts"
 
 /** Groups kept per metric; the union of the three sets is at most `GROUPS_MAX`. */
 const PER_METRIC = GROUPS_MAX / 3
@@ -32,7 +33,12 @@ function toolAgg(tool: string, calls: Call[]): ToolAgg {
 export function breakdownOf(id: string, calls: Call[]): ToolBreakdown {
   const tools = [...split(calls, (c) => c.tool)]
     .map(([tool, cs]) => toolAgg(tool, cs))
-    .sort((a, b) => b.n - a.n || a.tool.localeCompare(b.tool))
+    .sort(
+      byCountThenName(
+        (t) => t.n,
+        (t) => t.tool,
+      ),
+    )
   return {
     id,
     calls: calls.length,

@@ -1,5 +1,6 @@
 import type { ShellHint } from "../../tool-types.ts"
 import { type Call, isShell } from "./types.ts"
+import { byCountThenName } from "../sort.ts"
 
 /** Fewest reader calls, and their least share of all shell calls, for the hint to show. */
 const MIN_CALLS = 10
@@ -18,6 +19,13 @@ export function shellHint(calls: Call[]): ShellHint | null {
     if (READERS.has(c.group)) counts.set(c.group, (counts.get(c.group) ?? 0) + 1)
   const n = [...counts.values()].reduce((a, b) => a + b, 0)
   if (n < MIN_CALLS || n < shell.length * MIN_SHARE) return null
-  const names = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k]) => k)
+  const names = [...counts]
+    .sort(
+      byCountThenName(
+        ([, n]) => n,
+        ([name]) => name,
+      ),
+    )
+    .map(([k]) => k)
   return { n, of: shell.length, names: names.slice(0, 4) }
 }

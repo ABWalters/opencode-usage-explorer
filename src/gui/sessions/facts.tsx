@@ -1,5 +1,5 @@
 import { duration } from "../../model/duration.ts"
-import { compact, usd } from "../../model/format.ts"
+import { compact, percent, usd } from "../../model/format.ts"
 import type { SessionDetail } from "../../model/session-detail.ts"
 
 /** The session's numbers at a glance, as a grid of fact cells. */
@@ -8,7 +8,7 @@ export function Facts(props: { d: SessionDetail }) {
 
   return (
     <div class="tu-facts">
-      <Fact value={`${Math.round(props.d.hitRate * 100)}%`} label="cache hit rate" />
+      <Fact value={`${percent(props.d.hitRate, 1)}%`} label="cache hit rate" />
       <Fact value={duration(props.d.minutes)} label="duration" />
       <Fact value={String(props.d.messages)} label="messages" />
       <Fact value={String(calls())} label="tool calls" />

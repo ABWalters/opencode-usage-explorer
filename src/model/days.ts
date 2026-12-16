@@ -1,10 +1,8 @@
-import type { Dataset, Day, Metric } from "../types.ts"
+import type { Dataset, Day } from "../types.ts"
 import { startOfDay, weekStart } from "./dates.ts"
 import { rowTokens } from "./rows.ts"
 
 export type { Day } from "../types.ts"
-
-export const dayValue = (d: Day, metric: Metric) => (metric === "cost" ? d.cost : d.tokens)
 
 /** Every calendar day from the session's first message to its last, empty ones included. */
 export function daysOf(ds: Dataset): Day[] {

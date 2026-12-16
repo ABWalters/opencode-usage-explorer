@@ -1,8 +1,7 @@
 import { Show } from "solid-js"
 import { dayName } from "../../model/dates.ts"
-import { dayValue } from "../../model/days.ts"
 import { duration } from "../../model/duration.ts"
-import { compact, usd } from "../../model/format.ts"
+import { compact, percent, usd } from "../../model/format.ts"
 import type {
   Day,
   Metric,
@@ -19,6 +18,7 @@ import { Ribbon } from "./ribbon.tsx"
 import { createDayPicker } from "./use-day.ts"
 import { createDayDetail } from "./use-day-detail.ts"
 import { MINUTE } from "../../shared/time.ts"
+import { valueOf } from "../../model/unit.ts"
 
 type Props = {
   /** The whole session's detail: the figures under the ribbon and the single-day timeline. */
@@ -113,8 +113,7 @@ function ActiveDay(props: {
 /** The selected day's figures, under the ribbon; its date is in the heading. */
 function ReadOut(props: { day: Day; d: SessionDetail; metric: Metric }) {
   const share = () => {
-    const whole = props.metric === "cost" ? props.d.cost : props.d.tokens
-    return whole > 0 ? Math.round((dayValue(props.day, props.metric) / whole) * 100) : 0
+    return percent(valueOf(props.day, props.metric), valueOf(props.d, props.metric))
   }
   return (
     <p class="tu-day-read">

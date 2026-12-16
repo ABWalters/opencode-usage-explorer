@@ -5,15 +5,7 @@ import type { ModelInfo, Slice, Totals } from "../types.ts"
 import type { QuarterRow } from "./db/readers/totals.ts"
 import { HOUR, QUARTER } from "../shared/time.ts"
 import { boundTotals } from "./totals-bounds.ts"
-
-type UsageGroup = {
-  input: number
-  output: number
-  reasoning: number
-  cacheRead: number
-  cacheWrite: number
-  cost: number
-}
+import { byCountThenName } from "../model/sort.ts"
 
 /**
  * Usage for the Totals view, bucketed in the viewer's time zone: per model per hour for yesterday and
@@ -56,7 +48,10 @@ export function foldTotals(groups: QuarterRow[], tz: string | undefined, now: nu
   }
   // Largest model first, so colours stay put as the range changes.
   const order = [...totals.keys()].sort(
-    (a, b) => (totals.get(b) as number) - (totals.get(a) as number) || a.localeCompare(b),
+    byCountThenName(
+      (key) => totals.get(key) as number,
+      (key) => key,
+    ),
   )
   const index = new Map(order.map((key, i) => [key, i]))
   const models: ModelInfo[] = order.map((key) => modelOf(key))

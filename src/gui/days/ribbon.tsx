@@ -1,9 +1,10 @@
 import { createEffect, For } from "solid-js"
 import { dayName, shortDate, WEEKDAYS, weekday } from "../../model/dates.ts"
-import { type Day, dayValue, weeksOf } from "../../model/days.ts"
+import { type Day, weeksOf } from "../../model/days.ts"
 import { compact, usd } from "../../model/format.ts"
 import type { Metric } from "../../types.ts"
 import type { DayPicker } from "./use-day.ts"
+import { valueOf } from "../../model/unit.ts"
 
 /** The tallest column's height, px, and the shortest a day with activity gets. */
 const TALL = 76
@@ -19,7 +20,7 @@ type Props = { days: Day[]; pick: DayPicker; metric: Metric }
  */
 export function Ribbon(props: Props) {
   let scroller: HTMLDivElement | undefined
-  const max = () => Math.max(1e-12, ...props.days.map((d) => dayValue(d, props.metric)))
+  const max = () => Math.max(1e-12, ...props.days.map((d) => valueOf(d, props.metric)))
   const label = (d: Day) =>
     `${dayName(d.start)}, ${d.active ? (props.metric === "cost" ? usd(d.cost) : `${compact(d.tokens)} tokens`) : "no activity"}`
 
@@ -58,7 +59,7 @@ export function Ribbon(props: Props) {
                       <i
                         style={{
                           height: d.active
-                            ? `${STUB + (dayValue(d, props.metric) / max()) * TALL}px`
+                            ? `${STUB + (valueOf(d, props.metric) / max()) * TALL}px`
                             : undefined,
                         }}
                       />

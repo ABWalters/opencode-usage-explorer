@@ -1,7 +1,7 @@
 import { type JSX, Show } from "solid-js"
 import { stamp } from "../../model/dates.ts"
 import { elapsed } from "../../model/duration.ts"
-import { valueText } from "../../model/format.ts"
+import { percent, valueText } from "../../model/format.ts"
 import type { Lane } from "../../model/timeline.ts"
 import type { Metric, ModelInfo } from "../../types.ts"
 import { laneColor, laneInitial, laneName, unitOf } from "./labels.ts"
@@ -40,7 +40,7 @@ export function Card(props: { lane: Lane | undefined; models: ModelInfo[]; metri
               {" · "}
               <b>{fmt(l().value)}</b> {unit()}
               {" · "}
-              {Math.round(l().share * 100)}% of session
+              {percent(l().share, 1)}% of session
               {" · "}
               {l().ran
                 ? `ran ${elapsed((l().last as number) - (l().first as number))}`

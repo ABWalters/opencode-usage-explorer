@@ -1,6 +1,6 @@
 import { For } from "solid-js"
 import { modelColor } from "../../model/colors.ts"
-import { compact, usd } from "../../model/format.ts"
+import { compact, percent, usd } from "../../model/format.ts"
 import type { SessionDetail } from "../../model/session-detail.ts"
 
 /** The split bar and the table of token types behind the session's cost. */
@@ -35,9 +35,7 @@ export function Drivers(props: { d: SessionDetail }) {
                 </td>
                 <td class="tu-num">{compact(r.tokens)}</td>
                 <td class="tu-num">{money2(r.cost)}</td>
-                <td class="tu-num">
-                  {zero() ? "—" : `${Math.round((r.cost / props.d.cost) * 100)}%`}
-                </td>
+                <td class="tu-num">{zero() ? "—" : `${percent(r.cost, props.d.cost)}%`}</td>
               </tr>
             )}
           </For>

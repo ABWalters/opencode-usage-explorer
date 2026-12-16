@@ -1,5 +1,6 @@
 import type { AgentRow, Metric, SessionDetail } from "../types.ts"
 import { type IdleGap, warpTime } from "./idle.ts"
+import { valueOf } from "./unit.ts"
 
 /** One lane of the timeline: the root session (lane 0) or a subagent. */
 export type Lane = AgentRow & {
@@ -34,8 +35,8 @@ export type Timeline = {
 
 /** The session as lanes over time: when each subagent ran, where it was dispatched from, and what it used. */
 export function timeline(d: SessionDetail, metric: Metric): Timeline {
-  const value = (a: AgentRow) => (metric === "cost" ? a.cost : a.tokens)
-  const total = metric === "cost" ? d.cost : d.tokens
+  const value = (a: AgentRow) => valueOf(a, metric)
+  const total = valueOf(d, metric)
   const kidsOf = new Map<number, AgentRow[]>()
   for (const a of d.agents)
     if (a.depth > 0) kidsOf.set(a.parent, [...(kidsOf.get(a.parent) ?? []), a])

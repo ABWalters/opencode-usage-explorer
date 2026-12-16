@@ -5,6 +5,7 @@ import { ACTIVITY_BINS } from "../wire/session.ts"
 import { idleGaps, warpTime } from "./idle.ts"
 import { rowTokens } from "./rows.ts"
 import { MINUTE } from "../shared/time.ts"
+import { byCountThenName } from "./sort.ts"
 
 export type { SessionDetail } from "../types.ts"
 
@@ -70,7 +71,12 @@ export function sessionDetail(ds: Dataset, session: number): SessionDetail | nul
     peakContext: peak,
     activity,
     idle,
-    tools: Object.entries(info.tools).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
+    tools: Object.entries(info.tools).sort(
+      byCountThenName(
+        ([, n]) => n,
+        ([name]) => name,
+      ),
+    ),
     compactions: info.compactions,
     agents,
     omittedAgents: 0,
