@@ -15,7 +15,7 @@ panel.style.cssText = `width:${width}px;height:${height}px`
 
 // Changing the attribute is all a host theme switch does: the tokens change under the mounted view.
 const setTheme = (name: string) => document.documentElement.setAttribute("data-color-scheme", name)
-;(window as unknown as { setTheme: typeof setTheme }).setTheme = setTheme
+Object.assign(window, { setTheme })
 setTheme(params.get("theme") ?? "dark")
 
 // The preview API (bun preview/serve.ts) answers the same three calls the host's RPC does.
