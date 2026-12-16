@@ -156,10 +156,10 @@ pnpm preview-api     # same harness on your real database, served on :5192
 ```
 
 Load a local checkout with `"plugins": ["/path/to/opencode-usage-explorer"]` in `opencode.jsonc`. Layout:
-`index.ts` (server entry), `gui.tsx` (GUI entry), `src/contract.ts` (RPC), `src/shared/` (constants and
+`index.ts` (server entry), `gui.tsx` (GUI entry), `src/wire/contract.ts` (RPC), `src/shared/` (constants and
 helpers, no imports), `src/wire/` (schemas for each call), `src/model/` (pure logic, no I/O),
 `src/server/` (RPC, options, plan limits), `src/server/db/` (the only code that reads the database
-or the cache), `src/gui/` (panel), `src/gui/ui/` (shared building blocks), `src/gui/fleet/` (machine
+or the cache), `src/gui/` (panel), `src/gui/ui/` (shared building blocks), `src/fleet/` (machine
 selection), `preview/` (harness). Behaviour is specified in [`docs/specs/`](docs/specs/index.md), decisions in
 [`docs/decisions/`](docs/decisions/).
 

@@ -33,12 +33,13 @@
     "gui-experimental.cjs",
     "src",
     "!src/**/*.test.*",
+    "!src/gui",
     "LICENSE",
     "README.md"
   ],
   "exports": {
     ".": "./index.ts",
-    "./rpc": "./src/contract.ts",
+    "./rpc": "./src/wire/contract.ts",
     "./gui-experimental": "./gui-experimental.cjs"
   },
   "scripts": {
@@ -60,7 +61,7 @@
     "packageManager": {
       "name": "pnpm",
       "version": "12.21.0",
-      "onFail": "download"
+      "onFail": "warn"
     }
   },
   "dependencies": {
