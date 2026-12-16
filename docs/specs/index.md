@@ -38,7 +38,7 @@ While no session is open, the system SHALL NOT list a Token usage launcher row o
 
 ### Requirement: Read-only usage source `usage.source-readonly`
 
-The system SHALL read usage from OpenCode's database read-only, from the data directory of the profile that runs the server, or from the path in `OPENCODE_USAGE_DB` when that is set.
+The system SHALL read usage from OpenCode's database read-only, from the database file OpenCode itself uses, or from the path in the `database` option when that is set.
 
 #### Scenario: Database missing
 
@@ -51,6 +51,32 @@ The system SHALL read usage from OpenCode's database read-only, from the data di
 - **GIVEN** new messages were recorded after the last request
 - **WHEN** the view next requests data
 - **THEN** the new messages are counted
+
+### Requirement: Plugin options `usage.config-options`
+
+The system SHALL accept two options from the plugin's entry in the OpenCode config, and no other option and no environment variable of its own. `database` is the path of the OpenCode database to read; when it is not set, the system SHALL use the file OpenCode itself uses. `cache` is `false` to turn the closed-day cache off, or a folder path to keep it there; when it is not set or `true`, the system SHALL keep it in `$XDG_CACHE_HOME/opencode/usage-explorer` (`~/.cache/opencode/usage-explorer` when that is unset).
+
+#### Scenario: No options
+
+- **GIVEN** the plugin entry has no options
+- **WHEN** the view requests data
+- **THEN** OpenCode's own database is read and the cache is kept in the default folder
+
+#### Scenario: Cache off
+
+- **GIVEN** the option `cache` is `false`
+- **WHEN** the view requests data
+- **THEN** every day is read from the database and no cache file is written
+
+### Requirement: Invalid options `usage.config-invalid`
+
+The system SHALL check the options once, at startup. For an unknown option or a value of the wrong kind, it SHALL keep running, answer every data call with one `invalid-config` error that names the option and the kind of value expected, and show that one message in place of the views, as for an unsupported schema. It SHALL NOT fall back to a default for a bad value.
+
+#### Scenario: Wrong kind of value
+
+- **GIVEN** the option `cache` is the number 5
+- **WHEN** a data view is opened
+- **THEN** the panel shows one message that names the option `cache` and says it expects `true`, `false` or a folder path
 
 ### Requirement: Usage counted from assistant messages `usage.counts-assistant`
 

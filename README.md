@@ -87,7 +87,8 @@ uses experimental OpenCode host APIs, so a change in OpenCode can break the pane
 ## Configuration
 
 Usage Explorer needs no configuration. You can set two options in the plugin entry of your
-OpenCode config (`opencode.jsonc`):
+OpenCode config (`opencode.jsonc`). These are the only options; there are no environment
+variables of our own.
 
 ```jsonc
 {
@@ -95,11 +96,13 @@ OpenCode config (`opencode.jsonc`):
 }
 ```
 
-| Option      | Default                                                                                                           | Purpose                                        |
-| ----------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `database`  | OpenCode's own database                                                                                           | The OpenCode database to read (read-only)      |
-| `cache`     | `true`                                                                                                            | Keep small cache files of finished days        |
-| Cache files | `$XDG_CACHE_HOME/opencode/usage-explorer/v1/<hash>/<YYYY-MM-DD>.json` (`~/.cache` when `XDG_CACHE_HOME` is unset) | One file per finished UTC day. Safe to delete. |
+| Option     | Value                       | Default                                                                                                                       |
+| ---------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `database` | A file path                 | The database OpenCode itself uses (read-only)                                                                                 |
+| `cache`    | `false`, `true` or a folder | `true`: cache files of finished days in `$XDG_CACHE_HOME/opencode/usage-explorer` (`~/.cache` if unset). `false` turns it off |
+
+The cache holds one JSON file per finished UTC day, with totals only (no message text, titles or
+tool input). It is safe to delete.
 
 See docs/configuration.md for the details.
 
