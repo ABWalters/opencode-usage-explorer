@@ -1,16 +1,29 @@
 import type { Database } from "bun:sqlite"
+import * as z from "zod/mini"
 import { DbError } from "./errors.ts"
 
 /**
- * The tables and columns the SQL reads. The JSON paths inside `data` cannot be checked here, so a
- * fixture test against the latest OpenCode guards those. A newer migration alone is not a failure:
- * only a missing table or column is.
+ * The tables and columns the SQL reads. A newer migration alone is not a failure: only a missing
+ * table or column, or a usage field that no longer decodes, is.
  */
 const NEEDED: Record<string, string[]> = {
   session_v2: ["id", "parent_id", "title", "agent", "time_created"],
   session_message: ["id", "session_id", "type", "time_created", "time_updated", "data"],
   session_part: ["message_id", "type", "data"],
 }
+
+/** The usage fields of an assistant message, as the SQL reads them from `data`. */
+const num = z.number()
+const UsageFields = z.object({
+  model: z.object({ providerID: z.string(), id: z.string() }),
+  tokens: z.object({
+    input: num,
+    output: num,
+    reasoning: num,
+    cache: z.object({ read: num, write: num }),
+  }),
+  cost: z.optional(num),
+})
 
 /** What the database lacks, as short phrases such as `column session_message.data`. */
 function missingFrom(db: Database): string[] {
@@ -25,9 +38,37 @@ function missingFrom(db: Database): string[] {
   return missing
 }
 
-/** Throws the one `unsupported-schema` error when the database lacks something the SQL needs. */
+/**
+ * The first usage field the newest finished assistant message fails to decode, as
+ * `message field tokens.cache.read`; undefined when it decodes or no message has tokens yet.
+ */
+function undecodableField(db: Database): string | undefined {
+  const row = db
+    .query(
+      `SELECT data FROM session_message
+      WHERE type = 'assistant' AND json_extract(data, '$.tokens') IS NOT NULL
+      ORDER BY time_created DESC LIMIT 1`,
+    )
+    .get() as { data: string } | null
+  if (!row) return undefined
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(row.data)
+  } catch {
+    return "message field data (not JSON)"
+  }
+  const result = UsageFields.safeParse(parsed)
+  if (result.success) return undefined
+  return `message field ${result.error.issues[0]?.path.join(".") || "data"}`
+}
+
+/** Throws the one `unsupported-schema` error when the database lacks something the SQL reads. */
 export function assertSupported(db: Database): void {
   const missing = missingFrom(db)
+  if (missing.length === 0) {
+    const field = undecodableField(db)
+    if (field) missing.push(field)
+  }
   if (missing.length === 0) return
   throw new DbError(
     "unsupported-schema",

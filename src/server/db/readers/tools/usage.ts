@@ -1,5 +1,5 @@
 import type { Database } from "bun:sqlite"
-import type { Usage } from "../../model/tools/build.ts"
+import type { Usage } from "../../../../model/tools/build.ts"
 
 /**
  * Each session's exact usage, from its own assistant and compaction messages with tokens and a

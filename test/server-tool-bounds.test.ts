@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import { createToolCalls } from "../src/server/tool-calls.ts"
-import { CACHE_TTL_MS } from "../src/server/tools/cache.ts"
+import { createToolCalls } from "../src/server/db/readers/tool-calls.ts"
+import { CACHE_TTL_MS } from "../src/server/db/readers/tools/cache.ts"
 import { type CallsPage, GROUPS_MAX, type ToolAgg, type ToolBreakdown } from "../src/tool-types.ts"
 import { bytesOf, RESPONSE_MAX_BYTES, validOutput } from "./contract-kit.ts"
 import { fixture } from "./server-fixture.ts"

@@ -7,17 +7,6 @@
 /** A slice (or request call) longer than this looks cold: its reads went to disk. */
 export const COLD_MS = 300
 
-const level = () => process.env.OPENCODE_USAGE_LOG ?? "info"
-
-export const log = {
-  debug: (line: string) => {
-    if (level() === "debug") console.debug(`[token-usage] ${line}`)
-  },
-  info: (line: string) => {
-    if (level() === "debug" || level() === "info") console.info(`[token-usage] ${line}`)
-  },
-}
-
 /** Nearest-rank percentile: the sample at rank ceil(p * n) in sorted order; 0 for no samples. */
 export function percentile(samples: number[], p: number): number {
   if (samples.length === 0) return 0
@@ -26,7 +15,7 @@ export function percentile(samples: number[], p: number): number {
 }
 
 /** One indexer slice: its wall time and the messages its chunks read. */
-export type SliceSample = { ms: number; messages: number }
+type SliceSample = { ms: number; messages: number }
 
 /** One chunk the indexer committed: its edge, range [a, b), messages read and time. */
 export type ChunkTrace = { edge: "hi" | "lo"; a: number; b: number; messages: number; ms: number }
@@ -58,15 +47,6 @@ export function runLine(s: RunSummary, stoppedOnError = false): string {
     `indexer run: ${s.totalMs.toFixed(0)} ms, slices=${s.slices}, messages=${s.messages}, ` +
     `max=${s.maxMs.toFixed(0)} ms, p95=${s.p95Ms.toFixed(0)} ms, cold(>${COLD_MS} ms)=${s.cold}${fail}`
   )
-}
-
-export function chunkLine(c: ChunkTrace): string {
-  return `chunk ${c.edge} [${c.a}, ${c.b}) messages=${c.messages} ms=${c.ms.toFixed(1)}`
-}
-
-export function sliceLine(ms: number, messages: number, budgetMs: number, chunks: number): string {
-  const over = ms > budgetMs ? " over-budget" : ""
-  return `slice ms=${ms.toFixed(1)} messages=${messages} chunks=${chunks} budget=${budgetMs}${over}`
 }
 
 /** Request-path time by phase: the rollup's forward fill (`sync`), its stored quarters (`rolled`),

@@ -1,7 +1,7 @@
 import type { Database } from "bun:sqlite"
 import { zoneOf } from "../src/model/zone.ts"
 import { LOOKBACK_MS } from "../src/server/db/usage-sql.ts"
-import { rootOf } from "../src/server/meta.ts"
+import { rootOf } from "../src/server/db/readers/meta.ts"
 import type { SessionsRequest } from "../src/types.ts"
 import { HOUR } from "./rollup-kit.ts"
 
@@ -63,7 +63,8 @@ export function referenceTotals(db: Database, now: number, tz: string) {
   const cells = new Map<string, Record<string, number>>()
   for (const r of rawUsage(db, now - LOOKBACK_MS, now)) {
     used.set(r.model, (used.get(r.model) ?? 0) + r.tokens)
-    const t = r.t >= hourlyFrom ? Math.floor(r.t / HOUR) * HOUR : zone.dayStart(r.t)
+    const day = zone.dayStart(r.t)
+    const t = r.t >= hourlyFrom ? day + Math.floor((r.t - day) / HOUR) * HOUR : day
     const key = `${t}|${r.model}`
     const c = cells.get(key) ?? {
       t,

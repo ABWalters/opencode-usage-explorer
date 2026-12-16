@@ -15,9 +15,8 @@ import {
   quarterDown,
   TARGET_ROWS,
 } from "../src/server/rollup/window.ts"
-import { readTotals } from "../src/server/totals.ts"
 import { sameTotals } from "./rollup-expect.ts"
-import { corpus, DAY, NOW, totalsAt } from "./rollup-kit.ts"
+import { corpus, DAY, NOW, rollupTotals, totalsAt } from "./rollup-kit.ts"
 
 const INF = Number.POSITIVE_INFINITY
 const dir = join(tmpdir(), `token-usage-shared-${process.pid}`)
@@ -70,7 +69,7 @@ describe("two processes sharing one rollup file", () => {
           if (other++ === 0) totalsAt(db, later, "UTC", { path, budgetMs: 0 })
         },
       },
-      (r) => readTotals(r, "UTC"),
+      (r) => rollupTotals(r, "UTC"),
     )
     expect(a.complete).toBe(true)
     // A finished its build in the file (no fallback to memory) and the file is consistent.
@@ -118,7 +117,7 @@ describe("the back-fill chunk follows the rows it reads", () => {
     let chunks = 0
     const one = () =>
       withRollup(db, "c", { path, now: NOW, budgetMs: 0, onChunk: () => chunks++ }, (r) =>
-        readTotals(r, "UTC"),
+        rollupTotals(r, "UTC"),
       )
     let t = one()
     for (let i = 0; i < 800 && !t.complete; i++) t = one()

@@ -1,7 +1,7 @@
 import type { Database } from "bun:sqlite"
 import { describe, expect, test } from "bun:test"
-import { readToolCounts } from "../src/server/session-rows.ts"
-import { readRawRows } from "../src/server/tools/raw.ts"
+import { readToolCounts } from "../src/server/db/readers/session-rows.ts"
+import { readRawRows } from "../src/server/db/readers/tools/raw.ts"
 import { fixture } from "./server-fixture.ts"
 
 /** A tool call stored as a `session_part` row (the part form, not the inline form). */

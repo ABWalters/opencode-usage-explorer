@@ -1,14 +1,14 @@
 import type { Database } from "bun:sqlite"
 import type { Verify } from "./check.ts"
 import { type Phases, timed } from "./profile.ts"
-import type { QuarterRow, SessionModelRow } from "./query.ts"
+import type { SessionModelRow } from "../db/readers/sessions.ts"
+import type { QuarterRow } from "../db/readers/totals.ts"
 import { liveQuarters, liveSessions, rolledQuarters, rolledSessions } from "./query.ts"
 import { isCorrupt, openStore, readMeta, removeStoreFiles } from "./store.ts"
 import { behindRollup, syncRollup } from "./sync.ts"
 import { hotFrom, plan, quarterDown, type Span } from "./window.ts"
 
 export { defaultRollupPath } from "./path.ts"
-export type { QuarterRow, SessionModelRow } from "./query.ts"
 
 export type RollupOptions = {
   /** The rollup file; ":memory:" keeps it for this call only. */

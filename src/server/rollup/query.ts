@@ -1,28 +1,8 @@
 import type { Database } from "bun:sqlite"
+import type { QuarterRow } from "../db/readers/totals.ts"
+import type { SessionModelRow } from "../db/readers/sessions.ts"
 import { QUARTER, USAGE } from "../db/usage-sql.ts"
 import type { Span } from "./window.ts"
-
-/** Usage of one model in one quarter. `model` is "provider/id". */
-export type QuarterRow = {
-  q: number
-  model: string
-  input: number
-  output: number
-  reasoning: number
-  cacheRead: number
-  cacheWrite: number
-  cost: number
-}
-
-/** One session's usage with one model, in some range. `first`/`last` are message times, ms. */
-export type SessionModelRow = {
-  sid: string
-  model: string
-  tokens: number
-  cost: number
-  first: number
-  last: number
-}
 
 const SUMS = `sum(input) AS input, sum(output) AS output, sum(reasoning) AS reasoning,
   sum(cacheRead) AS cacheRead, sum(cacheWrite) AS cacheWrite, sum(cost) AS cost`

@@ -1,4 +1,5 @@
 import { Database } from "bun:sqlite"
+import { realpathSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
 
@@ -11,6 +12,15 @@ import { join } from "node:path"
 export function defaultDatabasePath(env: NodeJS.ProcessEnv = process.env): string {
   if (env.OPENCODE_USAGE_DB) return env.OPENCODE_USAGE_DB
   return join(env.XDG_DATA_HOME || join(homedir(), ".local", "share"), "opencode", "opencode.db")
+}
+
+/** The database's real path, so a symlink to it yields the same key; unresolved if missing. */
+export function resolvedPath(path: string): string {
+  try {
+    return realpathSync(path)
+  } catch {
+    return path
+  }
 }
 
 /**

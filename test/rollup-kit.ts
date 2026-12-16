@@ -1,8 +1,9 @@
 import type { Database } from "bun:sqlite"
-import { QUARTER } from "../src/server/db/usage-sql.ts"
-import { withRollup } from "../src/server/rollup/index.ts"
-import { readSessions } from "../src/server/sessions.ts"
-import { readTotals } from "../src/server/totals.ts"
+import { LOOKBACK_MS, QUARTER } from "../src/server/db/usage-sql.ts"
+import { type Rollup, withRollup } from "../src/server/rollup/index.ts"
+import { readMeta } from "../src/server/db/readers/meta.ts"
+import { rankSessions } from "../src/server/sessions.ts"
+import { foldTotals } from "../src/server/totals.ts"
 import type { SessionsRequest } from "../src/types.ts"
 import { fixture, opus, small } from "./server-fixture.ts"
 
@@ -17,15 +18,24 @@ export type At = {
   budgetMs?: number
 }
 
-/** Runs readTotals against a rollup, as the RPC does with its file. */
+/** Totals from a rollup: brought up to date within its budget, then folded as the RPC folds it. */
+export function rollupTotals(r: Rollup, tz?: string) {
+  const complete = r.sync(r.now - LOOKBACK_MS)
+  return { ...foldTotals(r.quarterModels(r.now - LOOKBACK_MS, r.now), tz, r.now), complete }
+}
+
 export function totalsAt(db: Database, now: number, tz?: string, at: At = {}) {
   const { path = ":memory:", budgetMs = 700 } = at
-  return withRollup(db, "test", { path, now, budgetMs }, (r) => readTotals(r, tz))
+  return withRollup(db, "test", { path, now, budgetMs }, (r) => rollupTotals(r, tz))
 }
 
 export function sessionsAt(db: Database, now: number, req: SessionsRequest, at: At = {}) {
   const { path = ":memory:", budgetMs = 700 } = at
-  return withRollup(db, "test", { path, now, budgetMs }, (r) => readSessions(db, r, req))
+  return withRollup(db, "test", { path, now, budgetMs }, (r) => {
+    const complete = r.sync(req.from)
+    const rows = r.sessionModels(req.from, req.to)
+    return { ...rankSessions({ rows, meta: readMeta(db) }, req), complete }
+  })
 }
 
 /** Deterministic numbers, so every run builds the same corpus. */

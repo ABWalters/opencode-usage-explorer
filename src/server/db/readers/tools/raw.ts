@@ -1,7 +1,7 @@
 import type { Database } from "bun:sqlite"
-import { clipLabel, redactSecrets } from "../../model/tools/redact.ts"
-import type { ToolCallRow, ToolCallStatus } from "../../tool-types.ts"
-import { toolCallsSql } from "../db/usage-sql.ts"
+import { clipLabel, redactSecrets } from "../../../../model/tools/redact.ts"
+import type { ToolCallRow, ToolCallStatus } from "../../../../tool-types.ts"
+import { toolCallsSql } from "../../usage-sql.ts"
 
 /** Characters of the input read in SQL, so huge edit or code inputs are never sent to JS. */
 const LABEL_SQL_MAX = 700

@@ -1,17 +1,7 @@
 import type { Database } from "bun:sqlite"
-import { summarize, summarizeDay } from "../model/summary.ts"
-import type {
-  Dataset,
-  Rate,
-  Row,
-  SessionDay,
-  SessionDayRequest,
-  SessionInfo,
-  SessionRequest,
-  SessionSummary,
-} from "../types.ts"
+import type { Dataset, Rate, Row, SessionInfo, SessionRequest } from "../../../types.ts"
 import { readMeta, type SessionMeta } from "./meta.ts"
-import { createModelIndex } from "./model-index.ts"
+import { createModelIndex } from "../../model-index.ts"
 import { readCompactions, readRawRows, readToolCounts } from "./session-rows.ts"
 import { treeUnits } from "./session-units.ts"
 
@@ -65,25 +55,4 @@ export function sessionDataset(
     compactions: window ? inWindow : readCompactions(db, ids),
   }
   return { now, models, sessions: [info], units, rows }
-}
-
-/** One root session's summary: its detail within the list bounds and its days. */
-export function readSession(
-  db: Database,
-  req: SessionRequest,
-  rates: Map<string, Rate>,
-  now: number,
-): SessionSummary {
-  return summarize(sessionDataset(db, req, rates, now))
-}
-
-/** The detail of the messages that started in [from, to) of a session: one day of it. */
-export function readSessionDay(
-  db: Database,
-  req: SessionDayRequest,
-  rates: Map<string, Rate>,
-  now: number,
-): SessionDay {
-  const { from, to } = req
-  return summarizeDay(sessionDataset(db, req, rates, now, { from, to }), from, to)
 }

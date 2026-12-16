@@ -4,6 +4,7 @@ import { createUsage } from "./usage.ts"
 
 /** The host context the server part is handed: its model list, logins and RPC registry. */
 export type ServerContext = {
+  app?: { version: string }
   model: { list(): Promise<unknown> }
   integration: { connection: ConnectionApi }
   rpc: {
@@ -15,10 +16,13 @@ export type ServerContext = {
 }
 
 /** Thin adapter: maps each RPC method onto `createUsage`. A new method is one line here. */
-export function registerUsage(ctx: ServerContext) {
-  const usage = createUsage({ listModels: () => ctx.model.list() })
+export async function registerUsage(ctx: ServerContext) {
+  const usage = createUsage({
+    listModels: () => ctx.model.list(),
+    openCodeVersion: ctx.app?.version,
+  })
   const capacity = createCapacity({ connection: ctx.integration.connection })
-  return ctx.rpc.register(TokenUsageRPC, {
+  const registration = await ctx.rpc.register(TokenUsageRPC, {
     info: usage.info,
     totals: usage.totals,
     sessions: usage.sessions,
@@ -28,4 +32,10 @@ export function registerUsage(ctx: ServerContext) {
     toolCallList: usage.toolCallList,
     capacity: capacity.read,
   })
+  return {
+    dispose: async () => {
+      usage.close()
+      await registration.dispose()
+    },
+  }
 }

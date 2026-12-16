@@ -45,15 +45,6 @@ export function syncRollup(
 }
 
 /**
- * One indexer slice: back-fills toward the oldest message (no `from`) within the budget, checking
- * with `due` by default. Returns true when nothing is left to do (see `behindRollup`).
- */
-export function indexRollup(src: Database, db: Database, now: number, o: SyncOptions): boolean {
-  attempt(db, now, () => advance(src, db, now, undefined, { verify: "due", ...o }))
-  return !behindRollup(src, db, now)
-}
-
-/**
  * True while the rollup still has work: it trails the clock by more than `LAG_MS`, does not reach
  * the oldest message, or its last full check is due. Reads only meta and the index.
  */

@@ -1,5 +1,5 @@
 import type { Database } from "bun:sqlite"
-import { toolCallsSql } from "./db/usage-sql.ts"
+import { toolCallsSql } from "../usage-sql.ts"
 
 /** One assistant or compaction message as stored, usage pulled out of its JSON. */
 export type RawRow = {

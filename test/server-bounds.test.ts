@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { readSession } from "../src/server/session.ts"
+import { readSession } from "./session-kit.ts"
 import { boundTotals } from "../src/server/totals-bounds.ts"
 import type { ModelInfo, Slice } from "../src/types.ts"
 import { MODELS_MAX } from "../src/wire/shared.ts"

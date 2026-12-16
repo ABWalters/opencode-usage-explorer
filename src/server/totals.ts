@@ -1,10 +1,8 @@
 import { zoneOf } from "../model/zone.ts"
 import type { ModelInfo, Slice, Totals } from "../types.ts"
-import { LOOKBACK_MS, QUARTER } from "./db/usage-sql.ts"
-import type { Rollup } from "./rollup/index.ts"
+import type { QuarterRow } from "./db/readers/totals.ts"
+import { HOUR, QUARTER } from "./db/usage-sql.ts"
 import { boundTotals } from "./totals-bounds.ts"
-
-const HOUR = 3_600_000
 
 type UsageGroup = {
   input: number
@@ -20,17 +18,16 @@ const tokensOf = (
 
 /**
  * Usage for the Totals view, bucketed in the viewer's time zone: per model per hour for yesterday and
- * today, per model per day before that. Read per 15-minute quarter from the rollup, so days that
- * start at :30 or :45 still split correctly. `complete` is false while older days are still indexing.
- * `viewerNow` (default: the rollup's clock) is the viewer's clock, which sets the bucket boundaries;
- * the rollup's own clock decides what is stored.
+ * today, per model per day before that. `rows` are per 15-minute quarter, so days and hours that
+ * start at :30 or :45 still split correctly. `now` is the viewer's clock, which sets the boundaries.
  */
-export function readTotals(rollup: Rollup, tz?: string, viewerNow = rollup.now): Totals {
-  const now = viewerNow
+export function foldTotals(groups: QuarterRow[], tz: string | undefined, now: number): Totals {
   const zone = zoneOf(tz)
-  const complete = rollup.sync(now - LOOKBACK_MS)
-  const groups = rollup.quarterModels(now - LOOKBACK_MS, now)
-
+  // Hours count from the local midnight, so a zone at :30 or :45 gets hours that start there.
+  const hourStart = (at: number) => {
+    const day = zone.dayStart(at)
+    return day + Math.floor((at - day) / HOUR) * HOUR
+  }
   const hourlyFrom = zone.dayStart(zone.dayStart(now) - 1)
   const totals = new Map<string, number>()
   const folded = new Map<string, { key: string; t: number } & Omit<Slice, "m" | "t">>()
@@ -38,7 +35,7 @@ export function readTotals(rollup: Rollup, tz?: string, viewerNow = rollup.now):
     const key = g.model
     totals.set(key, (totals.get(key) ?? 0) + tokensOf(g))
     const at = g.q * QUARTER
-    const t = at >= hourlyFrom ? Math.floor(at / HOUR) * HOUR : zone.dayStart(at)
+    const t = at >= hourlyFrom ? hourStart(at) : zone.dayStart(at)
     const slot = `${t}|${key}`
     const row = folded.get(slot) ?? {
       key,
@@ -70,5 +67,5 @@ export function readTotals(rollup: Rollup, tz?: string, viewerNow = rollup.now):
   const rows: Slice[] = [...folded.values()]
     .map(({ key, ...r }) => ({ m: index.get(key) as number, ...r }))
     .sort((a, b) => a.t - b.t || a.m - b.m)
-  return { now, ...boundTotals(models, rows), complete }
+  return { now, ...boundTotals(models, rows), complete: true }
 }

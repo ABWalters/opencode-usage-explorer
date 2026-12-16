@@ -1,16 +1,7 @@
 import { createHash } from "node:crypto"
-import { realpathSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
-
-/** The database's real path, so a symlink to it yields the same key; unresolved if missing. */
-export function resolvedPath(path: string): string {
-  try {
-    return realpathSync(path)
-  } catch {
-    return path
-  }
-}
+import { resolvedPath } from "../db/open.ts"
 
 /**
  * Where the rollup for one source database lives: `$OPENCODE_USAGE_ROLLUP`, else a cache file named

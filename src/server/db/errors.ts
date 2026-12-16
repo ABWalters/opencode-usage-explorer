@@ -1,4 +1,7 @@
-type DbErrorCode = "unsupported-schema" | "query" | "timeout" | "worker-crashed"
+/** The OpenCode release the plugin was last tested with (see the supported-OpenCode decision). */
+const TESTED_OPENCODE = "2.4.2"
+
+type DbErrorCode = "unsupported-schema" | "warming" | "query" | "timeout" | "worker-crashed"
 
 /**
  * A database failure with a code the caller can tell apart. The message is what the GUI shows in
@@ -13,7 +16,13 @@ export class DbError extends Error {
   }
 }
 
-const CODES: readonly string[] = ["unsupported-schema", "query", "timeout", "worker-crashed"]
+const CODES: readonly string[] = [
+  "unsupported-schema",
+  "warming",
+  "query",
+  "timeout",
+  "worker-crashed",
+]
 
 /** What crosses the Worker boundary for a failure: an `Error` itself does not survive it. */
 export type WireError = { code: string; message: string }
@@ -25,4 +34,14 @@ export function toWire(e: unknown): WireError {
 
 export function fromWire(w: WireError): DbError {
   return new DbError(CODES.includes(w.code) ? (w.code as DbErrorCode) : "query", w.message)
+}
+
+/**
+ * An `unsupported-schema` error with the tested and running OpenCode versions added; any other
+ * error unchanged. The Worker cannot know the running version, so the main thread adds it.
+ */
+export function withVersions(e: unknown, running?: string): unknown {
+  if (!(e instanceof DbError) || e.code !== "unsupported-schema") return e
+  const now = running ? `; running ${running}` : ""
+  return new DbError(e.code, `${e.message} (Tested with OpenCode ${TESTED_OPENCODE}${now}.)`)
 }

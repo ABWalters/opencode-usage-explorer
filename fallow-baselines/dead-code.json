@@ -36,7 +36,7 @@
     "unused-export:src/server/rollup/store.ts:VERSION",
     "unused-export:src/server/rollup/window.ts:HOT_MS",
     "unused-export:src/server/rollup/window.ts:quarterUp",
-    "unused-export:src/server/tools/cache.ts:CACHE_TREES"
+    "unused-export:src/server/db/readers/tools/cache.ts:CACHE_TREES"
   ],
   "unused_types": [
     "unused-type:src/gui/host-servers.ts:HostServer",
@@ -68,7 +68,7 @@
     "unused-type:src/server/rollup/profile.ts:RunSummary",
     "unused-type:src/server/rollup/sync.ts:SyncOptions",
     "unused-type:src/server/rollup/window.ts:Plan",
-    "unused-type:src/server/session-rows.ts:RawRow",
+    "unused-type:src/server/db/readers/session-rows.ts:RawRow",
     "unused-type:src/server/usage.ts:UsageOptions"
   ],
   "private_type_leaks": [],
@@ -104,7 +104,7 @@
     "duplicate-export:Call:src/model/tools/types.ts|src/tool-types.ts|src/wire/tools.ts",
     "duplicate-export:Metric:src/model/tools/types.ts|src/types.ts",
     "duplicate-export:SortKey:src/model/tools/types.ts|src/tool-types.ts|src/wire/tools.ts",
-    "duplicate-export:readRawRows:src/server/session-rows.ts|src/server/tools/raw.ts"
+    "duplicate-export:readRawRows:src/server/db/readers/session-rows.ts|src/server/db/readers/tools/raw.ts"
   ],
   "duplicate_export_aliases": [],
   "type_only_dependencies": [],

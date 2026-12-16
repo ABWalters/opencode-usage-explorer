@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { aggregate } from "../src/model/tools/aggregate.ts"
-import { createToolCalls } from "../src/server/tool-calls.ts"
+import { createToolCalls } from "../src/server/db/readers/tool-calls.ts"
 import { validOutput } from "./contract-kit.ts"
 import { breakdownTree, expected } from "./tool-tree-kit.ts"
 

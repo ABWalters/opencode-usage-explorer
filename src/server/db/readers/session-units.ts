@@ -1,4 +1,4 @@
-import type { UnitInfo } from "../types.ts"
+import type { UnitInfo } from "../../../types.ts"
 import type { SessionMeta } from "./meta.ts"
 import { sessionTree } from "./tree.ts"
 

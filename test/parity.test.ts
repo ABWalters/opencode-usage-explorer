@@ -25,8 +25,6 @@ function usageAt(path: string, now: number) {
   return createUsage({
     path,
     now: () => now,
-    rollupPath: join(dir, `rollup-${now}.db`),
-    rollupBudgetMs: 60_000,
     listModels: async () => [],
   })
 }
@@ -139,10 +137,10 @@ describe("hourly buckets follow the viewer's zone (HAND-WRITTEN expected values)
   const buckets = async (tz: string) =>
     (await usageAt(path, now).totals({ tz, now })).rows.map((r) => r.t)
 
-  test.failing("Asia/Kolkata (+5:30)", async () => {
+  test("Asia/Kolkata (+5:30)", async () => {
     expect(await buckets("Asia/Kolkata")).toEqual([utc(6, 10, 6, 30), utc(6, 10, 7, 30)])
   })
-  test.failing("Asia/Kathmandu (+5:45)", async () => {
+  test("Asia/Kathmandu (+5:45)", async () => {
     expect(await buckets("Asia/Kathmandu")).toEqual([utc(6, 10, 6, 15), utc(6, 10, 7, 15)])
   })
 })

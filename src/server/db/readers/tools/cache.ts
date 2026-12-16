@@ -1,4 +1,4 @@
-import type { Call } from "../../model/tools/types.ts"
+import type { Call } from "../../../../model/tools/types.ts"
 
 /** A few trees at a time: the open session, and the one or two before it. */
 export const CACHE_TREES = 4

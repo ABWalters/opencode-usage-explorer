@@ -1,10 +1,33 @@
-import { readMeta } from "../meta.ts"
+import type { Rate } from "../../types.ts"
+import type { CallsRequest, ToolCallsRequest } from "../../tool-types.ts"
+import type { SessionRequest } from "../../types.ts"
+import { readMeta } from "./readers/meta.ts"
+import { sessionDataset } from "./readers/session.ts"
+import { readSessionUsage } from "./readers/sessions.ts"
+import { createToolCalls } from "./readers/tool-calls.ts"
+import { readQuarterModels } from "./readers/totals.ts"
 import type { Reader } from "./serve.ts"
+import type { Range } from "./usage-days.ts"
+
+/** What `session` takes: the request, the model rates as entries, the clock and an optional window. */
+export type SessionInput = {
+  req: SessionRequest
+  rates: [string, Rate][]
+  now: number
+  window?: { from: number; to: number }
+}
+
+const tools = createToolCalls()
 
 /**
- * The reads the Worker answers by name. `meta` is the session list; the usage readers join it
- * when they move off the main thread.
+ * The reads the Worker answers by name. Each takes a plain input and returns plain data; the main
+ * thread applies the pure model code to what comes back.
  */
 export const readers: Record<string, Reader> = {
   meta: (db) => readMeta(db),
+  totals: (db, range: Range) => readQuarterModels(db, range),
+  sessions: (db, range: Range) => readSessionUsage(db, range),
+  session: (db, i: SessionInput) => sessionDataset(db, i.req, new Map(i.rates), i.now, i.window),
+  toolCalls: (db, req: ToolCallsRequest) => tools.breakdown(db, req),
+  toolCallList: (db, req: CallsRequest) => tools.list(db, req),
 }

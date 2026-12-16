@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { rankCalls } from "../src/model/tools/rank.ts"
 import type { SortKey } from "../src/model/tools/types.ts"
-import { createToolCalls } from "../src/server/tool-calls.ts"
+import { createToolCalls } from "../src/server/db/readers/tool-calls.ts"
 import { validOutput } from "./contract-kit.ts"
 import { fixture } from "./server-fixture.ts"
 import { breakdownTree, expected, part, timed } from "./tool-tree-kit.ts"
