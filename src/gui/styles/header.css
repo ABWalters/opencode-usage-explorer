@@ -27,6 +27,10 @@
   width: var(--tu-pill);
   flex: none;
 }
+/* The two labels size to their words, as before the shared pill: no ellipsis in the header. */
 .tu .tu-mode > button {
+  min-width: auto;
   padding: 2px 8px;
+  overflow: visible;
+  text-overflow: clip;
 }
