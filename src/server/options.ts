@@ -20,7 +20,7 @@ export type Config = { path: string }
 type HostFacts = { env?: NodeJS.ProcessEnv; home?: string; channel?: string }
 
 /** Channels whose database is plain `opencode.db`, as in OpenCode itself. */
-const SHARED_DB_CHANNELS = ["latest", "dev", "beta", "next", "prod"]
+const SHARED_DB_CHANNELS = new Set(["latest", "dev", "beta", "next", "prod"])
 
 const shape = (v: unknown) => (v === null ? "null" : Array.isArray(v) ? "an array" : typeof v)
 
@@ -63,7 +63,7 @@ export function resolveConfig(raw: unknown, host: HostFacts = {}): Config {
 
   const shared =
     !channel ||
-    SHARED_DB_CHANNELS.includes(channel) ||
+    SHARED_DB_CHANNELS.has(channel) ||
     ["1", "true"].includes(env.OPENCODE_DISABLE_CHANNEL_DB ?? "")
   const file = shared ? "opencode.db" : `opencode-${channel.replaceAll(/[^a-zA-Z0-9._-]/g, "-")}.db`
   const path = place(parsed.data.database ?? env.OPENCODE_DB ?? file, home, dataDir)

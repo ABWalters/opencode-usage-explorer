@@ -23,7 +23,7 @@ export class DbError extends Error {
   }
 }
 
-const CODES: ReadonlyArray<string> = [
+const CODES: ReadonlySet<string> = new Set([
   "unsupported-schema",
   "invalid-config",
   "database-missing",
@@ -31,7 +31,7 @@ const CODES: ReadonlyArray<string> = [
   "query",
   "timeout",
   "worker-crashed",
-]
+])
 
 /** The one message for a database file that is not there; see `docs/configuration.md`. */
 export function missingDatabase(path: string): DbError {
@@ -52,7 +52,7 @@ export function toWire(e: unknown): WireError {
 }
 
 export function fromWire(w: WireError): DbError {
-  return new DbError(CODES.includes(w.code) ? (w.code as DbErrorCode) : "query", w.message)
+  return new DbError(CODES.has(w.code) ? (w.code as DbErrorCode) : "query", w.message)
 }
 
 /**

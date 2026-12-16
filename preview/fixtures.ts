@@ -27,7 +27,7 @@ const HOURS: Array<[number, number]> = [
   [22, 0.5],
 ]
 /** Days ago (0 = today) with a burst of extra, heavier sessions. */
-const HEAVY_DAYS = [5, 12, 19]
+const HEAVY_DAYS = new Set([5, 12, 19])
 const DAYS = 35
 
 export type FixtureOptions = {
@@ -52,7 +52,7 @@ export function makeFixture(now: number, options: FixtureOptions = {}): Fixture 
       today.getDate() - ago,
     ).getTime()
     const weekend = [0, 6].includes(new Date(dayStart).getDay())
-    const base = (weekend ? r.int(0, 1) : r.int(1, 3)) + (HEAVY_DAYS.includes(ago) ? 3 : 0)
+    const base = (weekend ? r.int(0, 1) : r.int(1, 3)) + (HEAVY_DAYS.has(ago) ? 3 : 0)
     const count = Math.max(0, Math.round(base * scale))
     for (let i = 0; i < count; i++) {
       const start =

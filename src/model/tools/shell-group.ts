@@ -8,7 +8,14 @@ import { GROUP } from "./types.ts"
 const SUBCOMMAND = new Set(["git", "pnpm", "npm", "gh", "docker", "cargo", "uv", "bun", "mise"])
 /** Flags that take a separate value, so the value is not mistaken for the subcommand. */
 const FLAG_VALUE = new Set(["-C", "-c", "-R", "-H", "-F", "--git-dir", "--work-tree", "--repo"])
-const FLAG_VALUE_MORE = ["--dir", "--filter", "--host", "--manifest-path", "--directory", "--cwd"]
+const FLAG_VALUE_MORE = new Set([
+  "--dir",
+  "--filter",
+  "--host",
+  "--manifest-path",
+  "--directory",
+  "--cwd",
+])
 /** Segments that only set the scene (a directory, a variable) before the real command. */
 const SETUP = new Set(["cd", "pushd", "popd", "export", "set", "source", ".", "unset", "local"])
 /** Banner-like commands that rarely are the point of a `a; b` chain. */
@@ -105,7 +112,7 @@ function unwrap(tokens: Array<string>): Array<string> {
 
 /** The subcommand words after `bin`, skipping global flags such as `git -C dir`. */
 function sub(bin: string, rest: Array<string>): Array<string> {
-  const flagValue = (f: string) => FLAG_VALUE.has(f) || FLAG_VALUE_MORE.includes(f)
+  const flagValue = (f: string) => FLAG_VALUE.has(f) || FLAG_VALUE_MORE.has(f)
   let i = 0
   while (i < rest.length && (rest[i].startsWith("-") || rest[i][0] === "+")) {
     i += flagValue(rest[i]) ? 2 : 1

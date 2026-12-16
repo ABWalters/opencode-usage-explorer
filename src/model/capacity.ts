@@ -37,8 +37,8 @@ export function overall(providers: Array<ProviderCapacity>, stale: boolean): Pil
   if (!providers.some((p) => p.state === "ok")) {
     return "error"
   }
-  const tones = providers.flatMap((p) => okWindows(p).map((w) => toneOf(w.used)))
-  return tones.includes("reached") ? "reached" : tones.includes("near") ? "near" : "ok"
+  const tones = new Set(providers.flatMap((p) => okWindows(p).map((w) => toneOf(w.used))))
+  return tones.has("reached") ? "reached" : tones.has("near") ? "near" : "ok"
 }
 
 /**
