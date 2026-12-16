@@ -1,4 +1,5 @@
 import type { Database } from "bun:sqlite"
+import { COUNTED_FROM, COUNTED_WHERE, tokenCount } from "../../usage-sql.ts"
 import type { Usage } from "../../../../model/tools/build.ts"
 
 /**
@@ -15,20 +16,18 @@ export function readUsage(
   const marks = ids.map(() => "?").join(",")
   const rows = db
     .query(
-      `SELECT session_id AS session,
-        sum(coalesce(json_extract(data, '$.tokens.input'), 0)
-          + coalesce(json_extract(data, '$.tokens.output'), 0)
-          + coalesce(json_extract(data, '$.tokens.reasoning'), 0)
-          + coalesce(json_extract(data, '$.tokens.cache.read'), 0)
-          + coalesce(json_extract(data, '$.tokens.cache.write'), 0)) AS tokens,
-        sum(coalesce(json_extract(data, '$.cost'), 0)) AS cost,
-        max(max(time_created, coalesce(json_extract(data, '$.time.completed'), 0))) AS ended
-      FROM session_message
-      WHERE session_id IN (${marks}) AND type IN ('assistant', 'compaction')
-        AND json_extract(data, '$.tokens') IS NOT NULL
-        AND coalesce(json_extract(data, '$.model.providerID'), '') <> ''
-        AND coalesce(json_extract(data, '$.model.id'), '') <> ''
-      GROUP BY session_id`,
+      `SELECT m.session_id AS session,
+        sum(${tokenCount("$.tokens.input")} + ${tokenCount("$.tokens.output")}
+          + ${tokenCount("$.tokens.reasoning")} + ${tokenCount("$.tokens.cache.read")}
+          + ${tokenCount("$.tokens.cache.write")}) AS tokens,
+        sum(coalesce(json_extract(m.data, '$.cost'), 0)) AS cost,
+        max(max(m.time_created, coalesce(json_extract(m.data, '$.time.completed'), 0))) AS ended
+      FROM ${COUNTED_FROM}
+      WHERE m.session_id IN (${marks}) AND ${COUNTED_WHERE}
+        AND json_extract(m.data, '$.tokens') IS NOT NULL
+        AND coalesce(json_extract(m.data, '$.model.providerID'), '') <> ''
+        AND coalesce(json_extract(m.data, '$.model.id'), '') <> ''
+      GROUP BY m.session_id`,
     )
     .all(...ids) as { session: string; tokens: number; cost: number; ended: number }[]
   return new Map(

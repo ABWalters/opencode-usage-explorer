@@ -7,22 +7,34 @@ export const QUARTER = 900_000
 export const LOOKBACK_MS = 400 * DAY
 
 /**
- * One row per assistant or compaction message with its usage pulled out of the JSON.
+ * The messages that count as usage: assistant and compaction messages, once each. A fork copies
+ * earlier messages into its own session, dated before the session started; those copies do not
+ * count (OpenCode's own rule). `FROM` names the message `m` and its session `sv`.
+ */
+export const COUNTED_FROM = "session_message m LEFT JOIN session_v2 sv ON sv.id = m.session_id"
+export const COUNTED_WHERE = `m.type IN ('assistant', 'compaction')
+    AND (sv.fork_session_id IS NULL OR m.time_created >= sv.time_created)`
+
+/** A token count from the message JSON: absent is zero, and a negative count is zero. */
+export const tokenCount = (path: string) => `max(0, coalesce(json_extract(m.data, '${path}'), 0))`
+
+/**
+ * One row per counted message with its usage pulled out of the JSON.
  * MATERIALIZED is load-bearing: without it SQLite re-parses each message's JSON for every column a
  * later GROUP BY touches, which is about 5x slower.
  */
 export const USAGE = `WITH m AS MATERIALIZED (
-  SELECT session_id AS s, time_created AS t,
-    json_extract(data, '$.model.providerID') AS p, json_extract(data, '$.model.id') AS id,
-    coalesce(json_extract(data, '$.cost'), 0) AS cost,
-    coalesce(json_extract(data, '$.tokens.input'), 0) AS input,
-    coalesce(json_extract(data, '$.tokens.output'), 0) AS output,
-    coalesce(json_extract(data, '$.tokens.reasoning'), 0) AS reasoning,
-    coalesce(json_extract(data, '$.tokens.cache.read'), 0) AS cacheRead,
-    coalesce(json_extract(data, '$.tokens.cache.write'), 0) AS cacheWrite
-  FROM session_message
-  WHERE type IN ('assistant', 'compaction') AND time_created >= ? AND time_created <= ?
-    AND json_extract(data, '$.tokens') IS NOT NULL)`
+  SELECT m.session_id AS s, m.time_created AS t,
+    json_extract(m.data, '$.model.providerID') AS p, json_extract(m.data, '$.model.id') AS id,
+    coalesce(json_extract(m.data, '$.cost'), 0) AS cost,
+    ${tokenCount("$.tokens.input")} AS input,
+    ${tokenCount("$.tokens.output")} AS output,
+    ${tokenCount("$.tokens.reasoning")} AS reasoning,
+    ${tokenCount("$.tokens.cache.read")} AS cacheRead,
+    ${tokenCount("$.tokens.cache.write")} AS cacheWrite
+  FROM ${COUNTED_FROM}
+  WHERE ${COUNTED_WHERE} AND m.time_created >= ? AND m.time_created <= ?
+    AND json_extract(m.data, '$.tokens') IS NOT NULL)`
 
 /**
  * Where a tool call is stored. One form keeps an assistant message's calls inline, in

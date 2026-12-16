@@ -7,7 +7,7 @@ import { DbError } from "./errors.ts"
  * table or column, or a usage field that no longer decodes, is.
  */
 const NEEDED: Record<string, string[]> = {
-  session_v2: ["id", "parent_id", "title", "agent", "time_created"],
+  session_v2: ["id", "parent_id", "fork_session_id", "title", "agent", "time_created"],
   session_message: ["id", "session_id", "type", "time_created", "time_updated", "data"],
   session_part: ["message_id", "type", "data"],
 }

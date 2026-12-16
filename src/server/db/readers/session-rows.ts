@@ -1,5 +1,5 @@
 import type { Database } from "bun:sqlite"
-import { toolCallsSql } from "../usage-sql.ts"
+import { COUNTED_FROM, COUNTED_WHERE, tokenCount, toolCallsSql } from "../usage-sql.ts"
 
 /** One assistant or compaction message as stored, usage pulled out of its JSON. */
 export type RawRow = {
@@ -28,19 +28,22 @@ export function readRawRows(
   ids: string[],
   window?: { from: number; to: number },
 ): RawRow[] {
-  const span = window ? "AND time_created >= ? AND time_created < ?" : ""
+  const span = window ? "AND m.time_created >= ? AND m.time_created < ?" : ""
   const params = window ? [window.from, window.to] : []
   return db
     .query(
-      `SELECT session_id AS session, type, time_created AS time, json_extract(data, '$.time.completed') AS done,
-        json_extract(data, '$.model.providerID') AS provider, json_extract(data, '$.model.id') AS model,
-        json_extract(data, '$.cost') AS cost, json_extract(data, '$.tokens.input') AS input, json_extract(data, '$.tokens.output') AS output,
-        json_extract(data, '$.tokens.reasoning') AS reasoning, json_extract(data, '$.tokens.cache.read') AS cacheRead,
-        json_extract(data, '$.tokens.cache.write') AS cacheWrite
-      FROM session_message
-      WHERE session_id IN (${marksOf(ids)}) AND type IN ('assistant', 'compaction') AND json_extract(data, '$.tokens') IS NOT NULL
-        ${span}
-      ORDER BY time_created`,
+      `SELECT m.session_id AS session, m.type AS type, m.time_created AS time,
+        json_extract(m.data, '$.time.completed') AS done,
+        json_extract(m.data, '$.model.providerID') AS provider,
+        json_extract(m.data, '$.model.id') AS model, json_extract(m.data, '$.cost') AS cost,
+        ${tokenCount("$.tokens.input")} AS input, ${tokenCount("$.tokens.output")} AS output,
+        ${tokenCount("$.tokens.reasoning")} AS reasoning,
+        ${tokenCount("$.tokens.cache.read")} AS cacheRead,
+        ${tokenCount("$.tokens.cache.write")} AS cacheWrite
+      FROM ${COUNTED_FROM}
+      WHERE m.session_id IN (${marksOf(ids)}) AND ${COUNTED_WHERE}
+        AND json_extract(m.data, '$.tokens') IS NOT NULL ${span}
+      ORDER BY m.time_created`,
     )
     .all(...ids, ...params) as RawRow[]
 }
@@ -68,10 +71,11 @@ export function readToolCounts(db: Database, ids: string[]): Record<string, numb
 export function readCompactions(db: Database, ids: string[]): number {
   const row = db
     .query(
-      `SELECT count(*) AS n FROM session_message
-      WHERE session_id IN (${marksOf(ids)}) AND type = 'compaction' AND json_extract(data, '$.tokens') IS NOT NULL
-        AND coalesce(json_extract(data, '$.model.providerID'), '') <> ''
-        AND coalesce(json_extract(data, '$.model.id'), '') <> ''`,
+      `SELECT count(*) AS n FROM ${COUNTED_FROM}
+      WHERE m.session_id IN (${marksOf(ids)}) AND ${COUNTED_WHERE} AND m.type = 'compaction'
+        AND json_extract(m.data, '$.tokens') IS NOT NULL
+        AND coalesce(json_extract(m.data, '$.model.providerID'), '') <> ''
+        AND coalesce(json_extract(m.data, '$.model.id'), '') <> ''`,
     )
     .get(...ids) as { n: number }
   return row.n
