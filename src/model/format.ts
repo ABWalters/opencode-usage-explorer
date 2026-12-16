@@ -51,6 +51,6 @@ export const percent = (part: number, whole: number) =>
 export function niceMax(value: number) {
   if (!(value > 0)) return 1
   const unit = 10 ** Math.floor(Math.log10(value))
-  const step = [1, 2, 2.5, 5, 10].find((s) => s * unit >= value) ?? 10
+  const step = [1, 2, 2.5, 5].find((s) => s * unit >= value) ?? 10
   return step * unit
 }
