@@ -67,7 +67,7 @@ export function createFleet(
     try {
       return await run()
     } catch (error) {
-      throw new Error(reasonOf(error))
+      throw new Error(reasonOf(error), { cause: error })
     }
   }
 

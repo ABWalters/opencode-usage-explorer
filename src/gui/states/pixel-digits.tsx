@@ -31,7 +31,7 @@ function layout(value: string) {
     }
     const top = glyph.length === 7 ? -1 : 0
     glyph.forEach((row, i) => {
-      ;[...row].forEach((on, dx) => {
+      row.split("").forEach((on, dx) => {
         if (on === "1") {
           rects.push({ x: x + dx, y: i + top })
         }

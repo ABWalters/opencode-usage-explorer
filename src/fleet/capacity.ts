@@ -1,4 +1,5 @@
 import type { Capacity, ProviderCapacity } from "../wire/capacity.ts"
+import { reasonOf } from "./errors.ts"
 import type { ServerView } from "./source.ts"
 import { CALL_TIMEOUT_MS, withTimeout } from "./timeout.ts"
 
@@ -41,7 +42,9 @@ export async function readCapacity(
     }
   }
   if (!result) {
-    throw failure ?? new Error("No machine is online")
+    throw new Error(failure === undefined ? "No machine is online" : reasonOf(failure), {
+      cause: failure,
+    })
   }
   return result
 }

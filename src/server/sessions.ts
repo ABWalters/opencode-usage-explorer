@@ -22,7 +22,7 @@ export function rankSessions({ rows, meta }: SessionUsage, req: SessionsRequest)
       continue
     }
     const root = rootOf(g.sid, parents)
-    const t = byRoot.get(root) ?? {
+    const t: SessionTally = byRoot.get(root) ?? {
       id: root,
       title: titleOf(titles.get(root)),
       tokens: 0,

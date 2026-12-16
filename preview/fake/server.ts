@@ -24,15 +24,15 @@ function respond<T>(plan: Plan, spec: ServerSpec, work: () => T): Promise<T> {
   if (!plan.delay) {
     return Promise.resolve().then(work)
   }
-  return new Promise<T>((resolve, reject) =>
+  return new Promise<T>((resolve, reject) => {
     setTimeout(() => {
       try {
         resolve(work())
       } catch (error) {
         reject(error)
       }
-    }, plan.delay),
-  )
+    }, plan.delay)
+  })
 }
 
 /** The server's ref as the fleet reads it: its id, display name and the five RPC methods. */

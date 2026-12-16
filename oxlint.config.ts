@@ -21,14 +21,7 @@ export default defineConfig({
       files: ["**/*"],
       rules: {
         // Migration baseline: each rule below is enabled again in its own commit.
-        "@nkzw/no-instanceof": "off",
-        eqeqeq: "off",
-        "no-console": "off",
-        "no-promise-executor-return": "off",
-        "prefer-promise-reject-errors": "off",
-        "preserve-caught-error": "off",
         "import/no-namespace": "off",
-        "quality/no-array-filter-map": "off",
         "quality/no-chained-type-assertions": "off",
         "quality/no-conditional-empty-object-spread": "off",
         "quality/no-unknown-returns": "off",
@@ -39,16 +32,7 @@ export default defineConfig({
         "react/purity": "off",
         "react/refs": "off",
         "react/rules-of-hooks": "off",
-        "typescript/no-floating-promises": "off",
-        "typescript/no-misused-promises": "off",
-        "typescript/no-misused-spread": "off",
-        "typescript/no-unsafe-assignment": "off",
-        "typescript/no-unsafe-member-access": "off",
-        "typescript/no-unsafe-return": "off",
         "typescript/no-unsafe-type-assertion": "off",
-        "typescript/only-throw-error": "off",
-        "typescript/unbound-method": "off",
-        "typescript/use-unknown-in-catch-callback-variable": "off",
         "unicorn/consistent-function-scoping": "off",
       },
     },
@@ -56,6 +40,16 @@ export default defineConfig({
       // bun's `expect(promise).rejects` is typed as a plain object but must be awaited.
       files: ["test/**"],
       rules: { "typescript/await-thenable": "off" },
+    },
+    {
+      // CLI scripts and the preview server print to the terminal on purpose.
+      files: ["preview/**", "scripts/**"],
+      rules: { "no-console": "off" },
+    },
+    {
+      // The fake host rejects with plain `{ type, message }` objects, as the real RPC host does.
+      files: ["preview/fake/**"],
+      rules: { "typescript/only-throw-error": "off", "prefer-promise-reject-errors": "off" },
     },
     {
       files: ["src/server/**", "test/**", "scripts/**"],

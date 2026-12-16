@@ -57,7 +57,7 @@ export function createUsage(opts: UsageOptions) {
     if (!existsSync(path)) {
       return Promise.reject(missingDatabase(path))
     }
-    return client.call<T>(name, input).catch((error) => {
+    return client.call<T>(name, input).catch((error: unknown) => {
       throw withVersions(error, opts.openCodeVersion)
     })
   }

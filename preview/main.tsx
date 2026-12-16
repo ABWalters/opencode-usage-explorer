@@ -19,7 +19,7 @@ const setTheme = (name: string) => document.documentElement.setAttribute("data-c
 setTheme(params.get("theme") ?? "dark")
 
 // The preview API (bun preview/serve.ts) answers the same three calls the host's RPC does.
-const call = async (path: string, body: unknown) => {
+const call = async <T,>(path: string, body: unknown): Promise<T> => {
   const response = await fetch(`http://localhost:5192${path}`, {
     method: "POST",
     body: JSON.stringify(body),
@@ -27,7 +27,7 @@ const call = async (path: string, body: unknown) => {
   if (!response.ok) {
     throw new Error(await response.text())
   }
-  return response.json()
+  return (await response.json()) as T
 }
 // ?machines=one|two|offline swaps the real-DB API for the fake fleet (preview/fake.ts);
 // ?machine=<server id> opens that machine first (e.g. ssh:host-b).

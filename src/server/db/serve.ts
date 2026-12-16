@@ -33,17 +33,18 @@ export function serve(readers: Record<string, Reader>, port = parentPort) {
     open.set(path, db)
     return db
   }
-  port?.on("message", async (req: Request) => {
-    let res: Response
+  const answer = async (req: Request): Promise<Response> => {
     try {
       const read = readers[req.name]
       if (!read) {
         throw new Error(`Unknown reader ${req.name}`)
       }
-      res = { id: req.id, value: await read(dbFor(req.path), req.input as never) }
+      return { id: req.id, value: await read(dbFor(req.path), req.input as never) }
     } catch (error) {
-      res = { id: req.id, error: toWire(error) }
+      return { id: req.id, error: toWire(error) }
     }
-    port?.postMessage(res)
+  }
+  port?.on("message", (req: Request) => {
+    void answer(req).then((res) => port?.postMessage(res))
   })
 }

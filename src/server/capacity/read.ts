@@ -121,7 +121,7 @@ export function createCapacity(opts: CapacityOptions) {
   }
 
   return {
-    async read(input: CapacityRequest = {}): Promise<Capacity> {
+    read: async (input: CapacityRequest = {}): Promise<Capacity> => {
       const force = input.force === true
       const providers = await Promise.all(slots.map((slot) => readOne(slot, force)))
       return { now: now(), providers }

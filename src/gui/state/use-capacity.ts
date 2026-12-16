@@ -38,7 +38,7 @@ export function useCapacity(
     }, options.refreshMs)
     onCleanup(() => clearInterval(timer))
   })
-  onCleanup(core.close)
+  onCleanup(() => core.close())
 
   const providers = (): Array<ProviderCapacity> | undefined =>
     state().data?.providers ?? (state().failed ? unreadable() : undefined)

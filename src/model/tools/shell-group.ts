@@ -74,7 +74,7 @@ function segments(line: string): Array<string> {
     }
   }
   out.push(cur)
-  return out.map((s) => s.trim()).filter(Boolean)
+  return out.flatMap((s) => (s.trim() ? [s.trim()] : []))
 }
 
 const words = (seg: string) => seg.match(/"[^"]*"?|'[^']*'?|\S+/g) ?? []

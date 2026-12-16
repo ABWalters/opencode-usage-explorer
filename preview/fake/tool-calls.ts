@@ -41,7 +41,7 @@ const URLS = ["https://docs.example.dev/api", "https://github.com/acme/repo/issu
 const SUBS = ["explore", "general", "worker"]
 
 /** A stable seed from the session id, so the same session always gives the same calls. */
-const seedOf = (id: string) => [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7)
+const seedOf = (id: string) => id.split("").reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7)
 
 /** One row per tool call the session's counts claim, spread over its span, oldest first. */
 function callsOf(s: StoredSession): Array<ToolCallRow> {

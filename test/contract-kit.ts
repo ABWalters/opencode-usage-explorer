@@ -12,7 +12,7 @@ export const RESPONSE_MAX_BYTES = 100_000
  */
 export function validOutput<K extends keyof Methods>(method: K, value: unknown) {
   const result = TokenUsageRPC.methods[method].output["~standard"].validate(value)
-  if (result instanceof Promise) {
+  if ("then" in result) {
     throw new Error("async schema")
   }
   expect(result.issues ?? []).toEqual([])
@@ -22,7 +22,7 @@ export function validOutput<K extends keyof Methods>(method: K, value: unknown) 
 /** Checks the input the GUI sends against a method's input schema. */
 export function validInput<K extends keyof Methods>(method: K, value: unknown) {
   const result = TokenUsageRPC.methods[method].input["~standard"].validate(value)
-  if (result instanceof Promise) {
+  if ("then" in result) {
     throw new Error("async schema")
   }
   expect(result.issues ?? []).toEqual([])

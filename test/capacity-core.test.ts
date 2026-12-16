@@ -11,7 +11,10 @@ function setup() {
   const loads: Array<{ force: boolean; ok: (c: Capacity) => void; fail: (e: Error) => void }> = []
   let state: CapacityState = { busy: false }
   const core = createCapacityCore({
-    load: (force) => new Promise<Capacity>((ok, fail) => loads.push({ force, ok, fail })),
+    load: (force) =>
+      new Promise<Capacity>((ok, fail) => {
+        loads.push({ force, ok, fail })
+      }),
     now: () => now,
     onChange: (s) => (state = s),
   })

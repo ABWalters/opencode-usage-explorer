@@ -74,7 +74,7 @@ function rowOf(r: Raw, u: number): ToolCallRow {
   const { status, exit } = statusOf(r)
   const sub = name === SUBAGENT && typeof r.sub === "string" ? r.sub : undefined
   const child = name === SUBAGENT && typeof r.child === "string" && r.child ? r.child : undefined
-  const label = clipLabel(redactSecrets(r.label == null ? "" : String(r.label)))
+  const label = clipLabel(redactSecrets(String(r.label ?? "")))
   const ms =
     typeof r.completed === "number" && typeof r.ran === "number" && r.completed > r.ran
       ? r.completed - r.ran

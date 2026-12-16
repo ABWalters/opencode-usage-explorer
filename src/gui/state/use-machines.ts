@@ -9,11 +9,14 @@ export function useMachines(list: () => Promise<Array<Machine>>) {
     machines,
     probe: () => {
       const id = ++seq
-      list().then((value) => {
-        if (id === seq) {
-          setMachines(value)
-        }
-      })
+      list()
+        .then((value) => {
+          if (id === seq) {
+            setMachines(value)
+          }
+        })
+        // A failed probe keeps the machines already shown.
+        .catch(() => undefined)
     },
     cancel: () => seq++,
   }
