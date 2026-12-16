@@ -10,13 +10,20 @@ export function sliceDay(ds: Dataset, from: number, to: number): Dataset {
   const rows = ds.rows.filter((r) => r.t >= from && r.t < to)
   const keep = new Set<number>()
   const add = (u: number) => {
-    for (let i = u; i >= 0 && !keep.has(i); i = ds.units[i]?.parent ?? -1) keep.add(i)
+    for (let i = u; i >= 0 && !keep.has(i); i = ds.units[i]?.parent ?? -1) {
+      keep.add(i)
+    }
   }
   ds.units.forEach((u, i) => {
-    if (u.depth === 0) keep.add(i)
-    else if (u.created >= from && u.created < to) add(i)
+    if (u.depth === 0) {
+      keep.add(i)
+    } else if (u.created >= from && u.created < to) {
+      add(i)
+    }
   })
-  for (const r of rows) add(r.u)
+  for (const r of rows) {
+    add(r.u)
+  }
   const order = [...keep].sort((a, b) => a - b)
   const renumber = new Map(order.map((old, i) => [old, i]))
   return {

@@ -28,7 +28,9 @@ export function createCallCache(now: () => number) {
       const calls = build()
       entries.delete(key)
       entries.set(key, { stamp, at: now(), calls })
-      while (entries.size > CACHE_TREES) entries.delete(entries.keys().next().value as string)
+      while (entries.size > CACHE_TREES) {
+        entries.delete(entries.keys().next().value as string)
+      }
       return calls
     },
   }

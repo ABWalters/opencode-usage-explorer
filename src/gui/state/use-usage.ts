@@ -46,7 +46,9 @@ export function useUsage(options: UsageOptions) {
   /** One Totals read for the picked period: never more than 30 days (see `rangeFor`). */
   const loadTotals = () => {
     const server = selected()
-    if (server === undefined || !loadable()) return
+    if (server === undefined || !loadable()) {
+      return
+    }
     const period = ui.period()
     const now = Date.now()
     const { start, end, bar } = rangeFor(period.basis, period.span, now, period.offset)

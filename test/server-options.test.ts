@@ -82,10 +82,11 @@ describe("through registerUsage", () => {
   test("a bad option fails every data read with one message; info still answers", async () => {
     const h = await handlers({ cache: 5 })
     const message = "Invalid Usage Explorer option `cache`"
-    for (const name of ["totals", "sessions", "session", "toolCalls"])
+    for (const name of ["totals", "sessions", "session", "toolCalls"]) {
       await expect(
         Promise.resolve(h[name]?.({ tz: "UTC", from: 0, to: 1, id: "s" } as never)),
       ).rejects.toThrow(message)
+    }
     expect(await h.info?.({} as never)).toMatchObject({ host: expect.any(String) })
   })
 

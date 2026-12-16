@@ -24,7 +24,9 @@ export function sessionDataset(
 ): Dataset {
   const meta = readMeta(db)
   const byId = new Map(meta.map((s) => [s.id, s]))
-  if (!byId.has(req.id)) throw new Error(`Unknown session ${req.id}`)
+  if (!byId.has(req.id)) {
+    throw new Error(`Unknown session ${req.id}`)
+  }
   const { ids, units } = treeUnits(meta, req.id)
   const unitOf = new Map(ids.map((id, i) => [id, i]))
 
@@ -32,7 +34,9 @@ export function sessionDataset(
 
   const rows: Row[] = []
   for (const r of readSessionRows(db, ids, window)) {
-    if (!r.provider || !r.model) continue
+    if (!r.provider || !r.model) {
+      continue
+    }
     rows.push({
       s: 0,
       u: unitOf.get(r.session) as number,

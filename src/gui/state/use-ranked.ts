@@ -26,14 +26,18 @@ export function useRanked(list: ListFn, query: Accessor<Ranking>) {
     const page: Promise<CallsPage> = list({ ...query(), offset, limit: RANK_PAGE })
     page.then(
       (p) => {
-        if (id !== seq) return
+        if (id !== seq) {
+          return
+        }
         setCalls((prev) => (offset === 0 ? p.calls : [...prev, ...p.calls]))
         setTotal(p.total)
         setError(undefined)
         setLoading(false)
       },
       (e: unknown) => {
-        if (id !== seq) return
+        if (id !== seq) {
+          return
+        }
         setError(errorMessage(e))
         setLoading(false)
       },

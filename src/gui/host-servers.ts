@@ -17,7 +17,9 @@ export function fromHost<Def>(servers: HostServers<Def>, def: Def): ServerSource
     list: () => servers.list(),
     get(id) {
       const ref = servers.get(id)
-      if (!ref) return undefined
+      if (!ref) {
+        return undefined
+      }
       return {
         id: ref.id,
         name: ref.name,

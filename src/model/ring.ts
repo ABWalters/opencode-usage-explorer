@@ -10,7 +10,9 @@ export type RingReading = { tone: RingTone; used?: number }
  * (old data is `stale`, nothing readable is `error`) and the tightest window's share.
  */
 export function readingOf(providers: ProviderCapacity[] | undefined, stale: boolean): RingReading {
-  if (!providers) return { tone: "loading" }
+  if (!providers) {
+    return { tone: "loading" }
+  }
   const window = tightest(providers.flatMap(okWindows))
   return { tone: overall(providers, stale), used: window?.used }
 }

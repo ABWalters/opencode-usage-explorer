@@ -11,7 +11,9 @@ function dedupe(probes: Probe[]): Machine[] {
   const machines: Machine[] = []
   for (const { machine, dbKey } of probes) {
     if (dbKey !== undefined) {
-      if (seen.has(dbKey)) continue
+      if (seen.has(dbKey)) {
+        continue
+      }
       seen.add(dbKey)
     }
     machines.push(machine)
@@ -34,7 +36,11 @@ export function createFleet(
   /** The listed server ids in list order. Also records which of them are local. */
   const listIds = (): readonly string[] => {
     const ids = source.list()
-    for (const id of ids) if (source.get(id)?.local) localIds.add(id)
+    for (const id of ids) {
+      if (source.get(id)?.local) {
+        localIds.add(id)
+      }
+    }
     return ids
   }
 
@@ -46,8 +52,12 @@ export function createFleet(
 
   const owner = (server: string): ServerView => {
     const view = source.get(server)
-    if (!view) throw new Error("That machine is offline")
-    if (!view.compatible) throw new Error("That machine has an incompatible version")
+    if (!view) {
+      throw new Error("That machine is offline")
+    }
+    if (!view.compatible) {
+      throw new Error("That machine has an incompatible version")
+    }
     return view
   }
 

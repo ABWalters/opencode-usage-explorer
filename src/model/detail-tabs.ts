@@ -25,10 +25,18 @@ const STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -
 export function tabAfterKey(tabs: TabState[], current: DetailTab, key: string): DetailTab | null {
   const on = tabs.filter((t) => t.enabled)
   const i = on.findIndex((t) => t.id === current)
-  if (!on.length) return null
-  if (key === "Home") return on[0].id
-  if (key === "End") return on[on.length - 1].id
+  if (!on.length) {
+    return null
+  }
+  if (key === "Home") {
+    return on[0].id
+  }
+  if (key === "End") {
+    return on[on.length - 1].id
+  }
   const step = STEP[key]
-  if (!step) return null
+  if (!step) {
+    return null
+  }
   return on[(Math.max(i, 0) + step + on.length) % on.length].id
 }

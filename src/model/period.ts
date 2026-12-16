@@ -28,7 +28,9 @@ export const canStepForward = (p: Period) => p.basis === "calendar" && p.offset 
 
 /** One calendar span back (-1) or forward (+1); rolling and the current period stay put. */
 export function stepPeriod(p: Period, dir: -1 | 1): Period {
-  if (dir < 0 ? !canStepBack(p) : !canStepForward(p)) return p
+  if (dir < 0 ? !canStepBack(p) : !canStepForward(p)) {
+    return p
+  }
   return { ...p, offset: p.offset + dir }
 }
 
@@ -43,7 +45,11 @@ export function periodDates(p: Period, now: number): string {
   if (p.span === "day") {
     return p.basis === "relative" ? `${stamp(r.start)} – ${stamp(r.end)}` : shortDate(r.start)
   }
-  if (a.getDate() === b.getDate() && a.getMonth() === b.getMonth()) return shortDate(r.end)
-  if (a.getMonth() === b.getMonth()) return `${a.getDate()} – ${shortDate(r.end)}`
+  if (a.getDate() === b.getDate() && a.getMonth() === b.getMonth()) {
+    return shortDate(r.end)
+  }
+  if (a.getMonth() === b.getMonth()) {
+    return `${a.getDate()} – ${shortDate(r.end)}`
+  }
   return `${shortDate(r.start)} – ${shortDate(r.end)}`
 }

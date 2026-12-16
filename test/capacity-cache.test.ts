@@ -92,7 +92,9 @@ describe("wiring through registerUsage", () => {
         windows: [claudeFiveOut, claudeWeekOut],
       })
       const text = JSON.stringify(cap)
-      for (const secret of SECRETS) expect(text).not.toContain(secret)
+      for (const secret of SECRETS) {
+        expect(text).not.toContain(secret)
+      }
     } finally {
       globalThis.fetch = realFetch
     }

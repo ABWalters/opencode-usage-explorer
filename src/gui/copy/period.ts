@@ -18,9 +18,15 @@ const calendarName = (span: Span) => (span === "day" ? "today" : "this week")
 /** What a range is called, lower case: "last 7 days", "this week", "yesterday", "3 months ago". */
 export function rangeName(range: Pick<Range, "basis" | "span" | "offset">): string {
   const { basis, span, offset } = range
-  if (basis === "relative") return ROLLING[span]
-  if (offset >= 0) return calendarName(span)
-  if (offset === -1) return span === "day" ? "yesterday" : "last week"
+  if (basis === "relative") {
+    return ROLLING[span]
+  }
+  if (offset >= 0) {
+    return calendarName(span)
+  }
+  if (offset === -1) {
+    return span === "day" ? "yesterday" : "last week"
+  }
   return `${-offset} ${span === "day" ? "day" : "week"}s ago`
 }
 

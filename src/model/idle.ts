@@ -15,7 +15,9 @@ export function idleGaps(spans: [number, number][]): IdleGap[] {
   const gaps: IdleGap[] = []
   let end = -Infinity
   for (const [t, e] of sorted) {
-    if (end > -Infinity && t - end > IDLE_MS) gaps.push({ from: end, to: t })
+    if (end > -Infinity && t - end > IDLE_MS) {
+      gaps.push({ from: end, to: t })
+    }
     end = Math.max(end, e)
   }
   return gaps
@@ -28,8 +30,9 @@ export function idleGaps(spans: [number, number][]): IdleGap[] {
 export function warpTime(first: number, last: number, gaps: IdleGap[]): (ms: number) => number {
   const share = gaps.length ? Math.min(IDLE_EACH, IDLE_TOTAL / gaps.length) : 0
   const busy = last - first - gaps.reduce((n, g) => n + (g.to - g.from), 0)
-  if (!gaps.length || busy <= 0)
+  if (!gaps.length || busy <= 0) {
     return (ms) => Math.min(1, Math.max(0, (ms - first) / Math.max(1, last - first)))
+  }
   const scale = (1 - share * gaps.length) / busy
   return (ms) => {
     const t = Math.min(last, Math.max(first, ms))
@@ -45,7 +48,9 @@ export function warpTime(first: number, last: number, gaps: IdleGap[]): (ms: num
           (g.from - first - idle) * scale +
           ((t - g.from) / (g.to - g.from)) * share
         )
-      } else break
+      } else {
+        break
+      }
     }
     return Math.min(1, passed * share + (t - first - idle) * scale)
   }

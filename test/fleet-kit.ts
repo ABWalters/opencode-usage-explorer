@@ -69,9 +69,12 @@ export const hostB: Fake = {
 }
 
 const answer = async <T>(value: Answer<T> | undefined): Promise<T> => {
-  if (typeof value === "object" && value !== null && "hang" in value)
+  if (typeof value === "object" && value !== null && "hang" in value) {
     return new Promise<T>(() => {})
-  if (typeof value === "object" && value !== null && "reject" in value) throw value.reject
+  }
+  if (typeof value === "object" && value !== null && "reject" in value) {
+    throw value.reject
+  }
   return value as T
 }
 

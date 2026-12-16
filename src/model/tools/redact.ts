@@ -34,6 +34,8 @@ const PATTERNS: [RegExp, string][] = [
 /** Masks private keys, URL credentials, bearer tokens, `TOKEN=…` style assignments and common key shapes. */
 export function redactSecrets(text: string): string {
   let out = text
-  for (const [pattern, to] of PATTERNS) out = out.replace(pattern, to)
+  for (const [pattern, to] of PATTERNS) {
+    out = out.replace(pattern, to)
+  }
   return out
 }

@@ -10,7 +10,9 @@ export function packRows(
   width: number,
   height: number,
 ): Tile[] {
-  if (!items.length) return []
+  if (!items.length) {
+    return []
+  }
   const sorted = [...items].sort((a, b) => b.value - a.value)
   const scale = (width * height) / sorted.reduce((n, it) => n + it.value, 0)
   const areas = sorted.map((it) => it.value * scale)
@@ -23,7 +25,9 @@ export function packRows(
     let pick = { cost: Infinity, from: 0 }
     for (let from = 0; from < end; from++) {
       const cost = (best[from] as { cost: number }).cost + rowCost(from, end)
-      if (cost < pick.cost) pick = { cost, from }
+      if (cost < pick.cost) {
+        pick = { cost, from }
+      }
     }
     best[end] = pick
   }

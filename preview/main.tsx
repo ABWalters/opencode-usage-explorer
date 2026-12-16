@@ -23,7 +23,9 @@ const call = async (path: string, body: unknown) => {
     method: "POST",
     body: JSON.stringify(body),
   })
-  if (!response.ok) throw new Error(await response.text())
+  if (!response.ok) {
+    throw new Error(await response.text())
+  }
   return response.json()
 }
 // ?machines=one|two|offline swaps the real-DB API for the fake fleet (preview/fake.ts);

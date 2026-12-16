@@ -93,7 +93,9 @@ export function capacityOf(
     case "error":
       throw { type: "rpc.unavailable", message: "usage endpoint unreachable" }
     case "stale":
-      if (call > 1) throw { type: "rpc.unavailable", message: "usage endpoint unreachable" }
+      if (call > 1) {
+        throw { type: "rpc.unavailable", message: "usage endpoint unreachable" }
+      }
       return readable("normal", now)
     default:
       return readable(scenario, now)

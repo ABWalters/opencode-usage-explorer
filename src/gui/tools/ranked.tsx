@@ -13,8 +13,12 @@ import { Bar, Seg } from "./parts.tsx"
 
 /** The value a sort shows for a call, and the number its bar is drawn from. */
 function valueFor(c: Call, sort: SortKey): { text: string; n: number } {
-  if (sort === "largest") return { text: fmtCallTokens(c), n: c.tok }
-  if (sort === "newest") return { text: fmtDayTime(c.at).slice(-5), n: 0 }
+  if (sort === "largest") {
+    return { text: fmtCallTokens(c), n: c.tok }
+  }
+  if (sort === "newest") {
+    return { text: fmtDayTime(c.at).slice(-5), n: 0 }
+  }
   return { text: fmtMs(c.ms), n: c.ms }
 }
 

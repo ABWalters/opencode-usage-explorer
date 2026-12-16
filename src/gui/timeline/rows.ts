@@ -13,14 +13,21 @@ export function visibleRows(lanes: Lane[], isOpen: (l: Lane) => boolean) {
   let skip = Infinity
   lanes.forEach((lane, i) => {
     let descendants = 0
-    while (lanes[i + 1 + descendants] && (lanes[i + 1 + descendants] as Lane).depth > lane.depth)
+    while (lanes[i + 1 + descendants] && (lanes[i + 1 + descendants] as Lane).depth > lane.depth) {
       descendants++
-    if (lane.depth <= skip) skip = Infinity
-    if (lane.depth > skip) return
+    }
+    if (lane.depth <= skip) {
+      skip = Infinity
+    }
+    if (lane.depth > skip) {
+      return
+    }
     const folded = lane.depth > 0 && descendants > 0 && !isOpen(lane)
     rowOf.set(i, rows.length)
     rows.push({ lane, row: rows.length, descendants })
-    if (folded) skip = lane.depth
+    if (folded) {
+      skip = lane.depth
+    }
   })
   return { rows, rowOf }
 }
@@ -31,6 +38,8 @@ export function visibleRows(lanes: Lane[], isOpen: (l: Lane) => boolean) {
  */
 export function pinnedLane(lanes: Lane[], rowOf: Map<number, number>, pinned: number | null) {
   let i = lanes.findIndex((l) => l.unit === pinned)
-  while (i > 0 && !rowOf.has(i)) i = (lanes[i] as Lane).parentLane
+  while (i > 0 && !rowOf.has(i)) {
+    i = (lanes[i] as Lane).parentLane
+  }
   return lanes[Math.max(i, 0)]
 }

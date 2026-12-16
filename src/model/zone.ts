@@ -29,8 +29,11 @@ export function zoneOf(tz?: string): Zone {
   /** Local clock minus UTC at `ms`, in ms. */
   const offset = (ms: number) => {
     const p: Record<string, number> = {}
-    for (const part of format.formatToParts(ms))
-      if (part.type !== "literal") p[part.type] = Number(part.value)
+    for (const part of format.formatToParts(ms)) {
+      if (part.type !== "literal") {
+        p[part.type] = Number(part.value)
+      }
+    }
     return (
       Date.UTC(
         p.year as number,

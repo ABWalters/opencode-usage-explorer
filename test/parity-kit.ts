@@ -61,12 +61,20 @@ export function parityFixture(path: string) {
     f.msg(session as string, type, at, data)
   }
   // A thin spread over March and October for the daily rows.
-  for (let day = 1; day <= 31; day++) add(utc(3, day, 10, (day * 7) % 60))
-  for (let day = 20; day <= 31; day++) add(utc(10, day, 11, (day * 13) % 60))
+  for (let day = 1; day <= 31; day++) {
+    add(utc(3, day, 10, (day * 7) % 60))
+  }
+  for (let day = 20; day <= 31; day++) {
+    add(utc(10, day, 11, (day * 13) % 60))
+  }
   // Bursts: hours around midnights and the clock changes, minutes on and around quarter marks.
-  for (const [month, day] of BURST_DAYS)
-    for (const hour of [0, 1, 2, 3, 5, 12, 18, 22, 23])
-      for (const minute of [0, 14, 15, 29, 30, 44, 45, 59]) add(utc(month, day, hour, minute))
+  for (const [month, day] of BURST_DAYS) {
+    for (const hour of [0, 1, 2, 3, 5, 12, 18, 22, 23]) {
+      for (const minute of [0, 14, 15, 29, 30, 44, 45, 59]) {
+        add(utc(month, day, hour, minute))
+      }
+    }
+  }
   add(utc(3, 29, 13, 10), "user")
   add(utc(3, 29, 13, 11), "compaction")
   f.db.close()

@@ -18,7 +18,9 @@ function fake() {
     const end = now + ms
     for (;;) {
       const due = [...timers].filter(([, t]) => t.at <= end).sort((a, b) => a[1].at - b[1].at)[0]
-      if (!due) break
+      if (!due) {
+        break
+      }
       timers.delete(due[0])
       now = due[1].at
       due[1].fn()

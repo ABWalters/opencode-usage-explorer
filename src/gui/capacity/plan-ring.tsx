@@ -14,7 +14,9 @@ export function PlanRing(props: { limits: Limits }) {
   let root: HTMLDivElement | undefined
   const away = (e: Event) => root && !root.contains(e.target as Node) && setMenu(false)
   const key = (e: KeyboardEvent) => {
-    if (e.key !== "Escape" || !menu()) return
+    if (e.key !== "Escape" || !menu()) {
+      return
+    }
     setMenu(false)
     root?.querySelector<HTMLElement>(".tu-ring")?.focus()
   }
@@ -37,7 +39,9 @@ export function PlanRing(props: { limits: Limits }) {
         onBlur={() => setTip(false)}
         onClick={() => {
           setMenu(!menu())
-          if (menu()) queueMicrotask(() => root?.querySelector<HTMLElement>(".tu-pop")?.focus())
+          if (menu()) {
+            queueMicrotask(() => root?.querySelector<HTMLElement>(".tu-pop")?.focus())
+          }
         }}
         aria-describedby={tip() && !menu() ? "tu-tip" : undefined}
       />

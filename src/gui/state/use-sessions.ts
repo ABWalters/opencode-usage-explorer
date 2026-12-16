@@ -71,7 +71,9 @@ export function useSessions(source: SessionsSource, input: SessionsInput) {
 
   const top = createMemo(() => {
     const data = list.data()
-    if (!data) return { top: [] as SessionListItem[], total: 0 }
+    if (!data) {
+      return { top: [] as SessionListItem[], total: 0 }
+    }
     const m = input.metric()
     const all = data.sessions
       .filter((s) => s[m] > 0)

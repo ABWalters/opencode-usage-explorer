@@ -61,7 +61,9 @@ export function createCapacity(opts: CapacityOptions) {
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
     try {
       const fetched = await provider.fetch(record(credential), fetcher, controller.signal, now())
-      if ("reason" in fetched) return failed(provider, fetched.reason)
+      if ("reason" in fetched) {
+        return failed(provider, fetched.reason)
+      }
       return { id: provider.id, state: "ok", windows: fetched.windows }
     } catch {
       return failed(provider, "failed")
@@ -91,21 +93,29 @@ export function createCapacity(opts: CapacityOptions) {
       return failed(provider, "failed")
     }
     const id = record(connection)?.id
-    if (typeof id !== "string" || id === "") return { id: provider.id, state: "signed-out" }
+    if (typeof id !== "string" || id === "") {
+      return { id: provider.id, state: "signed-out" }
+    }
 
     const at = now()
-    if (!force && slot.cached?.id === id && at < slot.cached.expires) return slot.cached.result
+    if (!force && slot.cached?.id === id && at < slot.cached.expires) {
+      return slot.cached.result
+    }
     if (force && slot.last?.id === id && at - slot.last.at < FORCE_GAP_MS) {
       return slot.last.result
     }
-    if (slot.pending?.id === id) return slot.pending.promise
+    if (slot.pending?.id === id) {
+      return slot.pending.promise
+    }
 
     const promise = fetchUpstream(slot, id, connection)
     slot.pending = { id, promise }
     try {
       return await promise
     } finally {
-      if (slot.pending?.promise === promise) slot.pending = undefined
+      if (slot.pending?.promise === promise) {
+        slot.pending = undefined
+      }
     }
   }
 

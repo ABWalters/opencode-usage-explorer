@@ -35,7 +35,9 @@ function scan() {
     .all(FROM, TO) as Array<{ session_id: string; data: string }>
   for (const r of rows) {
     const d = JSON.parse(r.data)
-    if (!d.tokens || !d.model) continue
+    if (!d.tokens || !d.model) {
+      continue
+    }
     const k = d.tokens
     const tokens = k.input + k.output + k.reasoning + k.cache.read + k.cache.write
     const cost = d.cost ?? 0
@@ -58,7 +60,9 @@ test("Totals and Sessions equal a plain scan of the database", async () => {
     got.set(key, (got.get(key) ?? 0) + r.cost)
   }
   expect(got.size).toBe(want.perModel.size)
-  for (const [k, cost] of want.perModel) expect(got.get(k)).toBeCloseTo(cost, 6)
+  for (const [k, cost] of want.perModel) {
+    expect(got.get(k)).toBeCloseTo(cost, 6)
+  }
 
   const s = await usage.sessions({ from: FROM, to: TO, models: MODEL_KEYS, limit: 50 })
   for (const item of s.sessions) {

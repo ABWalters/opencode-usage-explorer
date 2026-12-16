@@ -17,7 +17,9 @@ export function rankSessions({ rows, meta }: SessionUsage, req: SessionsRequest)
   const byRoot = new Map<string, SessionTally>()
   for (const g of rows) {
     const key = g.model
-    if (req.model !== undefined && key !== req.model) continue
+    if (req.model !== undefined && key !== req.model) {
+      continue
+    }
     const root = rootOf(g.sid, parents)
     const t = byRoot.get(root) ?? {
       id: root,

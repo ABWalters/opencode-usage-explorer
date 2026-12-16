@@ -21,7 +21,9 @@ export function rootOf(id: string, parents: Map<string, string | null>): string 
   while (!seen.has(cur)) {
     seen.add(cur)
     const parent = parents.get(cur)
-    if (!parent || !parents.has(parent)) break
+    if (!parent || !parents.has(parent)) {
+      break
+    }
     cur = parent
   }
   return cur

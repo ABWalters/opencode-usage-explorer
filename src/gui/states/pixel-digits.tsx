@@ -26,11 +26,15 @@ function layout(value: string) {
   let x = 0
   for (const char of value) {
     const glyph = GLYPHS[char]
-    if (!glyph) continue
+    if (!glyph) {
+      continue
+    }
     const top = glyph.length === 7 ? -1 : 0
     glyph.forEach((row, i) => {
       ;[...row].forEach((on, dx) => {
-        if (on === "1") rects.push({ x: x + dx, y: i + top })
+        if (on === "1") {
+          rects.push({ x: x + dx, y: i + top })
+        }
       })
     })
     x += (glyph[0]?.length ?? 1) + 1

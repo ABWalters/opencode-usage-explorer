@@ -30,8 +30,12 @@ export const okWindows = (p: ProviderCapacity): LimitWindow[] => (p.state === "o
 
 /** The state the pill signals: old numbers, nothing readable, or the most urgent window. */
 export function overall(providers: ProviderCapacity[], stale: boolean): PillTone {
-  if (stale) return "stale"
-  if (!providers.some((p) => p.state === "ok")) return "error"
+  if (stale) {
+    return "stale"
+  }
+  if (!providers.some((p) => p.state === "ok")) {
+    return "error"
+  }
   const tones = providers.flatMap((p) => okWindows(p).map((w) => toneOf(w.used)))
   return tones.includes("reached") ? "reached" : tones.includes("near") ? "near" : "ok"
 }
@@ -43,8 +47,12 @@ export function overall(providers: ProviderCapacity[], stale: boolean): PillTone
 export function unavailable(
   p: ProviderCapacity,
 ): { kind: "signed-out" | "unsupported" } | undefined {
-  if (p.state === "signed-out") return { kind: "signed-out" }
-  if (p.state === "error" && p.reason === "unsupported") return { kind: "unsupported" }
+  if (p.state === "signed-out") {
+    return { kind: "signed-out" }
+  }
+  if (p.state === "error" && p.reason === "unsupported") {
+    return { kind: "unsupported" }
+  }
   return undefined
 }
 

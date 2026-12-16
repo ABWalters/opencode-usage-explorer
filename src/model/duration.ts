@@ -24,10 +24,14 @@ function minutesText(minutes: number, o: DurationOptions): string {
     const hours = Math.round(minutes / 60)
     return hours % 24 ? `${Math.floor(hours / 24)}d ${hours % 24}h` : `${hours / 24}d`
   }
-  if (minutes < 60) return `${minutes}m`
+  if (minutes < 60) {
+    return `${minutes}m`
+  }
   const hours = Math.floor(minutes / 60)
   const rest = minutes % 60
-  if (!rest && o.whole) return `${hours}h`
+  if (!rest && o.whole) {
+    return `${hours}h`
+  }
   return `${hours}h ${o.pad ? pad(rest) : rest}m`
 }
 
@@ -42,13 +46,20 @@ function formatDuration(ms: number, o: DurationOptions): string {
       : minutesText(Math.round(ms / MINUTE), o)
   }
   const wholeMs = Math.round(ms)
-  if (o.unit === "ms" && wholeMs < SECOND) return `${wholeMs}ms`
+  if (o.unit === "ms" && wholeMs < SECOND) {
+    return `${wholeMs}ms`
+  }
   const tenth = Math.round(ms / 100) / 10
-  if (o.tenths && tenth < 10) return `${tenth.toFixed(1)}s`
+  if (o.tenths && tenth < 10) {
+    return `${tenth.toFixed(1)}s`
+  }
   const seconds = Math.round(ms / SECOND)
-  if (seconds < 60) return `${seconds}s`
-  if (o.seconds && seconds < HOUR / SECOND)
+  if (seconds < 60) {
+    return `${seconds}s`
+  }
+  if (o.seconds && seconds < HOUR / SECOND) {
     return `${Math.floor(seconds / 60)}m ${pad(seconds % 60)}s`
+  }
   return minutesText(Math.round(ms / MINUTE), o)
 }
 

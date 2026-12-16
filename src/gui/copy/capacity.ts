@@ -32,7 +32,9 @@ const notOffered = (name: string) => `${name}'s sign-in method doesn't offer lim
  */
 export function unavailableText(p: ProviderCapacity): { short: string; text: string } | undefined {
   const u = unavailable(p)
-  if (!u) return undefined
+  if (!u) {
+    return undefined
+  }
   const name = NAMES[p.id]
   if (u.kind === "signed-out") {
     return { short: "not signed in", text: `Not available: not signed in to ${name}.` }

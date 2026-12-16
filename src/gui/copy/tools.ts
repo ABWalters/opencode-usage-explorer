@@ -20,8 +20,12 @@ export const callsHead = (total: number | undefined, error: string | undefined) 
 /** An aggregate's value under the metric; a subagent's tokens are exact, so no tilde. */
 export function fmtValue(a: Agg, m: ToolMetric): string {
   const v = metricValue(a, m)
-  if (m === "calls") return fmtCount(v)
-  if (m === "time") return fmtMs(v)
+  if (m === "calls") {
+    return fmtCount(v)
+  }
+  if (m === "time") {
+    return fmtMs(v)
+  }
   return isSub(a) ? compact(v) : fmtEst(v)
 }
 

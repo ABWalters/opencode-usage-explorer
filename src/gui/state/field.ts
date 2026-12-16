@@ -39,7 +39,9 @@ export function createField(items: Accessor<SessionListItem[]>, metric: Accessor
       if (n <= MIN_BLOCKS || tiles.every((t) => Math.min(t.w, t.h) >= MIN_TILE)) {
         const boxes: Box[] = tiles.flatMap((t) => {
           const s = byId.get(t.id)
-          if (!s) return []
+          if (!s) {
+            return []
+          }
           return [
             {
               s,

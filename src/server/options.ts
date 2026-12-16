@@ -43,7 +43,9 @@ function invalid(raw: unknown, error: z.core.$ZodError): DbError {
 
 /** `~` is the home folder; a relative path is relative to `base`. */
 function place(path: string, home: string, base: string) {
-  if (path === "~" || path.startsWith("~/")) return join(home, path.slice(1))
+  if (path === "~" || path.startsWith("~/")) {
+    return join(home, path.slice(1))
+  }
   return isAbsolute(path) ? path : join(base, path)
 }
 
@@ -53,7 +55,9 @@ function place(path: string, home: string, base: string) {
  */
 export function resolveConfig(raw: unknown, host: HostFacts = {}): Config {
   const parsed = Options.safeParse(raw ?? {})
-  if (!parsed.success) throw invalid(raw, parsed.error)
+  if (!parsed.success) {
+    throw invalid(raw, parsed.error)
+  }
   const { env = process.env, home = homedir(), channel } = host
   const dataDir = join(env.XDG_DATA_HOME || join(home, ".local", "share"), "opencode")
 

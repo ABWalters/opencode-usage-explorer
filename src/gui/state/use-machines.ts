@@ -10,7 +10,9 @@ export function useMachines(list: () => Promise<Machine[]>) {
     probe: () => {
       const id = ++seq
       list().then((value) => {
-        if (id === seq) setMachines(value)
+        if (id === seq) {
+          setMachines(value)
+        }
       })
     },
     cancel: () => seq++,

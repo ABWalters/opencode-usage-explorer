@@ -19,7 +19,9 @@ export function serve(readers: Record<string, Reader>, port = parentPort) {
   const open = new Map<string, Database>()
   const dbFor = (path: string): Database => {
     const kept = open.get(path)
-    if (kept) return kept
+    if (kept) {
+      return kept
+    }
     const db = openReadonly(path)
     try {
       assertSupported(db)
@@ -34,7 +36,9 @@ export function serve(readers: Record<string, Reader>, port = parentPort) {
     let res: Response
     try {
       const read = readers[req.name]
-      if (!read) throw new Error(`Unknown reader ${req.name}`)
+      if (!read) {
+        throw new Error(`Unknown reader ${req.name}`)
+      }
       res = { id: req.id, value: await read(dbFor(req.path), req.input as never) }
     } catch (e) {
       res = { id: req.id, error: toWire(e) }

@@ -57,9 +57,13 @@ export function makeFixture(now: number, options: FixtureOptions = {}): Fixture 
     for (let i = 0; i < count; i++) {
       const start =
         dayStart + r.weighted(HOURS) * HOUR + r.int(0, 59) * MINUTE + r.int(0, 59) * SECOND
-      if (start > now) continue
+      if (start > now) {
+        continue
+      }
       const session = makeSession(r, now, ++seq, start)
-      if (session) sessions.push(session)
+      if (session) {
+        sessions.push(session)
+      }
     }
   }
   return { now, sessions }

@@ -13,8 +13,12 @@ function readWindow(value: unknown, kind: WindowKind): LimitWindow | undefined {
   const used = finite(window?.utilization)
   const iso = window?.resets_at
   const resetsAt = typeof iso === "string" ? Date.parse(iso) : Number.NaN
-  if (used === undefined || used < 0 || used > 100) return undefined
-  if (!Number.isFinite(resetsAt) || resetsAt <= 0) return undefined
+  if (used === undefined || used < 0 || used > 100) {
+    return undefined
+  }
+  if (!Number.isFinite(resetsAt) || resetsAt <= 0) {
+    return undefined
+  }
   // resets_at jitters by microseconds between reads; the minute identifies the window.
   return { kind, used, resetsAt: Math.round(resetsAt / MINUTE) * MINUTE }
 }
@@ -33,10 +37,14 @@ export const claudeProvider: Provider = {
   integrationID: "anthropic",
   async fetch(credential, fetcher, signal, now) {
     const token = oauthAccess(credential, ["claude-max"])
-    if (token === undefined) return { reason: "unsupported" }
+    if (token === undefined) {
+      return { reason: "unsupported" }
+    }
     // This code never refreshes a token: an expired one is reported as expired.
     const expires = credential?.expires
-    if (typeof expires === "number" && expires <= now) return { reason: "expired" }
+    if (typeof expires === "number" && expires <= now) {
+      return { reason: "expired" }
+    }
     const response = await fetcher(CLAUDE_USAGE_URL, {
       headers: {
         Authorization: `Bearer ${token}`,
@@ -46,7 +54,9 @@ export const claudeProvider: Provider = {
       signal,
       redirect: "error",
     })
-    if (!response.ok) return { reason: httpReason(response.status) }
+    if (!response.ok) {
+      return { reason: httpReason(response.status) }
+    }
     const windows = parseClaudeWindows(await response.json().catch(() => undefined))
     return windows.length > 0 ? { windows } : { reason: "failed" }
   },

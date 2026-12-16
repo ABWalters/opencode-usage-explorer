@@ -23,7 +23,9 @@ const client = (opts: { timeoutMs?: number; path?: string; real?: boolean } = {}
   return c
 }
 afterAll(() => {
-  for (const c of clients) c.close()
+  for (const c of clients) {
+    c.close()
+  }
 })
 
 describe("the database Worker", () => {

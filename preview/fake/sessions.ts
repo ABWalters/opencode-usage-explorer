@@ -21,9 +21,13 @@ export function sessionsOf(fx: Fixture, req: SessionsRequest): SessionsData {
       perModel: new Map(),
     }
     for (const r of s.rows) {
-      if (r.t < req.from || r.t > req.to) continue
+      if (r.t < req.from || r.t > req.to) {
+        continue
+      }
       const key = CATALOG[r.k]?.key ?? ""
-      if (req.model !== undefined && key !== req.model) continue
+      if (req.model !== undefined && key !== req.model) {
+        continue
+      }
       const v = rowTokens(r)
       t.tokens += v
       t.cost += r.cost
@@ -34,7 +38,9 @@ export function sessionsOf(fx: Fixture, req: SessionsRequest): SessionsData {
       m.cost += r.cost
       t.perModel.set(key, m)
     }
-    if (t.tokens > 0) byRoot.push(t)
+    if (t.tokens > 0) {
+      byRoot.push(t)
+    }
   }
   const top = topSessions(byRoot, req.models, Math.min(req.limit, PER_METRIC))
   return top

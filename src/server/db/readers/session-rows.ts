@@ -62,7 +62,11 @@ export function readToolCounts(db: Database, ids: string[]): Record<string, numb
       GROUP BY 1`,
     )
     .all(...ids, ...ids) as Array<{ name: string | null; n: number }>
-  for (const r of rows) if (r.name) tools[r.name] = r.n
+  for (const r of rows) {
+    if (r.name) {
+      tools[r.name] = r.n
+    }
+  }
   return tools
 }
 

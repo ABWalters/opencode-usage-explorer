@@ -35,7 +35,9 @@ describe("signed-out, failures and isolation", () => {
 
   test("one provider failing leaves the other intact", async () => {
     const h = harness((url) => {
-      if (isCodex(url)) throw new Error("network down")
+      if (isCodex(url)) {
+        throw new Error("network down")
+      }
       return okRoute(url)
     })
     const cap = await h.read()

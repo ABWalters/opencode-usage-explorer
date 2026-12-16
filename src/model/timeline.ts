@@ -39,8 +39,11 @@ export function timeline(d: SessionDetail, metric: Metric): Timeline {
   const value = (a: AgentRow) => valueOf(a, metric)
   const total = valueOf(d, metric)
   const kidsOf = new Map<number, AgentRow[]>()
-  for (const a of d.agents)
-    if (a.depth > 0) kidsOf.set(a.parent, [...(kidsOf.get(a.parent) ?? []), a])
+  for (const a of d.agents) {
+    if (a.depth > 0) {
+      kidsOf.set(a.parent, [...(kidsOf.get(a.parent) ?? []), a])
+    }
+  }
   const startOf = (a: AgentRow) => a.first ?? a.created
   const lanes: Lane[] = []
   const add = (a: AgentRow, parentLane: number) => {
@@ -57,10 +60,14 @@ export function timeline(d: SessionDetail, metric: Metric): Timeline {
       kids: kids.length,
       ran: a.first !== null,
     })
-    for (const k of kids) add(k, at)
+    for (const k of kids) {
+      add(k, at)
+    }
   }
   const root = d.agents.find((a) => a.depth === 0)
-  if (root) add(root, -1)
+  if (root) {
+    add(root, -1)
+  }
   const own = root ? value(root) : 0
   return {
     start: d.first,

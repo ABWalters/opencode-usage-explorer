@@ -7,7 +7,9 @@ export type { Day } from "../wire/session.ts"
 
 /** Every calendar day from the session's first message to its last, empty ones included. */
 export function daysOf(ds: Dataset): Day[] {
-  if (!ds.rows.length) return []
+  if (!ds.rows.length) {
+    return []
+  }
   const byDay = new Map<number, Day>()
   for (const r of ds.rows) {
     const start = startOfDay(r.t)
@@ -23,8 +25,9 @@ export function daysOf(ds: Dataset): Day[] {
   }
   const out: Day[] = []
   const lastDay = Math.max(...byDay.keys())
-  for (let s = Math.min(...byDay.keys()); s <= lastDay; s = startOfDay(s, 1))
+  for (let s = Math.min(...byDay.keys()); s <= lastDay; s = startOfDay(s, 1)) {
     out.push(byDay.get(s) ?? emptyDay(s))
+  }
   return out
 }
 
@@ -56,8 +59,11 @@ export function weeksOf(days: Day[]): Day[][] {
   for (const d of days) {
     const week = weeks[weeks.length - 1]
     const first = week?.[0]
-    if (week && first && weekStart(first.start) === weekStart(d.start)) week.push(d)
-    else weeks.push([d])
+    if (week && first && weekStart(first.start) === weekStart(d.start)) {
+      week.push(d)
+    } else {
+      weeks.push([d])
+    }
   }
   return weeks
 }

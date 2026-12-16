@@ -17,7 +17,9 @@ Bun.serve({
   hostname: process.env.HOST ?? "127.0.0.1",
   port: Number(process.env.PORT ?? 5192),
   async fetch(req) {
-    if (req.method === "OPTIONS") return new Response(null, { headers: cors })
+    if (req.method === "OPTIONS") {
+      return new Response(null, { headers: cors })
+    }
     const { pathname } = new URL(req.url)
     const body: unknown = await req.json().catch(() => ({}))
     const started = performance.now()
@@ -36,7 +38,9 @@ Bun.serve({
                   : pathname === "/toolCallList"
                     ? await usage.toolCallList(body as CallsRequest)
                     : undefined
-      if (!result) return new Response("not found", { status: 404, headers: cors })
+      if (!result) {
+        return new Response("not found", { status: 404, headers: cors })
+      }
       const json = JSON.stringify(result)
       console.log(
         `${pathname} ${Math.round(performance.now() - started)} ms ${(json.length / 1024).toFixed(1)} KB`,

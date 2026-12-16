@@ -38,7 +38,9 @@ function foldSmallest(models: ModelInfo[], rows: Slice[]): Bounded {
       cacheWrite: 0,
       cost: 0,
     }
-    for (const f of FIELDS) sum[f] += r[f]
+    for (const f of FIELDS) {
+      sum[f] += r[f]
+    }
     sums.set(r.t, sum)
   }
   return {
@@ -48,8 +50,12 @@ function foldSmallest(models: ModelInfo[], rows: Slice[]): Bounded {
 }
 
 function dropOldest(rows: Slice[]): Slice[] {
-  if (rows.length <= SLICES_MAX) return rows
+  if (rows.length <= SLICES_MAX) {
+    return rows
+  }
   let start = rows.length - SLICES_MAX
-  while (start < rows.length && rows[start]?.t === rows[start - 1]?.t) start++
+  while (start < rows.length && rows[start]?.t === rows[start - 1]?.t) {
+    start++
+  }
   return rows.slice(start)
 }

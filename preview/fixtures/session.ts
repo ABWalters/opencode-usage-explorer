@@ -94,7 +94,9 @@ export function makeSession(
         cacheWrite: i === 0 || rng() < 0.15 ? int(2_000, 18_000) : 0,
       }
       rows.push({ ...row, cost: costOf(row, (CATALOG[k] as Catalog).price) })
-      if (compaction) compactions++
+      if (compaction) {
+        compactions++
+      }
       t = e + int(8, 90) * SECOND
     }
     return t
@@ -114,25 +116,41 @@ export function makeSession(
     })
     const k = agent === "explore" ? GEMINI : rng() < 0.3 ? SONNET : rootK
     emit(u, k, created + int(0, 20) * SECOND, int(3, 12))
-    if (depth < 2 && rng() < 0.3) spawn(u, depth + 1, created + int(1, 10) * MINUTE)
+    if (depth < 2 && rng() < 0.3) {
+      spawn(u, depth + 1, created + int(1, 10) * MINUTE)
+    }
   }
 
   let t = start
   for (let b = 0; b < bursts && t <= now; b++) {
     const burstStart = t
     t = emit(0, rootK, t, heavy ? int(30, 60) : int(6, 24))
-    if (rng() < 0.25) t = emit(0, rootK, t, 1, true)
+    if (rng() < 0.25) {
+      t = emit(0, rootK, t, 1, true)
+    }
     if (b === 0 && rng() < 0.7) {
-      for (let j = int(1, 4); j > 0; j--) spawn(0, 1, burstStart + int(1, 10) * MINUTE)
+      for (let j = int(1, 4); j > 0; j--) {
+        spawn(0, 1, burstStart + int(1, 10) * MINUTE)
+      }
     }
     // Pause before the next burst: long enough that the timeline draws an idle marker.
-    if (b < bursts - 1) t += int(2, 6) * HOUR
+    if (b < bursts - 1) {
+      t += int(2, 6) * HOUR
+    }
   }
-  if (!rows.length) return null
+  if (!rows.length) {
+    return null
+  }
 
   rows.sort((a, b) => a.t - b.t)
   const tools: Record<string, number> = {}
-  for (const name of TOOLS) if (rng() < 0.8) tools[name] = int(1, 40)
-  if (units.length > 1) tools.subagent = units.length - 1
+  for (const name of TOOLS) {
+    if (rng() < 0.8) {
+      tools[name] = int(1, 40)
+    }
+  }
+  if (units.length > 1) {
+    tools.subagent = units.length - 1
+  }
   return { id, tools, compactions, units, rows }
 }

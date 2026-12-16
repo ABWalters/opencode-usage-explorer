@@ -57,9 +57,15 @@ const SQL = `SELECT t.session AS session,
 /** Ok, a timeout, or an error: a failed state, a timeout flag, or a non-zero exit code. */
 function statusOf(r: Raw): { status: ToolStatus; exit?: number } {
   const exit = typeof r.exit === "number" && r.exit !== 0 ? r.exit : undefined
-  if (r.status === "error") return { status: "error", exit }
-  if (r.timeout) return { status: "timeout", exit }
-  if (exit !== undefined) return { status: "error", exit }
+  if (r.status === "error") {
+    return { status: "error", exit }
+  }
+  if (r.timeout) {
+    return { status: "timeout", exit }
+  }
+  if (exit !== undefined) {
+    return { status: "error", exit }
+  }
   return { status: "ok" }
 }
 

@@ -16,10 +16,15 @@ const READERS = new Set(["cat", "sed", "grep", "egrep", "rg", "ls", "head", "tai
 export function shellHint(calls: Call[]): ShellHint | null {
   const shell = calls.filter((c) => isShell(c))
   const counts = new Map<string, number>()
-  for (const c of shell)
-    if (READERS.has(c.group)) counts.set(c.group, (counts.get(c.group) ?? 0) + 1)
+  for (const c of shell) {
+    if (READERS.has(c.group)) {
+      counts.set(c.group, (counts.get(c.group) ?? 0) + 1)
+    }
+  }
   const n = [...counts.values()].reduce((a, b) => a + b, 0)
-  if (n < MIN_CALLS || n < shell.length * MIN_SHARE) return null
+  if (n < MIN_CALLS || n < shell.length * MIN_SHARE) {
+    return null
+  }
   const names = [...counts]
     .sort(
       byCountThenName(

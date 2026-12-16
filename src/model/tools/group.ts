@@ -24,10 +24,20 @@ function hostOf(url: string): string {
  * single group.
  */
 export function groupOf(tool: string, label: string, sub?: string): string {
-  if (SHELL_TOOLS.has(tool)) return shellGroup(label)
-  if (FILE_TOOLS.has(tool)) return label ? extensionOf(label) : tool
-  if (tool === "webfetch") return label ? hostOf(label) : tool
-  if (tool === SUBAGENT) return sub || GROUP.unknown
-  if (tool === "skill") return label || tool
+  if (SHELL_TOOLS.has(tool)) {
+    return shellGroup(label)
+  }
+  if (FILE_TOOLS.has(tool)) {
+    return label ? extensionOf(label) : tool
+  }
+  if (tool === "webfetch") {
+    return label ? hostOf(label) : tool
+  }
+  if (tool === SUBAGENT) {
+    return sub || GROUP.unknown
+  }
+  if (tool === "skill") {
+    return label || tool
+  }
   return tool
 }

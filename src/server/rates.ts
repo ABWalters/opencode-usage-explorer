@@ -20,10 +20,13 @@ export function parseRates(list: unknown): Map<string, Rate> {
   for (const item of items as ModelItem[]) {
     const tiers = Array.isArray(item?.cost) ? item.cost : []
     const c = tiers.find((t) => !t?.tier) ?? tiers[0]
-    if (!c || typeof c.input !== "number") continue
+    if (!c || typeof c.input !== "number") {
+      continue
+    }
     const rate: Rate = [c.input, c.output ?? 0, c.cache?.read ?? 0, c.cache?.write ?? 0]
-    for (const id of new Set([item.id, item.modelID].filter(Boolean)))
+    for (const id of new Set([item.id, item.modelID].filter(Boolean))) {
       rates.set(modelKey(String(item.providerID), String(id)), rate)
+    }
   }
   return rates
 }

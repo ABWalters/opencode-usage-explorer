@@ -56,13 +56,14 @@ describe("totals bounds", () => {
 
   test("a database with 230 models answers Totals inside the schema", async () => {
     const f = fixture([["s", "", "S", "", "0"]])
-    for (let i = 0; i < 230; i++)
+    for (let i = 0; i < 230; i++) {
       f.msg("s", "assistant", NOW - 3 * DAY + i * 1000, {
         model: { id: `m${i}`, providerID: "p" },
         cost: 1,
         tokens: tokens(i + 1, 1),
         content: [],
       })
+    }
     const req = { tz: "UTC", from: NOW - 10 * DAY, to: NOW, bar: "day" as const }
     const t = validOutput("totals", await totalsAt(f.db, req)) as Awaited<
       ReturnType<typeof totalsAt>
@@ -75,13 +76,14 @@ describe("totals bounds", () => {
 describe("session models bound", () => {
   test("a tree with more models than the limit shares the last entry", () => {
     const f = fixture([["root", "", "Root", "build", "0"]])
-    for (let i = 0; i < 230; i++)
+    for (let i = 0; i < 230; i++) {
       f.msg("root", "assistant", 1000 + i, {
         model: { id: `m${i}`, providerID: "p" },
         cost: 1,
         tokens: tokens(1, 1),
         content: [],
       })
+    }
     const req = { id: "root", models: ["p/m5", "p/m0"] }
     const s = validOutput("session", readSession(f.db, req, new Map(), 1)) as ReturnType<
       typeof readSession

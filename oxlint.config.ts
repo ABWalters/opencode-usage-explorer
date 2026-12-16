@@ -22,7 +22,6 @@ export default defineConfig({
       rules: {
         // Migration baseline: each rule below is enabled again in its own commit.
         "@nkzw/no-instanceof": "off",
-        curly: "off",
         eqeqeq: "off",
         "no-console": "off",
         "no-promise-executor-return": "off",

@@ -20,7 +20,9 @@ export function agentRows(
 ): AgentRow[] {
   const agents: AgentRow[] = []
   ds.units.forEach((u, unit) => {
-    if (u.s !== session) return
+    if (u.s !== session) {
+      return
+    }
     const models = perUnit.get(unit)
     const own = [...(models?.values() ?? [])].reduce(
       (n, v) => ({ tokens: n.tokens + v.tokens, cost: n.cost + v.cost }),

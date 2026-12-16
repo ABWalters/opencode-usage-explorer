@@ -12,12 +12,18 @@ export function createModelIndex(requested: string[], rates: Map<string, Rate>) 
   const index = new Map<string, number>()
   const indexOf = (key: string): number => {
     const known = index.get(key)
-    if (known !== undefined) return known
-    if (models.length >= MODELS_MAX - 1 && key !== OTHER_KEY) return indexOf(OTHER_KEY)
+    if (known !== undefined) {
+      return known
+    }
+    if (models.length >= MODELS_MAX - 1 && key !== OTHER_KEY) {
+      return indexOf(OTHER_KEY)
+    }
     index.set(key, models.length)
     models.push(modelOf(key, rates.get(key)))
     return models.length - 1
   }
-  for (const key of requested) indexOf(key)
+  for (const key of requested) {
+    indexOf(key)
+  }
   return { models, indexOf }
 }

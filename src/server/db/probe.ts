@@ -32,8 +32,15 @@ function missingFrom(db: Database): string[] {
     const have = new Set(
       (db.query(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name),
     )
-    if (have.size === 0) missing.push(`table ${table}`)
-    else for (const c of columns) if (!have.has(c)) missing.push(`column ${table}.${c}`)
+    if (have.size === 0) {
+      missing.push(`table ${table}`)
+    } else {
+      for (const c of columns) {
+        if (!have.has(c)) {
+          missing.push(`column ${table}.${c}`)
+        }
+      }
+    }
   }
   return missing
 }
@@ -50,7 +57,9 @@ function undecodableField(db: Database): string | undefined {
       ORDER BY time_created DESC LIMIT 1`,
     )
     .get() as { data: string } | null
-  if (!row) return undefined
+  if (!row) {
+    return undefined
+  }
   let parsed: unknown
   try {
     parsed = JSON.parse(row.data)
@@ -58,7 +67,9 @@ function undecodableField(db: Database): string | undefined {
     return "message field data (not JSON)"
   }
   const result = UsageFields.safeParse(parsed)
-  if (result.success) return undefined
+  if (result.success) {
+    return undefined
+  }
   return `message field ${result.error.issues[0]?.path.join(".") || "data"}`
 }
 
@@ -67,9 +78,13 @@ export function assertSupported(db: Database): void {
   const missing = missingFrom(db)
   if (missing.length === 0) {
     const field = undecodableField(db)
-    if (field) missing.push(field)
+    if (field) {
+      missing.push(field)
+    }
   }
-  if (missing.length === 0) return
+  if (missing.length === 0) {
+    return
+  }
   throw new DbError(
     "unsupported-schema",
     `This OpenCode version is not supported: ${missing.join(", ")} missing. ` +

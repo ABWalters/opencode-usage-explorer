@@ -15,7 +15,9 @@ export function DetailTabs(props: Props) {
   const tabId = (id: DetailTab) => `${props.idBase}-tab-${id}`
   const onKeyDown = (e: KeyboardEvent) => {
     const next = tabAfterKey(props.tabs, props.active, e.key)
-    if (!next) return
+    if (!next) {
+      return
+    }
     e.preventDefault()
     props.onPick(next)
     document.getElementById(tabId(next))?.focus()

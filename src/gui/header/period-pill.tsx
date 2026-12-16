@@ -26,7 +26,9 @@ export function PeriodPill(props: { period: Period; now: number; onChange: (p: P
   let trigger: HTMLButtonElement | undefined
   const close = (refocus = false) => {
     setOpen(false)
-    if (refocus) trigger?.focus()
+    if (refocus) {
+      trigger?.focus()
+    }
   }
   const away = (e: Event) => root && !root.contains(e.target as Node) && close()
   const key = (e: KeyboardEvent) => e.key === "Escape" && open() && close(true)
@@ -38,7 +40,9 @@ export function PeriodPill(props: { period: Period; now: number; onChange: (p: P
   })
   const toggle = () => {
     setOpen(!open())
-    if (open()) queueMicrotask(() => root?.querySelector<HTMLElement>("[data-pick]")?.focus())
+    if (open()) {
+      queueMicrotask(() => root?.querySelector<HTMLElement>("[data-pick]")?.focus())
+    }
   }
   const step = (dir: -1 | 1) => props.onChange(stepPeriod(props.period, dir))
   return (

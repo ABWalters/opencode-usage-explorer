@@ -13,9 +13,15 @@ import { totalsOf } from "./totals.ts"
 
 /** Answers one call after the plan's delay, or rejects as a down server does. */
 function respond<T>(plan: Plan, spec: ServerSpec, work: () => T): Promise<T> {
-  if (spec.down) return Promise.reject({ type: "rpc.unavailable", message: spec.down })
-  if (plan.never) return new Promise<T>(() => {})
-  if (!plan.delay) return Promise.resolve().then(work)
+  if (spec.down) {
+    return Promise.reject({ type: "rpc.unavailable", message: spec.down })
+  }
+  if (plan.never) {
+    return new Promise<T>(() => {})
+  }
+  if (!plan.delay) {
+    return Promise.resolve().then(work)
+  }
   return new Promise<T>((resolve, reject) =>
     setTimeout(() => {
       try {

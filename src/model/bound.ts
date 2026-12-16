@@ -13,20 +13,28 @@ export const AGENTS_KEEP = 300
  * the list never exceeds the budget. Returned in the input's order (depth first).
  */
 export function keptAgents(agents: AgentRow[]): AgentRow[] {
-  if (agents.length <= AGENTS_KEEP) return agents
+  if (agents.length <= AGENTS_KEEP) {
+    return agents
+  }
   const byUnit = new Map(agents.map((a) => [a.unit, a]))
   const keep = new Set<number>()
   const ranked = [...agents].sort(
     (a, b) => b.cost - a.cost || b.tokens - a.tokens || a.unit - b.unit,
   )
   for (const candidate of ranked) {
-    if (keep.size === AGENTS_KEEP) break
+    if (keep.size === AGENTS_KEEP) {
+      break
+    }
     const chain: number[] = []
     for (let a: AgentRow | undefined = candidate; a && !keep.has(a.unit);) {
       chain.push(a.unit)
       a = byUnit.get(a.parent)
     }
-    if (keep.size + chain.length <= AGENTS_KEEP) for (const u of chain) keep.add(u)
+    if (keep.size + chain.length <= AGENTS_KEEP) {
+      for (const u of chain) {
+        keep.add(u)
+      }
+    }
   }
   return agents.filter((a) => keep.has(a.unit))
 }
@@ -39,7 +47,9 @@ function renumberAgents(agents: AgentRow[]): AgentRow[] {
 
 /** The longest `IDLE_MAX` gaps, in time order. */
 function keptIdle(idle: IdleGap[]): IdleGap[] {
-  if (idle.length <= IDLE_MAX) return idle
+  if (idle.length <= IDLE_MAX) {
+    return idle
+  }
   return [...idle]
     .sort((a, b) => b.to - b.from - (a.to - a.from))
     .slice(0, IDLE_MAX)
@@ -48,7 +58,9 @@ function keptIdle(idle: IdleGap[]): IdleGap[] {
 
 /** A detail within every list bound. Totals are untouched: they come from the rows, not the lists. */
 export function bounded(d: SessionDetail | null): SessionDetail | null {
-  if (!d) return null
+  if (!d) {
+    return null
+  }
   const agents = keptAgents(d.agents)
   return {
     ...d,

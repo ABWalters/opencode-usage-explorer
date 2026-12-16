@@ -34,7 +34,9 @@ export function bucketTotals(
   let cursor = 0
   // Rows inside the range always land in a bar: the last bar ends after `range.end`.
   for (const r of rowsIn(rows, range, model).sort((a, b) => a.t - b.t)) {
-    while (cursor < out.length - 1 && r.t >= (out[cursor] as BucketTotals).end) cursor++
+    while (cursor < out.length - 1 && r.t >= (out[cursor] as BucketTotals).end) {
+      cursor++
+    }
     const b = out[cursor] as BucketTotals
     const v = rowValue(r, metric)
     b.perModel[r.m] = (b.perModel[r.m] as number) + v

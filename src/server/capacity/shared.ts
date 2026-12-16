@@ -30,8 +30,12 @@ export function finite(value: unknown): number | undefined {
 
 /** The access token of an OAuth credential made by one of `methods`; anything else is undefined. */
 export function oauthAccess(credential: Credential, methods: readonly string[]) {
-  if (credential?.type !== "oauth" || typeof credential.methodID !== "string") return undefined
-  if (!methods.includes(credential.methodID)) return undefined
+  if (credential?.type !== "oauth" || typeof credential.methodID !== "string") {
+    return undefined
+  }
+  if (!methods.includes(credential.methodID)) {
+    return undefined
+  }
   const access = credential.access
   return typeof access === "string" && access !== "" ? access : undefined
 }

@@ -15,7 +15,9 @@ export type ScheduleOptions = {
 export function createSchedule(options: ScheduleOptions, refresh: () => void, stop: () => void) {
   createEffect(() => {
     options.refreshOn?.()
-    if (options.visible && !options.visible()) return stop()
+    if (options.visible && !options.visible()) {
+      return stop()
+    }
     untrack(refresh)
     if (options.refreshMs) {
       const timer = setInterval(() => untrack(refresh), options.refreshMs)

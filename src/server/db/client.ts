@@ -43,7 +43,9 @@ export function createDbClient(opts: DbClientOptions): DbClient {
     pending.clear()
   }
   const retire = (w: Worker) => {
-    if (worker === w) worker = undefined
+    if (worker === w) {
+      worker = undefined
+    }
     failAll(new DbError("worker-crashed", "The usage database reader was restarted"))
     void w.terminate()
   }
@@ -52,14 +54,21 @@ export function createDbClient(opts: DbClientOptions): DbClient {
     w.unref()
     w.on("message", (res: Response) => {
       const p = pending.get(res.id)
-      if (!p) return
+      if (!p) {
+        return
+      }
       pending.delete(res.id)
       clearTimeout(p.timer)
-      if (res.error) p.reject(fromWire(res.error))
-      else p.resolve(res.value)
+      if (res.error) {
+        p.reject(fromWire(res.error))
+      } else {
+        p.resolve(res.value)
+      }
     })
     const lost = (why: string) => {
-      if (worker !== w) return // already replaced: its calls were settled then
+      if (worker !== w) {
+        return
+      } // already replaced: its calls were settled then
       worker = undefined
       failAll(new DbError("worker-crashed", `The usage database reader stopped: ${why}`))
     }
@@ -88,7 +97,9 @@ export function createDbClient(opts: DbClientOptions): DbClient {
         w.postMessage({ id, name, path: opts.path(), input } satisfies Request)
       }),
     close: () => {
-      if (worker) retire(worker)
+      if (worker) {
+        retire(worker)
+      }
     },
   }
 }

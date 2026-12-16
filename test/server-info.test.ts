@@ -15,7 +15,9 @@ const CLOCK = 1_000_000_000_000
 function dbAt(name: string, times: number[]): string {
   const path = join(dir, name)
   const f = fixture([], path)
-  for (const t of times) f.msg("s", "assistant", t, { model: opus, cost: 1, tokens: tokens(1, 1) })
+  for (const t of times) {
+    f.msg("s", "assistant", t, { model: opus, cost: 1, tokens: tokens(1, 1) })
+  }
   f.db.close()
   return path
 }

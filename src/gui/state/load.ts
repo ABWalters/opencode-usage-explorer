@@ -14,17 +14,23 @@ export function createLoad<K, V>(key: Accessor<K | undefined>, fetch: (key: K) =
   const run = () => {
     const k = key()
     const id = ++seq
-    if (k === undefined) return setLoading(false)
+    if (k === undefined) {
+      return setLoading(false)
+    }
     setLoading(true)
     fetch(k).then(
       (value) => {
-        if (id !== seq) return
+        if (id !== seq) {
+          return
+        }
         setData(() => value)
         setError(undefined)
         setLoading(false)
       },
       (e: unknown) => {
-        if (id !== seq) return
+        if (id !== seq) {
+          return
+        }
         setError(errorMessage(e))
         setLoading(false)
       },
@@ -74,19 +80,25 @@ export function createGateCore(
   let shownAt = 0
   let timer: unknown
   const show = (value: boolean) => {
-    if (value === shown) return
+    if (value === shown) {
+      return
+    }
     shown = value
     onChange(shown)
   }
   const cancel = () => {
-    if (timer !== undefined) clock.clear(timer)
+    if (timer !== undefined) {
+      clock.clear(timer)
+    }
     timer = undefined
   }
   return {
     set(active: boolean) {
       cancel()
       if (active) {
-        if (shown) return
+        if (shown) {
+          return
+        }
         timer = clock.set(() => {
           timer = undefined
           shownAt = clock.now()
@@ -94,7 +106,9 @@ export function createGateCore(
         }, timing.delay)
       } else if (shown) {
         const wait = shownAt + timing.min - clock.now()
-        if (wait <= 0) return show(false)
+        if (wait <= 0) {
+          return show(false)
+        }
         timer = clock.set(() => {
           timer = undefined
           show(false)

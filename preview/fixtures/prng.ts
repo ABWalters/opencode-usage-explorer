@@ -21,7 +21,9 @@ export function seededRandom(seed: number) {
     let x = rng() * total
     for (const [v, w] of items) {
       x -= w
-      if (x < 0) return v
+      if (x < 0) {
+        return v
+      }
     }
     return (items[items.length - 1] as [T, number])[0]
   }

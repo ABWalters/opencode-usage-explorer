@@ -43,7 +43,9 @@ export function createToolCalls(opts: { now?: () => number; onBuild?: () => void
   const cache = createCallCache(opts.now ?? Date.now)
   const callsOf = (db: Database, id: string): Call[] => {
     const meta = readMeta(db)
-    if (!meta.some((s) => s.id === id)) throw new Error(`Unknown session ${id}`)
+    if (!meta.some((s) => s.id === id)) {
+      throw new Error(`Unknown session ${id}`)
+    }
     const ids = sessionTree(meta, id)
     return cache.through(id, readStamp(db, ids), () => {
       opts.onBuild?.()

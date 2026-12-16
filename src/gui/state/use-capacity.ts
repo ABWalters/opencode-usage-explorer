@@ -21,12 +21,16 @@ export function useCapacity(
     onChange: setState,
   })
   createEffect(() => {
-    if (options.visible && !options.visible()) return core.close()
+    if (options.visible && !options.visible()) {
+      return core.close()
+    }
     untrack(() => {
       setNow(Date.now())
       core.open()
     })
-    if (!options.refreshMs) return
+    if (!options.refreshMs) {
+      return
+    }
     const timer = setInterval(() => {
       setNow(Date.now())
       core.tick()

@@ -14,8 +14,9 @@ export function treeUnits(
   const byId = new Map(meta.map((s) => [s.id, s]))
   const ids = sessionTree(meta, rootId)
   const depth = new Map<string, number>([[rootId, 0]])
-  for (const id of ids.slice(1))
+  for (const id of ids.slice(1)) {
     depth.set(id, (depth.get((byId.get(id) as SessionMeta).parent_id ?? "") ?? 0) + 1)
+  }
   const unitOf = new Map(ids.map((id, i) => [id, i]))
   const units = ids.map((id): UnitInfo => {
     const s = byId.get(id) as SessionMeta

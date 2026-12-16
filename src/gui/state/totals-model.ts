@@ -23,7 +23,9 @@ export function createTotalsModel(data: Accessor<LoadedTotals>, ui: Ui) {
   const hasUsage = () => inRange().length > 0
   const heroTotal = createMemo(() => {
     let n = 0
-    for (const r of rowsIn(rows(), rng(), ui.model())) n += rowValue(r, ui.metric())
+    for (const r of rowsIn(rows(), rng(), ui.model())) {
+      n += rowValue(r, ui.metric())
+    }
     return n
   })
 

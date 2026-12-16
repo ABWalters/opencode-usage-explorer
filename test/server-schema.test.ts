@@ -25,8 +25,9 @@ describe("an OpenCode database the plugin does not support", () => {
       ["toolCalls", { id: "root" }],
       ["toolCallList", { id: "root" }],
     ]
-    for (const [name, input] of reads)
+    for (const [name, input] of reads) {
       await expect(Promise.resolve(h[name]?.(input as never))).rejects.toThrow(message)
+    }
     expect(await h.info?.({} as never)).toMatchObject({ dbKey: expect.stringContaining(path) })
   })
 

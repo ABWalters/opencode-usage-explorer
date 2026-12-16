@@ -1,10 +1,16 @@
 /** The text of a rejection: the host rejects with plain `{ type, message }` objects, not Errors. */
 export function reasonOf(error: unknown): string {
-  if (typeof error === "string") return error
+  if (typeof error === "string") {
+    return error
+  }
   if (typeof error === "object" && error !== null) {
     const { message, type } = error as { message?: unknown; type?: unknown }
-    if (typeof message === "string" && message) return message
-    if (typeof type === "string") return type
+    if (typeof message === "string" && message) {
+      return message
+    }
+    if (typeof type === "string") {
+      return type
+    }
   }
   return String(error)
 }

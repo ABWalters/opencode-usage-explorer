@@ -36,8 +36,12 @@ export async function readCapacity(
       continue
     }
     result = result ? merge(result, answer) : answer
-    if (!result.providers.some(missing)) break
+    if (!result.providers.some(missing)) {
+      break
+    }
   }
-  if (!result) throw failure ?? new Error("No machine is online")
+  if (!result) {
+    throw failure ?? new Error("No machine is online")
+  }
   return result
 }

@@ -42,8 +42,11 @@ export function split<T>(items: T[], key: (item: T) => string): Map<string, T[]>
   const out = new Map<string, T[]>()
   for (const item of items) {
     const list = out.get(key(item))
-    if (list) list.push(item)
-    else out.set(key(item), [item])
+    if (list) {
+      list.push(item)
+    } else {
+      out.set(key(item), [item])
+    }
   }
   return out
 }

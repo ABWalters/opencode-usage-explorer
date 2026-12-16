@@ -18,8 +18,9 @@ describe("a database file that does not exist", () => {
       ["toolCalls", { id: "root" }],
       ["toolCallList", { id: "root" }],
     ]
-    for (const [name, input] of reads)
+    for (const [name, input] of reads) {
       await expect(Promise.resolve(h[name]?.(input as never))).rejects.toThrow(message)
+    }
   })
 
   test("info still answers and names the missing path", async () => {

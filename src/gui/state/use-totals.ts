@@ -19,15 +19,21 @@ export function useTotals() {
   const start = (period: Period, now: number, load: (tz: string) => Promise<Totals>) => {
     const id = ++seq
     // A retry after a failed first load is a first load again: show the skeleton, not the old error.
-    if (!data()) setError(undefined)
+    if (!data()) {
+      setError(undefined)
+    }
     load(Intl.DateTimeFormat().resolvedOptions().timeZone).then(
       (value) => {
-        if (id !== seq) return
+        if (id !== seq) {
+          return
+        }
         setData({ ...value, period, now })
         setError(undefined)
       },
       (e: unknown) => {
-        if (id === seq) setError(errorMessage(e))
+        if (id === seq) {
+          setError(errorMessage(e))
+        }
       },
     )
   }

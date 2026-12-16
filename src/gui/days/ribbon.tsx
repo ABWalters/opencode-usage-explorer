@@ -28,12 +28,17 @@ export function Ribbon(props: Props) {
   createEffect(() => {
     props.pick.current()
     const cell = scroller?.querySelector<HTMLElement>('[aria-pressed="true"]')
-    if (!scroller || !cell) return
+    if (!scroller || !cell) {
+      return
+    }
     const room = 24
     const left = cell.offsetLeft - room
     const right = cell.offsetLeft + cell.offsetWidth + room - scroller.clientWidth
-    if (left < scroller.scrollLeft) scroller.scrollLeft = left
-    else if (right > scroller.scrollLeft) scroller.scrollLeft = right
+    if (left < scroller.scrollLeft) {
+      scroller.scrollLeft = left
+    } else if (right > scroller.scrollLeft) {
+      scroller.scrollLeft = right
+    }
   })
 
   return (

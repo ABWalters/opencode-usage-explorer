@@ -6,7 +6,9 @@ import { Check } from "./glyphs.tsx"
 /** Move focus between the menu's rows with the arrow keys. */
 function moveFocus(e: KeyboardEvent) {
   const key = { ArrowDown: 1, ArrowUp: -1 }[e.key]
-  if (!key) return
+  if (!key) {
+    return
+  }
   const rows = [
     ...(e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>("[role^=menuitem]"),
   ]

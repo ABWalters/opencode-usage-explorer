@@ -23,7 +23,9 @@ export function topSessions(tallies: SessionTally[], models: string[], limit: nu
       .filter((t) => t[metric] > 0)
       .sort((a, b) => b[metric] - a[metric] || a.first - b.first)
     for (const t of all.slice(0, limit)) {
-      if (items.has(t.id)) continue
+      if (items.has(t.id)) {
+        continue
+      }
       const top = [...t.perModel].sort(
         (a, b) => b[1].cost - a[1].cost || b[1].tokens - a[1].tokens,
       )[0]?.[0]

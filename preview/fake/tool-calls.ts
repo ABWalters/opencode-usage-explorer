@@ -44,7 +44,9 @@ const seedOf = (id: string) => [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt
 
 /** One row per tool call the session's counts claim, spread over its span, oldest first. */
 function callsOf(s: StoredSession): ToolCallRow[] {
-  if (!s.rows.length) return []
+  if (!s.rows.length) {
+    return []
+  }
   const r = seededRandom(seedOf(s.id))
   const { rng, int, pick, weighted } = r
   const start = Math.min(...s.rows.map((x) => x.t))
@@ -69,7 +71,9 @@ function callsOf(s: StoredSession): ToolCallRow[] {
       if (tool === SUBAGENT) {
         row.label = pick(["Map usage tables", "Check SQL indexes", "Summarise findings"])
         row.sub = pick(SUBS)
-        if (children.length) row.child = s.units[pick(children)]?.id ?? s.id
+        if (children.length) {
+          row.child = s.units[pick(children)]?.id ?? s.id
+        }
         row.ms = int(20_000, 400_000)
       } else if (SHELL_TOOLS.has(tool)) {
         row.label = pick(SHELL)
@@ -78,9 +82,11 @@ function callsOf(s: StoredSession): ToolCallRow[] {
           ["slow", 12],
           ["stuck", 3],
         ])
-        if (speed === "fast") row.ms = int(20, 3000)
-        else if (speed === "slow") row.ms = int(3000, 20_000)
-        else {
+        if (speed === "fast") {
+          row.ms = int(20, 3000)
+        } else if (speed === "slow") {
+          row.ms = int(3000, 20_000)
+        } else {
           row.ms = 120_000
           row.status = "timeout"
         }
@@ -99,7 +105,9 @@ function callsOf(s: StoredSession): ToolCallRow[] {
       } else {
         row.label = "update"
       }
-      if (row.status === "ok" && rng() < 0.03) row.status = "error"
+      if (row.status === "ok" && rng() < 0.03) {
+        row.status = "error"
+      }
       rows.push(row)
     }
   }
@@ -111,7 +119,9 @@ function usageOf(s: StoredSession): Map<string, WallSpend> {
   const usage = new Map<string, WallSpend>()
   s.rows.forEach((r) => {
     const id = s.units[r.u]?.id
-    if (!id) return
+    if (!id) {
+      return
+    }
     const u = usage.get(id) ?? { tokens: 0, cost: 0, wall: 0 }
     u.tokens += rowTokens(r)
     u.cost += r.cost
@@ -124,7 +134,9 @@ function usageOf(s: StoredSession): Map<string, WallSpend> {
 /** The calls of one root session, built the way the server builds them. */
 function callsFor(fx: Fixture, id: string): Call[] {
   const s = fx.sessions.find((x) => x.id === id)
-  if (!s) throw new Error(`Unknown session ${id}`)
+  if (!s) {
+    throw new Error(`Unknown session ${id}`)
+  }
   const data = { id: s.id, units: s.units.map((u) => u.id), calls: callsOf(s) }
   return buildCalls(data, s.units, usageOf(s))
 }

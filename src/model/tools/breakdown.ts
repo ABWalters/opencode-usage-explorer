@@ -17,8 +17,11 @@ const PER_METRIC = GROUPS_MAX / 3
 function toolAgg(tool: string, calls: Call[]): ToolAgg {
   const groups = [...split(calls, (c) => c.group)].map(([g, cs]) => aggregate(tool, g, cs))
   const kept = new Set<Agg>()
-  for (const m of ["calls", "time", "tokens"] as const)
-    for (const g of [...groups].sort(byMetric(m)).slice(0, PER_METRIC)) kept.add(g)
+  for (const m of ["calls", "time", "tokens"] as const) {
+    for (const g of [...groups].sort(byMetric(m)).slice(0, PER_METRIC)) {
+      kept.add(g)
+    }
+  }
   return {
     ...aggregate(tool, tool, calls),
     groups: [...kept].sort(byMetric("calls")),

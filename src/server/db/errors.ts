@@ -45,7 +45,9 @@ export function missingDatabase(path: string): DbError {
 export type WireError = { code: string; message: string }
 
 export function toWire(e: unknown): WireError {
-  if (e instanceof DbError) return { code: e.code, message: e.message }
+  if (e instanceof DbError) {
+    return { code: e.code, message: e.message }
+  }
   return { code: "query", message: e instanceof Error ? e.message : String(e) }
 }
 
@@ -58,7 +60,9 @@ export function fromWire(w: WireError): DbError {
  * error unchanged. The Worker cannot know the running version, so the main thread adds it.
  */
 export function withVersions(e: unknown, running?: string): unknown {
-  if (!(e instanceof DbError) || e.code !== "unsupported-schema") return e
+  if (!(e instanceof DbError) || e.code !== "unsupported-schema") {
+    return e
+  }
   const now = running ? `; running ${running}` : ""
   return new DbError(e.code, `${e.message} (Tested with OpenCode ${TESTED_OPENCODE}${now}.)`)
 }

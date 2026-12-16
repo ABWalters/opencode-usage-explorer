@@ -21,7 +21,9 @@ function readWindow(value: unknown): LimitWindow | undefined {
   const kind = KINDS.get(window?.limit_window_seconds)
   const used = finite(window?.used_percent)
   const reset = finite(window?.reset_at)
-  if (!kind || used === undefined || reset === undefined || reset <= 0) return undefined
+  if (!kind || used === undefined || reset === undefined || reset <= 0) {
+    return undefined
+  }
   return { kind, used: Math.min(100, Math.max(0, used)), resetsAt: reset * 1000 }
 }
 
@@ -38,7 +40,9 @@ function parseCodexWindows(payload: unknown): LimitWindow[] {
 function jwtAccount(token: string): string | undefined {
   try {
     const encoded = token.split(".")[1]
-    if (!encoded) return undefined
+    if (!encoded) {
+      return undefined
+    }
     const payload = record(JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")))
     const auth = record(payload?.["https://api.openai.com/auth"])
     return typeof auth?.chatgpt_account_id === "string" ? auth.chatgpt_account_id : undefined
@@ -70,7 +74,9 @@ export const codexProvider: Provider = {
       signal,
       redirect: "error",
     })
-    if (!response.ok) return { reason: httpReason(response.status) }
+    if (!response.ok) {
+      return { reason: httpReason(response.status) }
+    }
     const windows = parseCodexWindows(await response.json().catch(() => undefined))
     return windows.length > 0 ? { windows } : { reason: "failed" }
   },

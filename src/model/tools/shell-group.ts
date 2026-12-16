@@ -38,11 +38,16 @@ function segments(line: string): string[] {
     const ch = line[i] as string
     if (quote) {
       cur += ch
-      if (ch === quote) quote = ""
-      else if (ch === "\\" && quote === '"') cur += line[++i] ?? ""
+      if (ch === quote) {
+        quote = ""
+      } else if (ch === "\\" && quote === '"') {
+        cur += line[++i] ?? ""
+      }
       continue
     }
-    if (ch === '"' || ch === "'") quote = ch
+    if (ch === '"' || ch === "'") {
+      quote = ch
+    }
     if (ch === "\\") {
       cur += ch + (line[++i] ?? "")
       continue
@@ -57,7 +62,9 @@ function segments(line: string): string[] {
       cur = ""
     } else if (ch === "|") {
       break
-    } else cur += ch
+    } else {
+      cur += ch
+    }
   }
   out.push(cur)
   return out.map((s) => s.trim()).filter(Boolean)
@@ -77,15 +84,22 @@ function unwrap(tokens: string[]): string[] {
   let t: string[] = tokens
   for (;;) {
     const head = t[0] ?? ""
-    if (ASSIGN.test(head)) t = t.slice(1)
-    else if (WRAP.has(head)) {
+    if (ASSIGN.test(head)) {
+      t = t.slice(1)
+    } else if (WRAP.has(head)) {
       let i = 1
       while (i < t.length && ((t[i] as string).startsWith("-") || ASSIGN.test(t[i] as string))) {
         i += ["-n", "-u", "-g", "-s", "-k"].includes(t[i] as string) ? 2 : 1
       }
-      if (head === "timeout" || head === "nice") if (/^\d/.test(t[i] ?? "")) i++
+      if (head === "timeout" || head === "nice") {
+        if (/^\d/.test(t[i] ?? "")) {
+          i++
+        }
+      }
       t = t.slice(i)
-    } else return t
+    } else {
+      return t
+    }
   }
 }
 
@@ -93,22 +107,33 @@ function unwrap(tokens: string[]): string[] {
 function sub(bin: string, rest: string[]): string[] {
   const flagValue = (f: string) => FLAG_VALUE.has(f) || FLAG_VALUE_MORE.includes(f)
   let i = 0
-  while (i < rest.length && ((rest[i] as string).startsWith("-") || (rest[i] as string)[0] === "+"))
+  while (
+    i < rest.length &&
+    ((rest[i] as string).startsWith("-") || (rest[i] as string)[0] === "+")
+  ) {
     i += flagValue(rest[i] as string) ? 2 : 1
+  }
   const out: string[] = []
   const max = bin === "gh" ? 2 : 1
-  while (out.length < max && WORD.test(unquote(rest[i] ?? "")))
+  while (out.length < max && WORD.test(unquote(rest[i] ?? ""))) {
     out.push(unquote(rest[i++] as string))
+  }
   return out
 }
 
 function classify(seg: string): string | null {
   const tokens = unwrap(words(seg.replace(/^[({!\s]+/, "")))
   const first = tokens[0] ?? ""
-  if (!first) return null
-  if (LOOPS.has(first) || /^(\$\(|`|\[|test$)/.test(first)) return GROUP.script
+  if (!first) {
+    return null
+  }
+  if (LOOPS.has(first) || /^(\$\(|`|\[|test$)/.test(first)) {
+    return GROUP.script
+  }
   const bin = base(first)
-  if (!bin) return null
+  if (!bin) {
+    return null
+  }
   const rest = tokens.slice(1)
   if (SHELLS.has(bin) || /^python[\d.]*$/.test(bin)) {
     return /^-[a-z]*c$/.test(rest[0] ?? "") ? `${bin} -c` : bin
@@ -136,7 +161,9 @@ function pick(command: string): string[] {
 /** The group of one shell command (`git status`, `pnpm test`, `rg`, `(script)`), at most 40 chars. */
 export function shellGroup(command: string): string {
   const segs = pick(command)
-  if (segs.some((s) => /(^|[^<])<<-?\s*['"\\]?\w/.test(s))) return GROUP.script
+  if (segs.some((s) => /(^|[^<])<<-?\s*['"\\]?\w/.test(s))) {
+    return GROUP.script
+  }
   const real = segs.find((s) => !isSetup(s)) ?? segs[0] ?? ""
   const group = classify(real) ?? GROUP.shell
   return group.length > 40 ? `${group.slice(0, 39)}…` : group
