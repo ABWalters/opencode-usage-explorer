@@ -30,7 +30,7 @@ export type Scenario =
   | "host-b-offline"
 
 const hostA: ServerSpec = { host: "host-a", local: true }
-const hostB: ServerSpec = { host: "host-b", local: false, seed: 20261122, scale: 0.6 }
+const hostB: ServerSpec = { host: "host-b", local: false, seed: 20_261_122, scale: 0.6 }
 
 /** What each scenario lists and how it answers. */
 export const PLANS: Record<Scenario, Plan> = {

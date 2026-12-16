@@ -39,7 +39,7 @@ export type FixtureOptions = {
 
 /** Builds about 70 root sessions over the last `DAYS` days, relative to `now`. */
 export function makeFixture(now: number, options: FixtureOptions = {}): Fixture {
-  const r = seededRandom(options.seed ?? 20261118)
+  const r = seededRandom(options.seed ?? 20_261_118)
   const scale = options.scale ?? 1
   const sessions: Fixture["sessions"] = []
   let seq = 0

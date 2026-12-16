@@ -102,7 +102,7 @@ function callsOf(s: StoredSession): Array<ToolCallRow> {
         row.label = pick(PATTERNS)
       } else if (tool === "webfetch") {
         row.label = pick(URLS)
-        row.ms = int(300, 6_000)
+        row.ms = int(300, 6000)
       } else {
         row.label = "update"
       }

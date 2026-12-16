@@ -7,7 +7,7 @@ const data: Capacity = { now: 0, providers: [] }
 
 /** A core over a hand-moved clock and loads the test settles itself. */
 function setup() {
-  let now = 1_000
+  let now = 1000
   const loads: Array<{ force: boolean; ok: (c: Capacity) => void; fail: (e: Error) => void }> = []
   let state: CapacityState = { busy: false }
   const core = createCapacityCore({

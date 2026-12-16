@@ -12,7 +12,7 @@ describe("sessionDetail", () => {
     units: [{ s: 0, id: "ses_1", title: "One", agent: "build", depth: 0, parent: -1, created: 0 }],
     rows: [
       row({
-        t: 1_000,
+        t: 1000,
         input: 1_000_000,
         output: 100_000,
         cacheRead: 2_000_000,
@@ -131,9 +131,9 @@ describe("sessionDetail at scale", () => {
       models: [{ key: "p/a", provider: "p", id: "a" }],
       sessions: [{ id: "s", title: "Big", tools: {}, compactions: 0 }],
       units: [{ s: 0, id: "s", title: "Big", agent: "build", depth: 0, parent: -1, created: 0 }],
-      rows: Array.from({ length: 2_000_000 }, (_, i) => row({ t: 1_000 + i, e: 1_500 + i })),
+      rows: Array.from({ length: 2_000_000 }, (_, i) => row({ t: 1000 + i, e: 1500 + i })),
     }
     const d = sessionDetail(big, 0)
-    expect([d?.first, d?.last, d?.messages]).toEqual([1_000, 1_500 + 1_999_999, 2_000_000])
+    expect([d?.first, d?.last, d?.messages]).toEqual([1000, 1500 + 1_999_999, 2_000_000])
   })
 })

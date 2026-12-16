@@ -79,20 +79,20 @@ export function makeSession(
   /** Messages from `from`, one after another; returns when the last one ended. */
   const emit = (u: number, k: number, from: number, count: number, compaction = false): number => {
     let t = from
-    let ctx = int(9_000, 22_000)
+    let ctx = int(9000, 22_000)
     for (let i = 0; i < count && t <= now; i++) {
       const e = t + int(4, 45) * SECOND
-      ctx = Math.min(170_000, ctx + int(600, 5_000))
+      ctx = Math.min(170_000, ctx + int(600, 5000))
       const row: Omit<StoredRow, "cost"> = {
         k,
         u,
         t,
         e,
-        input: compaction ? int(20, 200) : int(300, 4_000),
-        output: compaction ? int(200, 600) : int(120, 1_800),
-        reasoning: CATALOG[k]?.reasoning ? int(0, 1_200) : 0,
+        input: compaction ? int(20, 200) : int(300, 4000),
+        output: compaction ? int(200, 600) : int(120, 1800),
+        reasoning: CATALOG[k]?.reasoning ? int(0, 1200) : 0,
         cacheRead: ctx,
-        cacheWrite: i === 0 || rng() < 0.15 ? int(2_000, 18_000) : 0,
+        cacheWrite: i === 0 || rng() < 0.15 ? int(2000, 18_000) : 0,
       }
       rows.push({ ...row, cost: costOf(row, (CATALOG[k] as Catalog).price) })
       if (compaction) {
