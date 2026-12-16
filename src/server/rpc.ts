@@ -1,10 +1,13 @@
 import { TokenUsageRPC } from "../contract.ts"
 import { type ConnectionApi, createCapacity } from "./capacity/read.ts"
+import { type Config, resolveConfig } from "./options.ts"
 import { createUsage } from "./usage.ts"
 
 /** The host context the server part is handed: its model list, logins and RPC registry. */
 export type ServerContext = {
-  app?: { version: string }
+  app?: { version: string; channel?: string }
+  /** The plugin's `options` from the OpenCode config; checked once at startup. */
+  options?: unknown
   model: { list(): Promise<unknown> }
   integration: { connection: ConnectionApi }
   rpc: {
@@ -17,7 +20,17 @@ export type ServerContext = {
 
 /** Thin adapter: maps each RPC method onto `createUsage`. A new method is one line here. */
 export async function registerUsage(ctx: ServerContext) {
+  // Bad options do not crash the server: each data read answers the one `invalid-config` error.
+  let config: Config = { path: "", cache: { root: "", enabled: false } }
+  let configError: Error | undefined
+  try {
+    config = resolveConfig(ctx.options, { channel: ctx.app?.channel })
+  } catch (e) {
+    configError = e as Error
+  }
   const usage = createUsage({
+    ...config,
+    configError,
     listModels: () => ctx.model.list(),
     openCodeVersion: ctx.app?.version,
   })

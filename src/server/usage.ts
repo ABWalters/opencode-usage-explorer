@@ -1,5 +1,4 @@
-import { homedir, hostname as osHostname } from "node:os"
-import { join } from "node:path"
+import { hostname as osHostname } from "node:os"
 import { CONTRACT_VERSION } from "../wire/info.ts"
 import { summarize, summarizeDay } from "../model/summary.ts"
 import type { CallsRequest, ToolCallsRequest } from "../tool-types.ts"
@@ -7,7 +6,7 @@ import type { Dataset, Info, SessionDayRequest, SessionRequest, SessionsRequest 
 import { createDbClient } from "./db/client.ts"
 import type { CacheConfig } from "./db/day-cache.ts"
 import { withVersions } from "./db/errors.ts"
-import { defaultDatabasePath, resolvedPath } from "./db/open.ts"
+import { resolvedPath } from "./db/open.ts"
 import type { SessionUsage } from "./db/readers/sessions.ts"
 import type { QuarterRow } from "./db/readers/totals.ts"
 import type { SessionInput } from "./db/readers.ts"
@@ -17,12 +16,14 @@ import { rankSessions } from "./sessions.ts"
 import { foldTotals } from "./totals.ts"
 
 export type UsageOptions = {
-  /** Database file; defaults to OpenCode's database, resolved on every call. */
-  path?: string
+  /** The database file to read. */
+  path: string
   /** Model list from OpenCode; a failure means no rates, so fallback prices apply. */
   listModels: () => Promise<unknown>
-  /** The closed-day cache; on by default, under the user's cache folder. */
-  cache?: Partial<CacheConfig>
+  /** The closed-day cache: its folder, whether it is on, and a test hook (`warmMs`). */
+  cache: CacheConfig
+  /** Set when the options were invalid: every data read fails with it; `info` still answers. */
+  configError?: Error
   /** The running OpenCode version, named in the unsupported-schema message. */
   openCodeVersion?: string
   now?: () => number
@@ -36,21 +37,14 @@ export type UsageOptions = {
 export function createUsage(opts: UsageOptions) {
   const now = opts.now ?? Date.now
   const hostname = opts.hostname ?? osHostname
-  const pathOf = () => opts.path ?? defaultDatabasePath()
-  const cache: CacheConfig = {
-    root: join(
-      process.env.XDG_CACHE_HOME || join(homedir(), ".cache"),
-      "opencode",
-      "usage-explorer",
-    ),
-    enabled: true,
-    ...opts.cache,
-  }
-  const client = createDbClient({ path: pathOf })
+  const { path, cache } = opts
+  const client = createDbClient({ path: () => path })
   const read = <T>(name: string, input?: unknown): Promise<T> =>
-    client.call<T>(name, input).catch((e) => {
-      throw withVersions(e, opts.openCodeVersion)
-    })
+    opts.configError
+      ? Promise.reject(opts.configError)
+      : client.call<T>(name, input).catch((e) => {
+          throw withVersions(e, opts.openCodeVersion)
+        })
   const rates = async () => [...parseRates(await opts.listModels().catch(() => []))]
   const dataset = async (req: SessionRequest, window?: SessionInput["window"]) =>
     read<Dataset>("session", {
@@ -63,7 +57,7 @@ export function createUsage(opts: UsageOptions) {
     close: () => client.close(),
     info: async (): Promise<Info> => {
       const host = hostname()
-      return { host, dbKey: `${host}:${resolvedPath(pathOf())}`, contractVersion: CONTRACT_VERSION }
+      return { host, dbKey: `${host}:${resolvedPath(path)}`, contractVersion: CONTRACT_VERSION }
     },
     totals: async (input: { tz?: string; now?: number }) => {
       // The viewer's clock only buckets the answer and ends the range.

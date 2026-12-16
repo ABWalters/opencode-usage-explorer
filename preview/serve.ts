@@ -1,11 +1,13 @@
 // Serves the RPC methods from the real OpenCode database, read-only, for the browser preview.
-// Run with: bun preview/serve.ts   (OPENCODE_USAGE_DB overrides the path; PORT overrides 5192)
+// Run with: bun preview/serve.ts   (a path argument picks the database; PORT overrides 5192)
+import { resolveConfig } from "../src/server/options.ts"
 import { createUsage } from "../src/server/usage.ts"
 import type { CallsRequest, ToolCallsRequest } from "../src/tool-types.ts"
 import type { SessionDayRequest, SessionRequest, SessionsRequest } from "../src/types.ts"
 
 // No model list outside the host, so listed rates are empty and the fallback prices apply.
-const usage = createUsage({ listModels: async () => [] })
+const config = resolveConfig({ database: process.argv[2] })
+const usage = createUsage({ ...config, listModels: async () => [] })
 
 const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type" }
 

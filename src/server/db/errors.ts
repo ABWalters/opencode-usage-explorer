@@ -1,7 +1,13 @@
 /** The OpenCode release the plugin was last tested with (see the supported-OpenCode decision). */
 const TESTED_OPENCODE = "2.4.2"
 
-type DbErrorCode = "unsupported-schema" | "warming" | "query" | "timeout" | "worker-crashed"
+type DbErrorCode =
+  | "unsupported-schema"
+  | "invalid-config"
+  | "warming"
+  | "query"
+  | "timeout"
+  | "worker-crashed"
 
 /**
  * A database failure with a code the caller can tell apart. The message is what the GUI shows in
@@ -18,6 +24,7 @@ export class DbError extends Error {
 
 const CODES: readonly string[] = [
   "unsupported-schema",
+  "invalid-config",
   "warming",
   "query",
   "timeout",

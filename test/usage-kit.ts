@@ -2,6 +2,7 @@ import type { Database } from "bun:sqlite"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { registerUsage, type ServerContext } from "../src/server/rpc.ts"
 import { createUsage } from "../src/server/usage.ts"
 import type { SessionsRequest } from "../src/types.ts"
 
@@ -20,7 +21,7 @@ async function withUsage<T>(
   const usage = createUsage({
     path,
     now: () => now,
-    cache: { enabled: false },
+    cache: NO_CACHE,
     listModels: async () => [],
   })
   try {
@@ -31,8 +32,30 @@ async function withUsage<T>(
   }
 }
 
+/** The cache off: nothing is read from or written to disk. */
+export const NO_CACHE = { root: "", enabled: false }
+
 export const totalsAt = (db: Database, now: number, tz?: string) =>
   withUsage(db, now, (u) => u.totals({ tz, now }))
 
 export const sessionsAt = (db: Database, now: number, req: SessionsRequest) =>
   withUsage(db, now, (u) => u.sessions(req))
+
+/** Registers the real handlers on a fake host and returns them by method name. */
+export async function handlers(options: unknown, version?: string) {
+  let got: Record<string, (input: never) => unknown> = {}
+  const ctx = {
+    app: version ? { version } : undefined,
+    options,
+    model: { list: async () => [] },
+    integration: { connection: {} },
+    rpc: {
+      register: async (_def: unknown, h: typeof got) => {
+        got = h
+        return { dispose() {} }
+      },
+    },
+  } as unknown as ServerContext
+  await registerUsage(ctx)
+  return got
+}

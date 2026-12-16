@@ -25,7 +25,7 @@ function usageAt(path: string, now: number) {
   return createUsage({
     path,
     now: () => now,
-    cache: { root: join(dir, "cache") },
+    cache: { root: join(dir, "cache"), enabled: true },
     listModels: async () => [],
   })
 }

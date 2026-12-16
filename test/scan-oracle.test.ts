@@ -51,7 +51,7 @@ test("Totals and Sessions equal a plain scan of the database", async () => {
   const usage = createUsage({
     path,
     now: () => NOW,
-    cache: { root: join(dir, "cache") },
+    cache: { root: join(dir, "cache"), enabled: true },
     listModels: async () => [],
   })
   for (let pass = 0; pass < 2; pass++) {

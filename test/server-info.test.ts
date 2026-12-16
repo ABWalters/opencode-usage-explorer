@@ -5,6 +5,7 @@ import { join } from "node:path"
 import { createUsage } from "../src/server/usage.ts"
 import { CONTRACT_VERSION } from "../src/wire/info.ts"
 import { fixture, opus, tokens } from "./server-fixture.ts"
+import { NO_CACHE } from "./usage-kit.ts"
 
 const dir = realpathSync(mkdtempSync(join(tmpdir(), "token-usage-info-")))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
@@ -24,7 +25,12 @@ const hostname = () => "box"
 describe("info", () => {
   test("reports the host and a dbKey with the real database path", async () => {
     const path = dbAt("a.db", [])
-    const info = await createUsage({ path, listModels: async () => [], hostname }).info()
+    const info = await createUsage({
+      path,
+      cache: NO_CACHE,
+      listModels: async () => [],
+      hostname,
+    }).info()
     expect(info).toEqual({
       host: "box",
       dbKey: `box:${join(dir, "a.db")}`,
@@ -36,14 +42,14 @@ describe("info", () => {
     const path = dbAt("linked.db", [])
     const link = join(dir, "link.db")
     symlinkSync(path, link)
-    const opts = { listModels: async () => [], hostname }
+    const opts = { listModels: async () => [], hostname, cache: NO_CACHE }
     const direct = await createUsage({ ...opts, path }).info()
     const viaLink = await createUsage({ ...opts, path: link }).info()
     expect(viaLink.dbKey).toBe(direct.dbKey)
   })
 
   test("two different database files give different keys", async () => {
-    const opts = { listModels: async () => [], hostname }
+    const opts = { listModels: async () => [], hostname, cache: NO_CACHE }
     const a = await createUsage({ ...opts, path: dbAt("one.db", []) }).info()
     const b = await createUsage({ ...opts, path: dbAt("two.db", []) }).info()
     expect(a.dbKey).not.toBe(b.dbKey)
@@ -51,7 +57,12 @@ describe("info", () => {
 
   test("a missing database does not throw; the unresolved path is used", async () => {
     const path = join(dir, "missing.db")
-    const info = await createUsage({ path, listModels: async () => [], hostname }).info()
+    const info = await createUsage({
+      path,
+      cache: NO_CACHE,
+      listModels: async () => [],
+      hostname,
+    }).info()
     expect(info.dbKey).toBe(`box:${path}`)
   })
 })
@@ -60,7 +71,7 @@ describe("totals honours now", () => {
   // Messages at CLOCK-2000 and CLOCK-500; the real clock is CLOCK, so the later one is in the
   // past by the clock but after a `now` given earlier. A message at CLOCK+500 is in the future.
   const path = dbAt("clock.db", [CLOCK - 2000, CLOCK - 500, CLOCK + 500])
-  const usage = createUsage({ path, listModels: async () => [], now: () => CLOCK })
+  const usage = createUsage({ path, cache: NO_CACHE, listModels: async () => [], now: () => CLOCK })
   const costs = (t: { rows: Array<{ cost: number }> }) => t.rows.reduce((n, r) => n + r.cost, 0)
 
   test("a message after the given now is excluded even before the real clock", async () => {
