@@ -20,7 +20,8 @@ export const Agg = z.object({
 })
 
 export const GROUPS_MAX = 90
-export const TOOLS_MAX = 100
+/** Tools one breakdown lists. */
+export const BREAKDOWN_TOOLS_MAX = 100
 
 /** A tool's totals and its groups (the biggest by calls, time and tokens; the rest only count). */
 export const ToolAgg = z.object({
@@ -39,7 +40,7 @@ export const ToolBreakdown = z.object({
   /** The root session the calls belong to. */
   id: str,
   calls: num,
-  tools: list(ToolAgg, TOOLS_MAX),
+  tools: list(ToolAgg, BREAKDOWN_TOOLS_MAX),
   hint: z.nullable(ShellHint),
 })
 

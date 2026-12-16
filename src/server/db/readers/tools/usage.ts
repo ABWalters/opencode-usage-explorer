@@ -1,6 +1,6 @@
 import type { Database } from "bun:sqlite"
 import { COUNTED_FROM, COUNTED_WHERE, tokenCount } from "../../usage-sql.ts"
-import type { Usage } from "../../../../model/tools/build.ts"
+import type { WallSpend } from "../../../../model/tools/build.ts"
 
 /**
  * Each session's exact usage, from its own assistant and compaction messages with tokens and a
@@ -12,7 +12,7 @@ export function readUsage(
   db: Database,
   ids: string[],
   created: Map<string, number>,
-): Map<string, Usage> {
+): Map<string, WallSpend> {
   const marks = ids.map(() => "?").join(",")
   const rows = db
     .query(

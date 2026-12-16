@@ -1,7 +1,7 @@
 import type { Agg } from "../../tool-types.ts"
 import { compact } from "../format.ts"
 import { metricValue } from "./aggregate.ts"
-import { type Call, isSub, type Metric } from "./types.ts"
+import { type Call, isSub, type ToolMetric } from "./types.ts"
 
 /** Run time: 18ms, 4.3s, 2m 05s, 3h 12m. */
 export function fmtMs(ms: number): string {
@@ -27,7 +27,7 @@ export const callsHead = (total: number | undefined, error: string | undefined) 
   total === undefined || error ? undefined : fmtCalls(total)
 
 /** An aggregate's value under the metric; a subagent's tokens are exact, so no tilde. */
-export function fmtValue(a: Agg, m: Metric): string {
+export function fmtValue(a: Agg, m: ToolMetric): string {
   const v = metricValue(a, m)
   if (m === "calls") return fmtCount(v)
   if (m === "time") return fmtMs(v)

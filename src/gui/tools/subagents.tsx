@@ -2,7 +2,7 @@ import { createMemo, createSignal, For, Show } from "solid-js"
 import { usd } from "../../model/format.ts"
 import { byMetric, peakOf } from "../../model/tools/aggregate.ts"
 import { fmtCount, fmtMs } from "../../model/tools/format.ts"
-import { type Metric, SUBAGENT } from "../../model/tools/types.ts"
+import { type ToolMetric, SUBAGENT } from "../../model/tools/types.ts"
 import type { ToolAgg } from "../../tool-types.ts"
 import type { ListFn } from "../state/use-tool-calls.ts"
 import { GroupRow } from "./rows.tsx"
@@ -14,7 +14,7 @@ import { GroupRow } from "./rows.tsx"
  */
 export function Subagents(props: {
   tool: ToolAgg | undefined
-  m: Metric
+  m: ToolMetric
   list: ListFn
   onSeeAll: (tool?: string, group?: string) => void
 }) {

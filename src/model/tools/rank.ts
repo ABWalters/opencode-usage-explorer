@@ -1,5 +1,5 @@
 import { CALLS_PAGE_MAX, type CallsPage, type CallsRequest } from "../../tool-types.ts"
-import { type Call, isSub, type Metric, type SortKey } from "./types.ts"
+import { type Call, isSub, type ToolMetric, type SortKey } from "./types.ts"
 
 const KEY: Record<SortKey, (c: Call) => number> = {
   slowest: (c) => c.ms,
@@ -14,7 +14,7 @@ export const SORTS: { id: SortKey; label: string }[] = [
 ]
 
 /** What a metric calls "worst": the latest calls, the slowest, the largest. */
-export const WORST: Record<Metric, { sort: SortKey; head: string }> = {
+export const WORST: Record<ToolMetric, { sort: SortKey; head: string }> = {
   calls: { sort: "newest", head: "Latest 3" },
   time: { sort: "slowest", head: "Slowest 3" },
   tokens: { sort: "largest", head: "Largest 3" },

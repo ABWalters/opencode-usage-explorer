@@ -2,18 +2,18 @@ import type { AgentRow, Dataset } from "../types.ts"
 
 export type { AgentRow } from "../types.ts"
 
-export type Usage = { tokens: number; cost: number }
+export type Spend = { tokens: number; cost: number }
 export type Extent = { messages: number; first: number; last: number }
 
 /** The key of the entry that cost the most, then used the most. */
-export const topModel = (m: Map<number, Usage>) =>
+export const topModel = (m: Map<number, Spend>) =>
   [...m.entries()].sort((a, b) => b[1].cost - a[1].cost || b[1].tokens - a[1].tokens)[0]?.[0]
 
 /** Every session of the tree that sent or was dispatched, root first. */
 export function agentRows(
   ds: Dataset,
   session: number,
-  perUnit: Map<number, Map<number, Usage>>,
+  perUnit: Map<number, Map<number, Spend>>,
   span: Map<number, Extent>,
 ): AgentRow[] {
   const agents: AgentRow[] = []

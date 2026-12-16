@@ -4,7 +4,7 @@ import { groupOf } from "./group.ts"
 import type { Call } from "./types.ts"
 
 /** Exact usage of one session of the tree, from its own messages. */
-export type Usage = { tokens: number; cost: number; wall: number }
+export type WallSpend = { tokens: number; cost: number; wall: number }
 
 /** What the call builder needs to know about a session: its agent name and depth in the tree. */
 export type UnitFacts = { agent: string; depth: number }
@@ -21,7 +21,7 @@ export const agentName = (u: UnitFacts) => u.agent || (u.depth === 0 ? "main" : 
 export function buildCalls(
   data: ToolCallsData,
   units: UnitFacts[],
-  usage: Map<string, Usage>,
+  usage: Map<string, WallSpend>,
 ): Call[] {
   const agents = new Map(
     data.units.map((id, i) => [id, agentName(units[i] ?? { agent: "", depth: 1 })]),

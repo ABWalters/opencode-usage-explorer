@@ -1,13 +1,11 @@
 import type { AgentRow, IdleGap, SessionDetail } from "../types.ts"
-import { IDLE_MAX } from "../wire/session.ts"
+import { IDLE_MAX, SESSION_TOOLS_MAX } from "../wire/session.ts"
 
 /**
  * The most sessions one detail lists, ancestors included. Below the contract's `AGENTS_MAX`, so a
  * list kept at this size can never fail the host's check. The rest only count in the totals.
  */
 export const AGENTS_KEEP = 300
-/** The contract's `tools` list bound: the most distinct tool names one detail lists. */
-export const TOOLS_MAX = 300
 
 /**
  * The sessions to list: the costliest `AGENTS_KEEP` (tokens break ties), each with the chain of its
@@ -57,6 +55,6 @@ export function bounded(d: SessionDetail | null): SessionDetail | null {
     agents: renumberAgents(agents),
     omittedAgents: d.agents.length - agents.length,
     idle: keptIdle(d.idle),
-    tools: d.tools.slice(0, TOOLS_MAX),
+    tools: d.tools.slice(0, SESSION_TOOLS_MAX),
   }
 }

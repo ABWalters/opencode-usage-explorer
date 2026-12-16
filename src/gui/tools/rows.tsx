@@ -1,7 +1,7 @@
 import { createSignal, Show } from "solid-js"
 import { metricValue } from "../../model/tools/aggregate.ts"
 import { fmtCalls, fmtCount, fmtMs, fmtValue } from "../../model/tools/format.ts"
-import { isSub, type Metric } from "../../model/tools/types.ts"
+import { isSub, type ToolMetric } from "../../model/tools/types.ts"
 import type { Agg } from "../../tool-types.ts"
 import type { ListFn } from "../state/use-tool-calls.ts"
 import { Bar, Name } from "./parts.tsx"
@@ -10,7 +10,7 @@ import { Worst } from "./worst.tsx"
 /** One row of a ranked list: name, share bar, value, and a chevron when it opens. */
 export function AggRow(props: {
   a: Agg
-  m: Metric
+  m: ToolMetric
   whole: number
   label: string
   sub?: boolean
@@ -64,7 +64,7 @@ export function MoreRow(props: {
 export function GroupRow(props: {
   a: Agg
   tool: string
-  m: Metric
+  m: ToolMetric
   whole: number
   mono?: boolean
   sub?: boolean

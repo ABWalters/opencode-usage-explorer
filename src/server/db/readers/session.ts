@@ -2,7 +2,7 @@ import type { Database } from "bun:sqlite"
 import type { Dataset, Rate, Row, SessionInfo, SessionRequest } from "../../../types.ts"
 import { readMeta, type SessionMeta } from "./meta.ts"
 import { createModelIndex } from "../../model-index.ts"
-import { readCompactions, readRawRows, readToolCounts } from "./session-rows.ts"
+import { readCompactions, readSessionRows, readToolCounts } from "./session-rows.ts"
 import { treeUnits } from "./session-units.ts"
 
 type Window = { from: number; to: number }
@@ -28,7 +28,7 @@ export function sessionDataset(
 
   const rows: Row[] = []
   let inWindow = 0
-  for (const r of readRawRows(db, ids, window)) {
+  for (const r of readSessionRows(db, ids, window)) {
     if (!r.provider || !r.model) continue
     if (r.type === "compaction") inWindow++
     rows.push({

@@ -1,7 +1,7 @@
 import { For, Show } from "solid-js"
 import { fmtCount } from "../../model/tools/format.ts"
 import { WORST } from "../../model/tools/rank.ts"
-import type { Metric } from "../../model/tools/types.ts"
+import type { ToolMetric } from "../../model/tools/types.ts"
 import { createLoad } from "../state/load.ts"
 import type { ListFn } from "../state/use-tool-calls.ts"
 import { RetryButton } from "../ui/retry.tsx"
@@ -15,7 +15,7 @@ export function Worst(props: {
   tool: string
   group: string
   n: number
-  m: Metric
+  m: ToolMetric
   list: ListFn
   openCall: number | null
   onCall: (id: number | null) => void

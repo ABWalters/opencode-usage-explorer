@@ -1,7 +1,7 @@
 import type { Agg } from "../../tool-types.ts"
-import type { Call, Metric } from "./types.ts"
+import type { Call, ToolMetric } from "./types.ts"
 
-export const METRICS: { id: Metric; label: string }[] = [
+export const METRICS: { id: ToolMetric; label: string }[] = [
   { id: "calls", label: "Calls" },
   { id: "time", label: "Time" },
   { id: "tokens", label: "Est. tokens" },
@@ -28,15 +28,15 @@ export function aggregate(tool: string, group: string, calls: Call[]): Agg {
   }
 }
 
-export const metricValue = (a: Agg, m: Metric) =>
+export const metricValue = (a: Agg, m: ToolMetric) =>
   m === "calls" ? a.n : m === "time" ? a.ms : a.tok
 
 /** The largest value under the metric in a list: the bar length that means "all of it". */
-export const peakOf = (aggs: Agg[], m: Metric) =>
+export const peakOf = (aggs: Agg[], m: ToolMetric) =>
   aggs.reduce((n, a) => Math.max(n, metricValue(a, m)), 0)
 
 /** Biggest first under the metric, then most calls, then by name. */
-export const byMetric = (m: Metric) => (a: Agg, b: Agg) =>
+export const byMetric = (m: ToolMetric) => (a: Agg, b: Agg) =>
   metricValue(b, m) - metricValue(a, m) || b.n - a.n || a.group.localeCompare(b.group)
 
 /** Splits a list by a key, keeping each key's calls in their order. */

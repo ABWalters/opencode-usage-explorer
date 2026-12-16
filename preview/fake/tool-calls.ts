@@ -1,5 +1,5 @@
 import { breakdownOf } from "../../src/model/tools/breakdown.ts"
-import { buildCalls, type Usage } from "../../src/model/tools/build.ts"
+import { buildCalls, type WallSpend } from "../../src/model/tools/build.ts"
 import { pageOf } from "../../src/model/tools/rank.ts"
 import type { Call } from "../../src/model/tools/types.ts"
 import type {
@@ -105,8 +105,8 @@ function callsOf(s: StoredSession): ToolCallRow[] {
 }
 
 /** The same usage the server reads per session: tokens, cost and wall time from its rows. */
-function usageOf(s: StoredSession): Map<string, Usage> {
-  const usage = new Map<string, Usage>()
+function usageOf(s: StoredSession): Map<string, WallSpend> {
+  const usage = new Map<string, WallSpend>()
   s.rows.forEach((r) => {
     const id = s.units[r.u]?.id
     if (!id) return

@@ -1,7 +1,7 @@
 import type { Database } from "bun:sqlite"
 import { describe, expect, test } from "bun:test"
 import { readToolCounts } from "../src/server/db/readers/session-rows.ts"
-import { readRawRows } from "../src/server/db/readers/tools/raw.ts"
+import { readToolRows } from "../src/server/db/readers/tools/raw.ts"
 import { fixture } from "./server-fixture.ts"
 
 /** A tool call stored as a `session_part` row (the part form, not the inline form). */
@@ -68,7 +68,7 @@ describe("tool calls stored inline or as session_part rows", () => {
   })
 
   test("raw rows come from both shapes, timed from the part's own clock when it has one", () => {
-    const rows = readRawRows(mixedDb(), ["root", "child"])
+    const rows = readToolRows(mixedDb(), ["root", "child"])
     expect(rows.map((r) => [r.u, r.tool, r.at, r.status])).toEqual([
       [0, "read", 1000, "ok"],
       [0, "shell", 1000, "error"],

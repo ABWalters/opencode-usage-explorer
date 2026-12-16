@@ -11,7 +11,7 @@ import type {
 } from "../../../tool-types.ts"
 import { readMeta, type SessionMeta } from "./meta.ts"
 import { createCallCache } from "./tools/cache.ts"
-import { readRawRows } from "./tools/raw.ts"
+import { readToolRows } from "./tools/raw.ts"
 import { readStamp, readUsage } from "./tools/usage.ts"
 import { sessionTree } from "./tree.ts"
 
@@ -29,7 +29,7 @@ function unitFacts(byId: Map<string, SessionMeta>, ids: string[]): UnitFacts[] {
 function treeCalls(db: Database, meta: SessionMeta[], root: string, ids: string[]): Call[] {
   const byId = new Map(meta.map((s) => [s.id, s]))
   const created = new Map(ids.map((id) => [id, byId.get(id)?.created ?? 0]))
-  const data = { id: root, units: ids, calls: readRawRows(db, ids) }
+  const data = { id: root, units: ids, calls: readToolRows(db, ids) }
   return buildCalls(data, unitFacts(byId, ids), readUsage(db, ids, created))
 }
 

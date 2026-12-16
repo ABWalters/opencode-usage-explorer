@@ -4,7 +4,7 @@ import type { Call as WireCall, SortKey as WireSortKey } from "../../tool-types.
 export type Call = WireCall
 export type SortKey = WireSortKey
 
-export type Metric = "calls" | "time" | "tokens"
+export type ToolMetric = "calls" | "time" | "tokens"
 
 export const SUBAGENT = "subagent"
 export const isSub = (c: Pick<Call, "tool">) => c.tool === SUBAGENT

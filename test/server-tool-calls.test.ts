@@ -2,14 +2,14 @@ import type { Database } from "bun:sqlite"
 import { describe, expect, test } from "bun:test"
 import { readMeta } from "../src/server/db/readers/meta.ts"
 import { createToolCalls } from "../src/server/db/readers/tool-calls.ts"
-import { readRawRows } from "../src/server/db/readers/tools/raw.ts"
+import { readToolRows } from "../src/server/db/readers/tools/raw.ts"
 import { sessionTree } from "../src/server/db/readers/tree.ts"
 import { fixture, tree } from "./server-fixture.ts"
 
 /** The raw rows of a tree, as the server reads them before it builds calls. */
 function readToolCalls(db: Database, req: { id: string }) {
   const units = sessionTree(readMeta(db), req.id)
-  return { id: req.id, units, calls: readRawRows(db, units) }
+  return { id: req.id, units, calls: readToolRows(db, units) }
 }
 
 const part = (name: string, state: unknown, extra: Record<string, unknown> = {}) => ({

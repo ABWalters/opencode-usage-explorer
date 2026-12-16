@@ -1,7 +1,7 @@
 import {
   type Agg,
+  BREAKDOWN_TOOLS_MAX,
   GROUPS_MAX,
-  TOOLS_MAX,
   type ToolAgg,
   type ToolBreakdown,
 } from "../../tool-types.ts"
@@ -33,5 +33,10 @@ export function breakdownOf(id: string, calls: Call[]): ToolBreakdown {
   const tools = [...split(calls, (c) => c.tool)]
     .map(([tool, cs]) => toolAgg(tool, cs))
     .sort((a, b) => b.n - a.n || a.tool.localeCompare(b.tool))
-  return { id, calls: calls.length, tools: tools.slice(0, TOOLS_MAX), hint: shellHint(calls) }
+  return {
+    id,
+    calls: calls.length,
+    tools: tools.slice(0, BREAKDOWN_TOOLS_MAX),
+    hint: shellHint(calls),
+  }
 }

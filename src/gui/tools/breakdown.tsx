@@ -1,6 +1,6 @@
 import { createMemo, createSignal, For, Show } from "solid-js"
 import { byMetric, METRICS, peakOf } from "../../model/tools/aggregate.ts"
-import { type Metric, SUBAGENT } from "../../model/tools/types.ts"
+import { type ToolMetric, SUBAGENT } from "../../model/tools/types.ts"
 import type { ToolBreakdown } from "../../tool-types.ts"
 import { TOP_ROWS } from "../state/ui.ts"
 import type { ListFn } from "../state/use-tool-calls.ts"
@@ -19,7 +19,7 @@ export function Breakdown(props: {
   list: ListFn
   onSeeAll: (tool?: string, group?: string) => void
 }) {
-  const [metric, setMetric] = createSignal<Metric>("time")
+  const [metric, setMetric] = createSignal<ToolMetric>("time")
   const tools = createMemo(() => props.breakdown.tools.filter((t) => t.tool !== SUBAGENT))
   const rows = createMemo(() => [...tools()].sort(byMetric(metric())))
   const [tool, setTool] = createSignal<string | null>(

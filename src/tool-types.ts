@@ -3,7 +3,7 @@
 import type * as z from "zod/mini"
 import type * as tools from "./wire/tools.ts"
 
-export { CALLS_PAGE_MAX, GROUPS_MAX, TOOLS_MAX } from "./wire/tools.ts"
+export { CALLS_PAGE_MAX, BREAKDOWN_TOOLS_MAX, GROUPS_MAX } from "./wire/tools.ts"
 
 export type ToolCallStatus = z.infer<typeof tools.ToolStatus>
 export type Agg = z.infer<typeof tools.Agg>

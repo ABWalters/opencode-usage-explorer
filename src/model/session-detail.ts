@@ -1,7 +1,8 @@
 import type { Dataset, SessionDetail } from "../types.ts"
-import { agentRows, type Extent, topModel, type Usage } from "./agents.ts"
+import { agentRows, type Extent, topModel, type Spend } from "./agents.ts"
 import { driversOf } from "./drivers.ts"
-import { ACTIVITY_BINS, idleGaps, warpTime } from "./idle.ts"
+import { ACTIVITY_BINS } from "../wire/session.ts"
+import { idleGaps, warpTime } from "./idle.ts"
 import { rowTokens } from "./rows.ts"
 import { MINUTE } from "../shared/time.ts"
 
@@ -18,8 +19,8 @@ export function sessionDetail(ds: Dataset, session: number): SessionDetail | nul
   let cost = 0
   let total = 0
   let peak = 0
-  const perModel = new Map<number, Usage>()
-  const perUnit = new Map<number, Map<number, Usage>>()
+  const perModel = new Map<number, Spend>()
+  const perUnit = new Map<number, Map<number, Spend>>()
   const span = new Map<number, Extent>()
   for (const r of rows) {
     cost += r.cost
@@ -29,7 +30,7 @@ export function sessionDetail(ds: Dataset, session: number): SessionDetail | nul
     m.tokens += rowTokens(r)
     m.cost += r.cost
     perModel.set(r.m, m)
-    const models = perUnit.get(r.u) ?? new Map<number, Usage>()
+    const models = perUnit.get(r.u) ?? new Map<number, Spend>()
     const um = models.get(r.m) ?? { tokens: 0, cost: 0 }
     um.tokens += rowTokens(r)
     um.cost += r.cost

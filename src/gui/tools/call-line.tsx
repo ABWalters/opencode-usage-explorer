@@ -3,7 +3,7 @@ import { fmtDayTime } from "../../model/dates.ts"
 import { usd } from "../../model/format.ts"
 import { fmtCallTokens, fmtMs } from "../../model/tools/format.ts"
 import { rowLabel } from "../../model/tools/label.ts"
-import { type Call, isSub, type Metric } from "../../model/tools/types.ts"
+import { type Call, isSub, type ToolMetric } from "../../model/tools/types.ts"
 import { Flag, Name } from "./parts.tsx"
 
 /** A call's name in a row: its command without the set-up. The whole label shows on expand. */
@@ -39,7 +39,12 @@ export function FullCall(props: { call: Call }) {
 }
 
 /** One call as two lines: what it ran with how long and how big, then when, who and any flag. */
-export function CallLine(props: { call: Call; m?: Metric; open: boolean; onToggle: () => void }) {
+export function CallLine(props: {
+  call: Call
+  m?: ToolMetric
+  open: boolean
+  onToggle: () => void
+}) {
   const c = () => props.call
   return (
     <li class="tc-call">

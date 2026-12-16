@@ -34,6 +34,10 @@ export const IdleGap = z.object({ from: num, to: num })
 /** The most subagents (and idle gaps) one detail lists; the rest only count in the totals. */
 export const AGENTS_MAX = 600
 export const IDLE_MAX = 500
+/** Distinct tool names one detail lists. */
+export const SESSION_TOOLS_MAX = 300
+/** Columns in the root session's activity strip. */
+export const ACTIVITY_BINS = 48
 
 export const SessionDetail = z.object({
   first: num,
@@ -48,9 +52,9 @@ export const SessionDetail = z.object({
   hitRate: num,
   peakContext: num,
   /** The root session's own messages per slice of the timeline axis (idle gaps squeezed). */
-  activity: list(num, 48),
+  activity: list(num, ACTIVITY_BINS),
   idle: list(IdleGap, IDLE_MAX),
-  tools: list(z.tuple([str, num]), 300),
+  tools: list(z.tuple([str, num]), SESSION_TOOLS_MAX),
   compactions: num,
   /** Every session in the tree, root first. Their own usage adds up to `tokens` and `cost`. */
   agents: list(AgentRow, AGENTS_MAX),

@@ -23,7 +23,7 @@ const marksOf = (ids: string[]) => ids.map(() => "?").join(",")
  * The tree's messages that carry usage, in time order. With `window`, only those that started in
  * [from, to): the index on (session, time) keeps that read to the window.
  */
-export function readRawRows(
+export function readSessionRows(
   db: Database,
   ids: string[],
   window?: { from: number; to: number },

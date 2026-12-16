@@ -1,6 +1,6 @@
 import { createMemo, createSignal, For, Show } from "solid-js"
 import { byMetric, peakOf } from "../../model/tools/aggregate.ts"
-import type { Metric } from "../../model/tools/types.ts"
+import type { ToolMetric } from "../../model/tools/types.ts"
 import type { ToolAgg } from "../../tool-types.ts"
 import { TOP_ROWS } from "../state/ui.ts"
 import type { ListFn } from "../state/use-tool-calls.ts"
@@ -10,7 +10,7 @@ import { Worst } from "./worst.tsx"
 /** The groups inside one open tool; a tool with a single group opens straight onto its calls. */
 export function Groups(props: {
   tool: ToolAgg
-  m: Metric
+  m: ToolMetric
   list: ListFn
   onSeeAll: (tool: string, group?: string) => void
 }) {
