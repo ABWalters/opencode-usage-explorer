@@ -19,7 +19,7 @@
 <p align="center"><sub>The demo and the smaller screenshots use synthetic preview data.</sub></p>
 
 <p align="center">
-  <img src="docs/images/totals.png" alt="Usage Explorer Totals view with synthetic preview data: tokens in the last 7 days, a heatmap, tokens per day by model, and a by-model table" width="720">
+  <img src="docs/images/totals.png" alt="Usage Explorer Totals view with synthetic preview data: tokens in the last 7 days, tokens per day by model, and a by-model table" width="720">
 </p>
 <p align="center"><sub>Totals on synthetic preview data.</sub></p>
 
@@ -40,8 +40,9 @@ page and in the **+** menu.
 
 ## What you get
 
-- **Totals.** Tokens or dollars for the last 24 hours, 7 or 30 days, today, this week or this month, with arrows to step back. A heatmap of the last 46 weeks,
-  a stacked per-day chart split by model, and a by-model table with input, output, cache and cost.
+- **Totals.** Tokens or dollars for the last 24 hours, 7 or 30 days, or for today or this week. Step back
+  with the arrows, one day or one week at a time. A stacked per-day chart split by model, and a by-model
+  table with input, output, cache and cost.
   Click a model to focus it. One click flips every number between tokens and cost.
 - **Plan limits ring.** Your Claude and Codex 5-hour and weekly windows, with the time to reset, in
   one ring in the header. Hover for a tooltip, click for every window. Amber from 80% used, red at 100%.
@@ -54,8 +55,8 @@ page and in the **+** menu.
   web fetches by host. Switch between calls, time and estimated tokens.
 - **Several machines.** If Desktop is connected to more than one server, pick whose usage to show.
   Plan limits fall back to the next online machine.
-- **Fast on large databases.** Recent usage is read live in a background worker. Finished days are
-  kept in small cache files, so long ranges load faster (see [the decision](docs/decisions/2026-12-16-live-reads-closed-day-cache.md)).
+- **Fast on large databases.** Every read is live, in a background worker, and covers at most 30 days.
+  Nothing is cached (see [the decision](docs/decisions/2026-12-16-live-reads-capped-at-30-days.md)).
 
 <p align="center">
   <img src="docs/images/plan-limits.png" alt="The plan limits popover showing Claude and Codex 5-hour and weekly windows" width="420">
@@ -86,25 +87,31 @@ uses experimental OpenCode host APIs, so a change in OpenCode can break the pane
 
 ## Configuration
 
-Usage Explorer needs no configuration. You can set two options in the plugin entry of your
-OpenCode config (`opencode.jsonc`). These are the only options; there are no environment
+Usage Explorer needs no configuration. You can set one option in the plugin entry of your
+OpenCode config (`opencode.jsonc`). It is the only option; there are no environment
 variables of our own.
 
 ```jsonc
 {
-  "plugins": [{ "package": "opencode-usage-explorer", "options": { "cache": false } }],
+  "plugins": [
+    {
+      "package": "opencode-usage-explorer",
+      "options": { "database": "~/.local/share/opencode/opencode.db" },
+    },
+  ],
 }
 ```
 
-| Option     | Value                       | Default                                                                                                                       |
-| ---------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `database` | A file path                 | The database OpenCode itself uses (read-only)                                                                                 |
-| `cache`    | `false`, `true` or a folder | `true`: cache files of finished days in `$XDG_CACHE_HOME/opencode/usage-explorer` (`~/.cache` if unset). `false` turns it off |
-
-The cache holds one JSON file per finished UTC day, with totals only (no message text, titles or
-tool input). It is safe to delete.
+| Option     | Value       | Default                                       |
+| ---------- | ----------- | --------------------------------------------- |
+| `database` | A file path | The database OpenCode itself uses (read-only) |
 
 See docs/configuration.md for the details.
+
+## What counts as usage
+
+Only assistant messages count, as in OpenCode's own stats. Compaction messages do not count. A fork's
+copied messages count once, and a negative token count counts as zero.
 
 ## Privacy
 
@@ -124,12 +131,12 @@ are always shown.
 **Why do plan limits not show?** You need to be signed in to Claude or Codex through OpenCode.
 A provider you have not connected shows as signed out; a failing endpoint shows the reason.
 
-**How far back does it go?** The last 400 days in Totals. The first open on a big database can show
-a progress message while older days are read. Newest days come first.
+**How far back does it go?** Each Totals or Sessions view covers at most 30 days. Step back by calendar
+day or week to see older days. Session detail covers the whole session. The limit keeps live reads
+fast (see [the decision](docs/decisions/2026-12-16-live-reads-capped-at-30-days.md)).
 
-**Does it slow OpenCode down?** The plugin reads the database in a background Worker, so a slow read
-does not hold up the OpenCode server. Finished days are kept in a small cache, and a missing or
-damaged cache file is read again, never shown as an error.
+**Does it slow OpenCode down?** The plugin reads the database live in a background Worker, so a slow
+read does not hold up the OpenCode server. Nothing is cached on disk.
 
 **Does it work with OpenCode 1?** No. Use V2.
 
@@ -158,8 +165,7 @@ pnpm preview-api     # same harness on your real database, served on :5192
 Load a local checkout with `"plugins": ["/path/to/opencode-usage-explorer"]` in `opencode.jsonc`. Layout:
 `index.ts` (server entry), `gui.tsx` (GUI entry), `src/wire/contract.ts` (RPC), `src/shared/` (constants and
 helpers, no imports), `src/wire/` (schemas for each call), `src/model/` (pure logic, no I/O),
-`src/server/` (RPC, options, plan limits), `src/server/db/` (the only code that reads the database
-or the cache), `src/gui/` (panel), `src/gui/ui/` (shared building blocks), `src/fleet/` (machine
+`src/server/` (RPC, options, plan limits), `src/server/db/` (the only code that reads the database), `src/gui/` (panel), `src/gui/ui/` (shared building blocks), `src/fleet/` (machine
 selection), `preview/` (harness). Behaviour is specified in [`docs/specs/`](docs/specs/index.md), decisions in
 [`docs/decisions/`](docs/decisions/).
 
