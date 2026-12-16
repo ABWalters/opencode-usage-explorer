@@ -20,7 +20,7 @@ const merge = (base: Capacity, answer: Capacity): Capacity => ({
  * rejects or does not answer in time is skipped; the call rejects only when every one did.
  */
 export async function readCapacity(
-  views: ServerView[],
+  views: Array<ServerView>,
   force: boolean,
   timeoutMs = CALL_TIMEOUT_MS,
 ): Promise<Capacity> {

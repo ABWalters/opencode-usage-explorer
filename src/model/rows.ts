@@ -11,10 +11,10 @@ export const rowValue = (r: Slice, metric: Metric) => (metric === "cost" ? r.cos
 
 /** Rows inside the range, optionally for one model (index into `Dataset.models`). */
 export function rowsIn<T extends Slice>(
-  rows: T[],
+  rows: Array<T>,
   range: { start: number; end: number },
   model: number | null = null,
-): T[] {
+): Array<T> {
   return rows.filter(
     (r) => r.t >= range.start && r.t <= range.end && (model === null || r.m === model),
   )

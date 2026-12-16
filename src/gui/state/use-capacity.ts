@@ -39,7 +39,7 @@ export function useCapacity(
   })
   onCleanup(core.close)
 
-  const providers = (): ProviderCapacity[] | undefined =>
+  const providers = (): Array<ProviderCapacity> | undefined =>
     state().data?.providers ?? (state().failed ? unreadable() : undefined)
   return {
     providers,

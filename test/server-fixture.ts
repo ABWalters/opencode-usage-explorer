@@ -9,7 +9,7 @@ export const tokens = (input: number, output: number) => ({
   cache: { read: 10, write: 2 },
 })
 
-export function fixture(sessions: string[][] = [], path = ":memory:") {
+export function fixture(sessions: Array<Array<string>> = [], path = ":memory:") {
   const db = new Database(path)
   db.run(
     "CREATE TABLE session_v2 (id TEXT, parent_id TEXT, fork_session_id TEXT, title TEXT, agent TEXT, time_created INTEGER)",

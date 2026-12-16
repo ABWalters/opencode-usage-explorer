@@ -39,7 +39,7 @@ export function createCapacity(opts: CapacityOptions) {
   const now = opts.now ?? Date.now
   const fetcher = opts.fetch ?? fetch
   const api = opts.connection
-  const slots: Slot[] = [claudeProvider, codexProvider].map((provider) => ({ provider }))
+  const slots: Array<Slot> = [claudeProvider, codexProvider].map((provider) => ({ provider }))
 
   const failed = (provider: Provider, reason: ErrorReason): ProviderCapacity => ({
     id: provider.id,

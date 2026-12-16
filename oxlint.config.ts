@@ -40,7 +40,6 @@ export default defineConfig({
         "react/purity": "off",
         "react/refs": "off",
         "react/rules-of-hooks": "off",
-        "typescript/array-type": "off",
         "typescript/await-thenable": "off",
         "typescript/no-floating-promises": "off",
         "typescript/no-import-type-side-effects": "off",

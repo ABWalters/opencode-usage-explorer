@@ -33,7 +33,7 @@ type SessionsSource = {
 
 type SessionsInput = {
   /** The Totals model list: its order sets the colours and the model filter. */
-  models: Accessor<ModelInfo[]>
+  models: Accessor<Array<ModelInfo>>
   range: Accessor<Range>
   metric: Accessor<Metric>
   model: Accessor<number | null>
@@ -72,7 +72,7 @@ export function useSessions(source: SessionsSource, input: SessionsInput) {
   const top = createMemo(() => {
     const data = list.data()
     if (!data) {
-      return { top: [] as SessionListItem[], total: 0 }
+      return { top: [] as Array<SessionListItem>, total: 0 }
     }
     const m = input.metric()
     const all = data.sessions

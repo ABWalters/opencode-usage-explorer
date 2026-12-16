@@ -4,7 +4,7 @@ import { MODELS_MAX } from "../wire/shared.ts"
 import { SLICES_MAX } from "../wire/totals.ts"
 import { OTHER_MODEL } from "../model/model-key.ts"
 
-type Bounded = { models: ModelInfo[]; rows: Slice[] }
+type Bounded = { models: Array<ModelInfo>; rows: Array<Slice> }
 
 /**
  * Brings Totals inside the contract's limits. `models` is largest first and `rows` sorted by time
@@ -12,17 +12,17 @@ type Bounded = { models: ModelInfo[]; rows: Slice[] }
  * the list, so the big ones keep their colours). Past `SLICES_MAX`, the oldest buckets are dropped,
  * whole, so no bucket is left half there.
  */
-export function boundTotals(models: ModelInfo[], rows: Slice[]): Bounded {
+export function boundTotals(models: Array<ModelInfo>, rows: Array<Slice>): Bounded {
   const folded = models.length > MODELS_MAX ? foldSmallest(models, rows) : { models, rows }
   return { models: folded.models, rows: dropOldest(folded.rows) }
 }
 
 const FIELDS = ["input", "output", "reasoning", "cacheRead", "cacheWrite", "cost"] as const
 
-function foldSmallest(models: ModelInfo[], rows: Slice[]): Bounded {
+function foldSmallest(models: Array<ModelInfo>, rows: Array<Slice>): Bounded {
   const other = MODELS_MAX - 1
   const sums = new Map<number, Slice>()
-  const kept: Slice[] = []
+  const kept: Array<Slice> = []
   for (const r of rows) {
     if (r.m < other) {
       kept.push(r)
@@ -49,7 +49,7 @@ function foldSmallest(models: ModelInfo[], rows: Slice[]): Bounded {
   }
 }
 
-function dropOldest(rows: Slice[]): Slice[] {
+function dropOldest(rows: Array<Slice>): Array<Slice> {
   if (rows.length <= SLICES_MAX) {
     return rows
   }

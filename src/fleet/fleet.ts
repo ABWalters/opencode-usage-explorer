@@ -6,9 +6,9 @@ import { CALL_TIMEOUT_MS, PROBE_TIMEOUT_MS, withTimeout } from "./timeout.ts"
 import type { Machine, UsageApi } from "./types.ts"
 
 /** Keeps the first online machine of each database; offline machines are always kept. */
-function dedupe(probes: Probe[]): Machine[] {
+function dedupe(probes: Array<Probe>): Array<Machine> {
   const seen = new Set<string>()
-  const machines: Machine[] = []
+  const machines: Array<Machine> = []
   for (const { machine, dbKey } of probes) {
     if (dbKey !== undefined) {
       if (seen.has(dbKey)) {
@@ -34,7 +34,7 @@ export function createFleet(
   const localIds = new Set<string>()
 
   /** The listed server ids in list order. Also records which of them are local. */
-  const listIds = (): readonly string[] => {
+  const listIds = (): ReadonlyArray<string> => {
     const ids = source.list()
     for (const id of ids) {
       if (source.get(id)?.local) {
@@ -45,7 +45,7 @@ export function createFleet(
   }
 
   /** The same ids with the local ones first, each group in its own order. */
-  const localFirst = (ids: readonly string[]) => [
+  const localFirst = (ids: ReadonlyArray<string>) => [
     ...ids.filter((id) => localIds.has(id)),
     ...ids.filter((id) => !localIds.has(id)),
   ]

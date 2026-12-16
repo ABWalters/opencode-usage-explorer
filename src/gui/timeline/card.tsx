@@ -9,7 +9,7 @@ import { NO_ACTIVITY_IN_RANGE } from "../copy/activity.ts"
 import { laneColor, laneInitial, laneName, unitOf } from "./labels.ts"
 
 /** The hovered (or pinned) lane's details, under the timeline. */
-export function Card(props: { lane: Lane | undefined; models: ModelInfo[]; metric: Metric }) {
+export function Card(props: { lane: Lane | undefined; models: Array<ModelInfo>; metric: Metric }) {
   const fmt = (n: number) => valueText(n, props.metric)
   const unit = () => unitOf(props.metric)
   const model = (l: Lane) => props.models[l.model]

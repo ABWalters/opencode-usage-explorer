@@ -17,8 +17,8 @@ export function agentRows(
   session: number,
   perUnit: Map<number, Map<number, Spend>>,
   span: Map<number, Extent>,
-): AgentRow[] {
-  const agents: AgentRow[] = []
+): Array<AgentRow> {
+  const agents: Array<AgentRow> = []
   ds.units.forEach((u, unit) => {
     if (u.s !== session) {
       return

@@ -3,7 +3,7 @@ import { For } from "solid-js"
 /** A two-way pill: the highlight slides to the selected side. Its width comes from `--tu-pill`. */
 export function Segmented<T extends string>(props: {
   label: string
-  options: { id: T; label: string }[]
+  options: Array<{ id: T; label: string }>
   value: T
   onPick: (id: T) => void
 }) {

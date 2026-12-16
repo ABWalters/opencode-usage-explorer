@@ -77,7 +77,7 @@ export function createUsage(opts: UsageOptions) {
     },
     totals: async ({ tz, from, to, bar }: TotalsRequest) => {
       assertWindow(from, to)
-      return foldTotals(await read<QuarterRow[]>("totals", { from, to }), tz, bar)
+      return foldTotals(await read<Array<QuarterRow>>("totals", { from, to }), tz, bar)
     },
     sessions: async (input: SessionsRequest) => {
       const { from, to } = input

@@ -14,7 +14,7 @@ export type CapacityScenario =
   | "codex-off"
   | "error"
 
-const ok = (id: "claude" | "codex", windows: LimitWindow[]): ProviderCapacity => ({
+const ok = (id: "claude" | "codex", windows: Array<LimitWindow>): ProviderCapacity => ({
   id,
   state: "ok",
   windows,
@@ -26,7 +26,7 @@ const win = (kind: "5h" | "week", used: number, resetsIn: number, now: number): 
 })
 
 /** [claude 5h, claude week, codex 5h, codex week] as [used %, resets in ms]. */
-const READINGS: Record<"normal" | "near" | "edge" | "reached", [number, number][]> = {
+const READINGS: Record<"normal" | "near" | "edge" | "reached", Array<[number, number]>> = {
   normal: [
     [34, 3 * HOUR + 12 * MINUTE],
     [41, 3 * DAY + 4 * HOUR],

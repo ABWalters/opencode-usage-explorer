@@ -13,7 +13,7 @@ export type ServerSpec = {
 }
 
 export type Plan = {
-  servers: ServerSpec[]
+  servers: Array<ServerSpec>
   /** Every answer waits this long (ms). */
   delay?: number
   /** No answer ever arrives. */

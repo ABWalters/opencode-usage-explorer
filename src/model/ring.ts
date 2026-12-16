@@ -9,7 +9,10 @@ export type RingReading = { tone: RingTone; used?: number }
  * The ring's reading. Nothing read yet is `loading`; otherwise the worst state across providers
  * (old data is `stale`, nothing readable is `error`) and the tightest window's share.
  */
-export function readingOf(providers: ProviderCapacity[] | undefined, stale: boolean): RingReading {
+export function readingOf(
+  providers: Array<ProviderCapacity> | undefined,
+  stale: boolean,
+): RingReading {
   if (!providers) {
     return { tone: "loading" }
   }

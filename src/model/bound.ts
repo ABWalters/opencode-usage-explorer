@@ -12,7 +12,7 @@ export const AGENTS_KEEP = 300
  * ancestors so every lane keeps its parent. A candidate whose chain no longer fits is skipped, so
  * the list never exceeds the budget. Returned in the input's order (depth first).
  */
-export function keptAgents(agents: AgentRow[]): AgentRow[] {
+export function keptAgents(agents: Array<AgentRow>): Array<AgentRow> {
   if (agents.length <= AGENTS_KEEP) {
     return agents
   }
@@ -25,7 +25,7 @@ export function keptAgents(agents: AgentRow[]): AgentRow[] {
     if (keep.size === AGENTS_KEEP) {
       break
     }
-    const chain: number[] = []
+    const chain: Array<number> = []
     for (let a: AgentRow | undefined = candidate; a && !keep.has(a.unit);) {
       chain.push(a.unit)
       a = byUnit.get(a.parent)
@@ -40,13 +40,13 @@ export function keptAgents(agents: AgentRow[]): AgentRow[] {
 }
 
 /** Unit indexes renumbered to their place in the list; a parent that was dropped reads -1. */
-function renumberAgents(agents: AgentRow[]): AgentRow[] {
+function renumberAgents(agents: Array<AgentRow>): Array<AgentRow> {
   const at = new Map(agents.map((a, i) => [a.unit, i]))
   return agents.map((a, i) => ({ ...a, unit: i, parent: at.get(a.parent) ?? -1 }))
 }
 
 /** The longest `IDLE_MAX` gaps, in time order. */
-function keptIdle(idle: IdleGap[]): IdleGap[] {
+function keptIdle(idle: Array<IdleGap>): Array<IdleGap> {
   if (idle.length <= IDLE_MAX) {
     return idle
   }

@@ -97,10 +97,10 @@ function rowOf(r: Raw, u: number): ToolCallRow {
  * The raw calls of the sessions `ids` (a tree, root first; `ToolCallRow.u` indexes it), oldest
  * first. Secrets are masked and labels cut here, so nothing unmasked leaves the database layer.
  */
-export function readToolRows(db: Database, ids: string[]): ToolCallRow[] {
+export function readToolRows(db: Database, ids: Array<string>): Array<ToolCallRow> {
   const unitOf = new Map(ids.map((id, i) => [id, i]))
   const marks = ids.map(() => "?").join(",")
   const sql = SQL.replace("__CALLS__", toolCallsSql(marks))
-  const raw = db.query(sql).all(...ids, ...ids) as Raw[]
+  const raw = db.query(sql).all(...ids, ...ids) as Array<Raw>
   return raw.map((r) => rowOf(r, unitOf.get(r.session) as number))
 }

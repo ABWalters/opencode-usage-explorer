@@ -6,10 +6,10 @@ type Tile = { id: string; x: number; y: number; w: number; h: number }
  * close to square as possible overall (cheapest split of the sorted list into rows).
  */
 export function packRows(
-  items: { id: string; value: number }[],
+  items: Array<{ id: string; value: number }>,
   width: number,
   height: number,
-): Tile[] {
+): Array<Tile> {
   if (!items.length) {
     return []
   }
@@ -20,7 +20,7 @@ export function packRows(
     const rowHeight = areas.slice(from, to).reduce((n, a) => n + a, 0) / width
     return areas.slice(from, to).reduce((n, a) => n + Math.log(a / rowHeight / rowHeight) ** 2, 0)
   }
-  const best: { cost: number; from: number }[] = [{ cost: 0, from: 0 }]
+  const best: Array<{ cost: number; from: number }> = [{ cost: 0, from: 0 }]
   for (let end = 1; end <= sorted.length; end++) {
     let pick = { cost: Infinity, from: 0 }
     for (let from = 0; from < end; from++) {
@@ -31,11 +31,11 @@ export function packRows(
     }
     best[end] = pick
   }
-  const rows: [number, number][] = []
+  const rows: Array<[number, number]> = []
   for (let end = sorted.length; end > 0; end = (best[end] as { from: number }).from) {
     rows.unshift([(best[end] as { from: number }).from, end])
   }
-  const tiles: Tile[] = []
+  const tiles: Array<Tile> = []
   let y = 0
   for (const [start, end] of rows) {
     const rowHeight = areas.slice(start, end).reduce((n, a) => n + a, 0) / width

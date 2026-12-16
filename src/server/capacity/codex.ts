@@ -28,7 +28,7 @@ function readWindow(value: unknown): LimitWindow | undefined {
 }
 
 /** Team plans have no 5h window, so either slot may be null. Output: 5h first, then week. */
-function parseCodexWindows(payload: unknown): LimitWindow[] {
+function parseCodexWindows(payload: unknown): Array<LimitWindow> {
   const limit = record(record(payload)?.rate_limit)
   const found = [limit?.primary_window, limit?.secondary_window].map(readWindow)
   return (["5h", "week"] as const).flatMap((kind) => {

@@ -8,9 +8,9 @@ import { titleOf } from "../../../model/session-title.ts"
  * plus one. `ids` is the same order, for the SQL that reads the tree's messages.
  */
 export function treeUnits(
-  meta: SessionMeta[],
+  meta: Array<SessionMeta>,
   rootId: string,
-): { ids: string[]; units: UnitInfo[] } {
+): { ids: Array<string>; units: Array<UnitInfo> } {
   const byId = new Map(meta.map((s) => [s.id, s]))
   const ids = sessionTree(meta, rootId)
   const depth = new Map<string, number>([[rootId, 0]])

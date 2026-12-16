@@ -5,10 +5,10 @@ import { laneColor, laneInitial, laneName } from "./labels.ts"
 import type { ShownLane } from "./rows.ts"
 
 type LanesProps = {
-  rows: ShownLane[]
+  rows: Array<ShownLane>
   /** The unit of the lane shown on the card. */
   selected: number | undefined
-  activity: number[]
+  activity: Array<number>
   maxBin: number
   thickness: (l: Lane) => number
   pct: (ms: number) => number

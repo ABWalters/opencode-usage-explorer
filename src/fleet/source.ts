@@ -12,6 +12,6 @@ export type ServerView = {
 
 /** The list of servers the host shows (`ctx.servers`). Read `get` on every call: a ref follows reconnects. */
 export type ServerSource = {
-  list: () => readonly string[]
+  list: () => ReadonlyArray<string>
   get: (id: string) => ServerView | undefined
 }

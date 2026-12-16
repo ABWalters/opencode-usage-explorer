@@ -16,7 +16,7 @@ import { readStamp, readUsage } from "./tools/usage.ts"
 import { sessionTree } from "./tree.ts"
 
 /** Agent and depth of each session of the tree, in tree order (a parent precedes its children). */
-function unitFacts(byId: Map<string, SessionMeta>, ids: string[]): UnitFacts[] {
+function unitFacts(byId: Map<string, SessionMeta>, ids: Array<string>): Array<UnitFacts> {
   const depth = new Map<string, number>([[ids[0] ?? "", 0]])
   for (const id of ids.slice(1)) {
     const parent = byId.get(id)?.parent_id ?? ""
@@ -26,7 +26,12 @@ function unitFacts(byId: Map<string, SessionMeta>, ids: string[]): UnitFacts[] {
 }
 
 /** Every call of the tree, built on the server: grouped, with estimated and exact tokens. */
-function treeCalls(db: Database, meta: SessionMeta[], root: string, ids: string[]): Call[] {
+function treeCalls(
+  db: Database,
+  meta: Array<SessionMeta>,
+  root: string,
+  ids: Array<string>,
+): Array<Call> {
   const byId = new Map(meta.map((s) => [s.id, s]))
   const created = new Map(ids.map((id) => [id, byId.get(id)?.created ?? 0]))
   const data = { id: root, units: ids, calls: readToolRows(db, ids) }
@@ -41,7 +46,7 @@ function treeCalls(db: Database, meta: SessionMeta[], root: string, ids: string[
  */
 export function createToolCalls(opts: { now?: () => number; onBuild?: () => void } = {}) {
   const cache = createCallCache(opts.now ?? Date.now)
-  const callsOf = (db: Database, id: string): Call[] => {
+  const callsOf = (db: Database, id: string): Array<Call> => {
     const meta = readMeta(db)
     if (!meta.some((s) => s.id === id)) {
       throw new Error(`Unknown session ${id}`)

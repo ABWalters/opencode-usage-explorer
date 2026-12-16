@@ -8,7 +8,7 @@ import { seededRandom } from "./fixtures/prng.ts"
 import { makeSession } from "./fixtures/session.ts"
 
 /** Weight of each hour of the day: quiet overnight, busy 09:00–18:00. */
-const HOURS: [number, number][] = [
+const HOURS: Array<[number, number]> = [
   [7, 1],
   [8, 2],
   [9, 3],

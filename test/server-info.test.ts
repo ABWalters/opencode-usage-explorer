@@ -12,7 +12,7 @@ afterAll(tmp.cleanup)
 
 const CLOCK = 1_000_000_000_000
 
-function dbAt(name: string, times: number[]): string {
+function dbAt(name: string, times: Array<number>): string {
   const path = join(dir, name)
   const f = fixture([], path)
   for (const t of times) {

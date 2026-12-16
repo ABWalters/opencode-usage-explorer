@@ -13,10 +13,10 @@ const FALLBACK: Rate = [1, 5, 0.1, 1.25]
  * tokens of each type.
  */
 export function driversOf(
-  rows: Row[],
-  models: ModelInfo[],
+  rows: Array<Row>,
+  models: Array<ModelInfo>,
   cost: number,
-): { drivers: Driver[]; tokens: Tokens } {
+): { drivers: Array<Driver>; tokens: Tokens } {
   const tokens: Tokens = { output: 0, cacheWrite: 0, cacheRead: 0, input: 0 }
   const weighted: Tokens = { output: 0, cacheWrite: 0, cacheRead: 0, input: 0 }
   for (const r of rows) {
@@ -39,7 +39,7 @@ export function driversOf(
     cacheRead: "Cache read",
     input: "Input",
   } as const
-  const drivers = (Object.keys(label) as Driver["key"][])
+  const drivers = (Object.keys(label) as Array<Driver["key"]>)
     .map((key) => ({ key, label: label[key], tokens: tokens[key], cost: weighted[key] * scale }))
     .sort((a, b) => b.cost - a.cost || b.tokens - a.tokens)
   return { drivers, tokens }

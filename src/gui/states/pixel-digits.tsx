@@ -1,6 +1,6 @@
 import { createMemo, For, type JSX } from "solid-js"
 
-const GLYPHS: Record<string, string[]> = {
+const GLYPHS: Record<string, Array<string>> = {
   "0": ["111", "101", "101", "101", "111"],
   "1": ["010", "110", "010", "010", "111"],
   "2": ["111", "001", "111", "100", "111"],
@@ -22,7 +22,7 @@ type Dot = { x: number; y: number }
 
 /** Lays a string out as 1×1 pixels on a grid. Glyphs with 7 rows hang one row above the baseline. */
 function layout(value: string) {
-  const rects: Dot[] = []
+  const rects: Array<Dot> = []
   let x = 0
   for (const char of value) {
     const glyph = GLYPHS[char]

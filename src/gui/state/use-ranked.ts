@@ -14,7 +14,7 @@ export type Ranking = { sort: SortKey; tool?: string; group?: string }
  * and "Show more" appends the next page. A page that finishes after a newer request began is dropped.
  */
 export function useRanked(list: ListFn, query: Accessor<Ranking>) {
-  const [calls, setCalls] = createSignal<Call[]>([])
+  const [calls, setCalls] = createSignal<Array<Call>>([])
   const [total, setTotal] = createSignal<number>()
   const [error, setError] = createSignal<string>()
   const [loading, setLoading] = createSignal(false)

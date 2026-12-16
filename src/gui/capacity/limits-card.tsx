@@ -32,7 +32,7 @@ function Line(props: { p: ProviderCapacity; now: number; stale: boolean }) {
 }
 
 /** The hover and focus tooltip: a dark chip with the tightest window per account. */
-export function LimitsTip(props: { limits: Limits; providers: ProviderCapacity[] }) {
+export function LimitsTip(props: { limits: Limits; providers: Array<ProviderCapacity> }) {
   return (
     <div class="tu-float tu-card tu-tip" role="tooltip" id="tu-tip">
       <For each={props.providers}>
@@ -49,7 +49,7 @@ export function LimitsTip(props: { limits: Limits; providers: ProviderCapacity[]
 export const MENU_ID = "tu-menu"
 
 /** The click popover: every window per provider (or why not), and the refresh. */
-export function LimitsMenu(props: { limits: Limits; providers: ProviderCapacity[] }) {
+export function LimitsMenu(props: { limits: Limits; providers: Array<ProviderCapacity> }) {
   const l = () => props.limits
   return (
     <div

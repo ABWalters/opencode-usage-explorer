@@ -36,9 +36,8 @@ const GROUP: Record<Basis, { title: string; label: string }> = {
 }
 
 /** The pill's menu groups, in order: a heading and a label for each basis. */
-export const PERIOD_GROUPS: { basis: Basis; title: string; label: string }[] = PERIOD_BASES.map(
-  (basis) => ({ basis, ...GROUP[basis] }),
-)
+export const PERIOD_GROUPS: Array<{ basis: Basis; title: string; label: string }> =
+  PERIOD_BASES.map((basis) => ({ basis, ...GROUP[basis] }))
 
 type PeriodLabel = { name: string; dates: string; text: string }
 

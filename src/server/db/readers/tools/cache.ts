@@ -6,7 +6,7 @@ const CACHE_TREES = 4
 /** How long a built tree stays, even when its stamp still matches. */
 export const CACHE_TTL_MS = MINUTE
 
-type Entry = { stamp: string; at: number; calls: Call[] }
+type Entry = { stamp: string; at: number; calls: Array<Call> }
 
 /**
  * A tiny LRU of built call lists, keyed by root session. Paging and filter changes read the same
@@ -18,7 +18,7 @@ export function createCallCache(now: () => number) {
   const entries = new Map<string, Entry>()
   return {
     /** The calls for `key` when still valid, else `build()`, kept as the newest entry. */
-    through(key: string, stamp: string, build: () => Call[]): Call[] {
+    through(key: string, stamp: string, build: () => Array<Call>): Array<Call> {
       const hit = entries.get(key)
       if (hit && hit.stamp === stamp && now() - hit.at < CACHE_TTL_MS) {
         entries.delete(key)

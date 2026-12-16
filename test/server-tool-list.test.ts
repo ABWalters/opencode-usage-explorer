@@ -8,7 +8,7 @@ import { breakdownTree, expected, part, timed } from "./tool-tree-kit.ts"
 describe("list", () => {
   const db = breakdownTree()
   // Hand-ranked from the six calls in tool-tree-kit (subagent calls only list when filtered): ids, oldest first.
-  const cases: [Record<string, string>, SortKey, number[]][] = [
+  const cases: Array<[Record<string, string>, SortKey, Array<number>]> = [
     [{}, "slowest", [2, 0, 1, 3]],
     [{}, "largest", [3, 1, 0, 2]],
     [{}, "newest", [3, 2, 1, 0]],

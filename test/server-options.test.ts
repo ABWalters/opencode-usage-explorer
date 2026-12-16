@@ -92,7 +92,7 @@ describe("through registerUsage", () => {
 
   test("`database` picks the file the reads come from", async () => {
     const h = await handlers({ database: db("on.db") })
-    const t = (await h.totals?.(RANGE as never)) as { rows: unknown[] }
+    const t = (await h.totals?.(RANGE as never)) as { rows: Array<unknown> }
     expect(t.rows).toHaveLength(1)
   })
 })

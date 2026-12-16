@@ -8,11 +8,11 @@ import type { Box } from "../state/field.ts"
 
 /** The field of session blocks. Each block is a button; the selected one is marked. */
 export function Grid(props: {
-  boxes: Box[]
+  boxes: Array<Box>
   height: number
   metric: Metric
   currentId?: string
-  models: ModelInfo[]
+  models: Array<ModelInfo>
   busy: boolean
   observe: (el: HTMLDivElement) => void
   onPick: (id: string) => void

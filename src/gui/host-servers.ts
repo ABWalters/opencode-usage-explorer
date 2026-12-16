@@ -7,7 +7,7 @@ type HostServer<Def> = Pick<ServerView, "id" | "name" | "local" | "compatible"> 
 }
 
 type HostServers<Def> = {
-  list(): readonly string[]
+  list(): ReadonlyArray<string>
   get(id: string): (HostServer<Def> & { connected: boolean }) | undefined
 }
 

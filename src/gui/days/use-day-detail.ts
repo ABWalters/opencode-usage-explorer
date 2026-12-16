@@ -14,7 +14,7 @@ type Loaded = { id: string; start: number; day: SessionDay }
  */
 export function createDayDetail(opts: {
   id: Accessor<string>
-  models: Accessor<ModelInfo[]>
+  models: Accessor<Array<ModelInfo>>
   day: Accessor<Day | undefined>
   load: (req: SessionDayRequest) => Promise<SessionDay>
 }) {

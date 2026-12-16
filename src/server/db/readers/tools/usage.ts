@@ -10,7 +10,7 @@ import type { WallSpend } from "../../../../model/tools/build.ts"
  */
 export function readUsage(
   db: Database,
-  ids: string[],
+  ids: Array<string>,
   created: Map<string, number>,
 ): Map<string, WallSpend> {
   const marks = ids.map(() => "?").join(",")
@@ -29,7 +29,7 @@ export function readUsage(
         AND coalesce(json_extract(m.data, '$.model.id'), '') <> ''
       GROUP BY m.session_id`,
     )
-    .all(...ids) as { session: string; tokens: number; cost: number; ended: number }[]
+    .all(...ids) as Array<{ session: string; tokens: number; cost: number; ended: number }>
   return new Map(
     rows.map((r) => [
       r.session,
@@ -46,7 +46,7 @@ export function readUsage(
  * A cheap fingerprint of the tree's messages: how many there are and the latest creation and
  * update times. It reads the message index, never the JSON, so a cache can check it on every call.
  */
-export function readStamp(db: Database, ids: string[]): string {
+export function readStamp(db: Database, ids: Array<string>): string {
   const marks = ids.map(() => "?").join(",")
   const row = db
     .query(

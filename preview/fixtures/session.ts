@@ -34,7 +34,7 @@ const SUB_TITLES = [
 const AGENTS = ["worker", "explore", "general", "implementer"]
 const TOOLS = ["read", "bash", "edit", "grep", "glob", "webfetch", "todowrite"]
 /** Which model a root session runs on: opus, sonnet, gpt, gemini. */
-const ROOT_MODELS: [number, number][] = [
+const ROOT_MODELS: Array<[number, number]> = [
   [0, 4],
   [1, 3],
   [2, 2],
@@ -69,10 +69,10 @@ export function makeSession(
     [2, 3],
     [3, 1],
   ])
-  const units: UnitInfo[] = [
+  const units: Array<UnitInfo> = [
     { s: 0, id, title: pick(TITLES), agent: "", depth: 0, parent: -1, created: start },
   ]
-  const rows: StoredRow[] = []
+  const rows: Array<StoredRow> = []
   let compactions = 0
 
   /** Messages from `from`, one after another; returns when the last one ended. */

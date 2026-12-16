@@ -32,7 +32,7 @@ export function sessionDataset(
 
   const { models, indexOf: addModel } = createModelIndex(req.models, rates)
 
-  const rows: Row[] = []
+  const rows: Array<Row> = []
   for (const r of readSessionRows(db, ids, window)) {
     if (!r.provider || !r.model) {
       continue

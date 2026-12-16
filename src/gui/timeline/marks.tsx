@@ -6,7 +6,7 @@ import { LANE } from "./constants.ts"
 import type { ShownLane } from "./rows.ts"
 
 /** Idle gaps across the plot: a hatched band each, behind the lanes. */
-export function IdleMarks(props: { idle: IdleGap[]; pct: (ms: number) => number }) {
+export function IdleMarks(props: { idle: Array<IdleGap>; pct: (ms: number) => number }) {
   return (
     <For each={props.idle}>
       {(g) => (
@@ -25,7 +25,7 @@ export function IdleMarks(props: { idle: IdleGap[]; pct: (ms: number) => number 
 
 /** Thin lines from each subagent's dispatch point on its parent's lane down to its own row. */
 export function Connectors(props: {
-  rows: ShownLane[]
+  rows: Array<ShownLane>
   rowOf: Map<number, number>
   pct: (ms: number) => number
 }) {

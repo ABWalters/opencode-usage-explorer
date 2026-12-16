@@ -16,7 +16,7 @@ const utc = (month: number, day: number, hour = 0, minute = 0) =>
   Date.UTC(2026, month - 1, day, hour, minute)
 
 /** Days that carry the dense bursts: around each clock change, and the 27th to 30th of March. */
-const BURST_DAYS: [month: number, day: number][] = [
+const BURST_DAYS: Array<[month: number, day: number]> = [
   ...[27, 28, 29, 30].map((d): [number, number] => [3, d]),
   ...[7, 8, 9].map((d): [number, number] => [3, d]),
   ...[24, 25, 26].map((d): [number, number] => [10, d]),

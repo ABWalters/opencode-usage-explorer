@@ -15,7 +15,7 @@ import { pinnedLane, visibleRows } from "./rows.ts"
 
 type Props = {
   d: SessionDetail
-  models: ModelInfo[]
+  models: Array<ModelInfo>
   metric: Metric
 }
 

@@ -21,9 +21,9 @@ const agentName = (u: UnitFacts) => u.agent || (u.depth === 0 ? "main" : "agent"
  */
 export function buildCalls(
   data: ToolCallsData,
-  units: UnitFacts[],
+  units: Array<UnitFacts>,
   usage: Map<string, WallSpend>,
-): Call[] {
+): Array<Call> {
   const agents = new Map(
     data.units.map((id, i) => [id, agentName(units[i] ?? { agent: "", depth: 1 })]),
   )

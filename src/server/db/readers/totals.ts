@@ -15,7 +15,7 @@ export type QuarterRow = {
 }
 
 /** The usage in `range`, summed over sessions: one row per quarter hour and model. */
-export function readQuarterModels(db: Database, range: Range): QuarterRow[] {
+export function readQuarterModels(db: Database, range: Range): Array<QuarterRow> {
   return db
     .query(
       `${USAGE} SELECT t / ${QUARTER} AS q, p || '/' || id AS model,
@@ -23,5 +23,5 @@ export function readQuarterModels(db: Database, range: Range): QuarterRow[] {
         sum(cacheRead) AS cacheRead, sum(cacheWrite) AS cacheWrite, sum(cost) AS cost
       FROM m WHERE p IS NOT NULL AND id IS NOT NULL GROUP BY 1, 2`,
     )
-    .all(...rangeParams(range)) as QuarterRow[]
+    .all(...rangeParams(range)) as Array<QuarterRow>
 }

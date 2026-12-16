@@ -4,7 +4,7 @@ import { laneName } from "./labels.ts"
 import type { ShownLane } from "./rows.ts"
 
 type Props = {
-  rows: ShownLane[]
+  rows: Array<ShownLane>
   /** The unit of the lane shown on the card. */
   selected: number | undefined
   isOpen: (l: Lane) => boolean

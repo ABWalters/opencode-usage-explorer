@@ -14,7 +14,7 @@ import { byCountThenName } from "../model/sort.ts"
  * split correctly.
  */
 export function foldTotals(
-  groups: QuarterRow[],
+  groups: Array<QuarterRow>,
   tz: string | undefined,
   bar: "hour" | "day",
 ): Totals {
@@ -58,8 +58,8 @@ export function foldTotals(
     ),
   )
   const index = new Map(order.map((key, i) => [key, i]))
-  const models: ModelInfo[] = order.map((key) => modelOf(key))
-  const rows: Slice[] = [...folded.values()]
+  const models: Array<ModelInfo> = order.map((key) => modelOf(key))
+  const rows: Array<Slice> = [...folded.values()]
     .map(({ key, ...r }) => ({ m: index.get(key) as number, ...r }))
     .sort((a, b) => a.t - b.t || a.m - b.m)
   return boundTotals(models, rows)

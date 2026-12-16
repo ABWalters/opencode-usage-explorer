@@ -3,7 +3,7 @@ import { type DetailTab, type TabState, tabAfterKey } from "../../model/detail-t
 import { emptyTabTitle, TAB_LABEL } from "../copy/tabs.ts"
 
 type Props = {
-  tabs: TabState[]
+  tabs: Array<TabState>
   active: DetailTab
   /** Tabs and panel ids are `${idBase}-tab-${id}` and `${idBase}-panel`. */
   idBase: string

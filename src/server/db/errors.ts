@@ -23,7 +23,7 @@ export class DbError extends Error {
   }
 }
 
-const CODES: readonly string[] = [
+const CODES: ReadonlyArray<string> = [
   "unsupported-schema",
   "invalid-config",
   "database-missing",

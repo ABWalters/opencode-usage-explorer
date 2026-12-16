@@ -20,7 +20,7 @@ const TO = utc(11, 3, 23, 59)
 function scan() {
   const db = new Database(path, { readonly: true })
   const parent = new Map(
-    (db.query("SELECT id, parent_id FROM session_v2").all() as any[]).map((s) => [
+    (db.query("SELECT id, parent_id FROM session_v2").all() as Array<any>).map((s) => [
       s.id,
       s.parent_id,
     ]),

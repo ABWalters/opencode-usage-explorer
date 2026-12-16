@@ -16,7 +16,7 @@ export type Range = {
   start: number
   end: number
   bar: "day" | "hour"
-  buckets: Bucket[]
+  buckets: Array<Bucket>
   basis: Basis
   span: Span
   /** Calendar periods back from the current one (-1 = the one before); 0 for rolling ranges. */
@@ -47,7 +47,7 @@ function bounds(basis: Basis, span: Span, now: number, offset: number) {
  */
 export function rangeFor(basis: Basis, span: Span, now: number, offset = 0): Range {
   const { start, end } = bounds(basis, span, now, basis === "calendar" ? offset : 0)
-  const buckets: Bucket[] = []
+  const buckets: Array<Bucket> = []
   if (span === "day") {
     for (let at = start; at <= end; at += HOUR) {
       const hour = pad(new Date(at).getHours())

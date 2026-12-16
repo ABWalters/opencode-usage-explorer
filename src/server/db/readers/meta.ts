@@ -8,10 +8,10 @@ export type SessionMeta = {
   created: number | null
 }
 
-export function readMeta(db: Database): SessionMeta[] {
+export function readMeta(db: Database): Array<SessionMeta> {
   return db
     .query("SELECT id, parent_id, title, agent, time_created AS created FROM session_v2")
-    .all() as SessionMeta[]
+    .all() as Array<SessionMeta>
 }
 
 /** Follows `parent_id` to the root; the visited guard stops a cycle. */

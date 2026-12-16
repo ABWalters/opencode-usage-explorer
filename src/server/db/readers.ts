@@ -12,7 +12,7 @@ import type { Range } from "./usage-sql.ts"
 /** What `session` takes: the request, the model rates as entries, the clock and an optional window. */
 export type SessionInput = {
   req: SessionRequest
-  rates: [string, Rate][]
+  rates: Array<[string, Rate]>
   now: number
   window?: { from: number; to: number }
 }

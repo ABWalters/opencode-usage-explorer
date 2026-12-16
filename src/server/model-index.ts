@@ -7,8 +7,8 @@ import { MODELS_MAX } from "../wire/shared.ts"
  * rest of the view), then models as they are seen. Once the list is full, every further model
  * shares the last entry, "other", so an index is always valid and the response always fits.
  */
-export function createModelIndex(requested: string[], rates: Map<string, Rate>) {
-  const models: ModelInfo[] = []
+export function createModelIndex(requested: Array<string>, rates: Map<string, Rate>) {
+  const models: Array<ModelInfo> = []
   const index = new Map<string, number>()
   const indexOf = (key: string): number => {
     const known = index.get(key)

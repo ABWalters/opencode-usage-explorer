@@ -32,7 +32,7 @@ function fake() {
 
 function gate(timing = FIRST_LOAD) {
   const { clock, advance } = fake()
-  const log: boolean[] = []
+  const log: Array<boolean> = []
   const core = createGateCore(timing, (shown) => log.push(shown), clock)
   return { core, advance, log }
 }
@@ -56,7 +56,7 @@ describe("loading gate", () => {
     expect(g.log).toEqual([true])
     g.advance(2000) // shown at 150 ms, the minimum (400 ms) long gone
     g.core.set(false)
-    expect(g.log).toEqual([true, false] as boolean[])
+    expect(g.log).toEqual([true, false] as Array<boolean>)
   })
 
   test("a loader that appeared is held for the minimum even if the work ends right after", () => {

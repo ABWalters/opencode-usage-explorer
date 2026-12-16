@@ -14,7 +14,7 @@ import { SessionsRequest } from "../src/wire/sessions.ts"
 import { TotalsRequest } from "../src/wire/totals.ts"
 
 const NOW = Date.UTC(2026, 10, 10, 15, 30)
-const models = (n: number): ModelInfo[] =>
+const models = (n: number): Array<ModelInfo> =>
   Array.from({ length: n }, (_, i) => ({ key: `p/m${i}`, provider: "p", id: `m${i}` }))
 const slice = (m: number, t: number, input = 1): Slice => ({
   m,
@@ -35,7 +35,7 @@ describe("totals bounds", () => {
     expect(out.models.slice(0, MODELS_MAX - 1)).toEqual(models(260).slice(0, MODELS_MAX - 1))
     expect(out.models.at(-1)?.key).toBe("other/other")
     expect(out.rows.every((r) => r.m < MODELS_MAX)).toBe(true)
-    const sum = (rs: Slice[]) => rs.reduce((n, r) => n + r.input, 0)
+    const sum = (rs: Array<Slice>) => rs.reduce((n, r) => n + r.input, 0)
     expect(sum(out.rows)).toBe(sum(rows))
     // One other-bucket per time, summing the folded models.
     const other = out.rows.filter((r) => r.m === MODELS_MAX - 1)

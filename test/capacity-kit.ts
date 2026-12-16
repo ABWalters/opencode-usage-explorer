@@ -46,7 +46,7 @@ export function harness(route: (url: string) => Response | Promise<Response> = o
     now: T0,
     active: { openai: { id: "codex-1" }, anthropic: { id: "claude-1" } } as Record<string, unknown>,
     creds: { "codex-1": codex, "claude-1": claude } as Record<string, unknown>,
-    calls: [] as Call[],
+    calls: [] as Array<Call>,
   }
   const connection: ConnectionApi = {
     active: async (integration) => state.active[integration],

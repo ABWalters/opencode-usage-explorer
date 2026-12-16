@@ -8,7 +8,7 @@ const indexes = (n: number) => Array.from({ length: n }, (_, i) => i)
 
 /** The stacked bars with the axis and the x labels. Hovering or focusing a bar reports its index. */
 export function Plot(props: {
-  bars: BucketTotals[]
+  bars: Array<BucketTotals>
   max: number
   metric: Metric
   count: number

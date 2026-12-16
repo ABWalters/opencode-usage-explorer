@@ -3,7 +3,7 @@ import type { ErrorReason, LimitWindow, ProviderId } from "../../wire/capacity.t
 export type Credential = Record<string, unknown> | undefined
 
 /** A provider's answer: its windows, or why there are none. */
-type Fetched = { windows: LimitWindow[] } | { reason: ErrorReason }
+type Fetched = { windows: Array<LimitWindow> } | { reason: ErrorReason }
 
 /** One subscription provider: the host integration that holds its login, and how to read it. */
 export type Provider = {
@@ -29,7 +29,7 @@ export function finite(value: unknown): number | undefined {
 }
 
 /** The access token of an OAuth credential made by one of `methods`; anything else is undefined. */
-export function oauthAccess(credential: Credential, methods: readonly string[]) {
+export function oauthAccess(credential: Credential, methods: ReadonlyArray<string>) {
   if (credential?.type !== "oauth" || typeof credential.methodID !== "string") {
     return undefined
   }

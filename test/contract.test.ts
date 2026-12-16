@@ -18,7 +18,7 @@ describe("contract", () => {
     ).toHaveProperty("issues")
     validInput("toolCallList", { id: "s", sort: "slowest", offset: 0, limit: 10 })
     const bad = TokenUsageRPC.methods.toolCallList.input["~standard"].validate({ id: "s" })
-    expect((bad as { issues?: unknown[] }).issues?.length).toBeGreaterThan(0)
+    expect((bad as { issues?: Array<unknown> }).issues?.length).toBeGreaterThan(0)
   })
 
   test("an output with an unbounded list is rejected", () => {
@@ -35,7 +35,7 @@ describe("contract", () => {
     const result = TokenUsageRPC.methods.totals.output["~standard"].validate({
       models: [],
       rows,
-    }) as { issues?: unknown[] }
+    }) as { issues?: Array<unknown> }
     expect(result.issues?.length).toBeGreaterThan(0)
     validOutput("totals", { models: [], rows: rows.slice(0, 10) })
   })

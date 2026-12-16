@@ -23,13 +23,14 @@ export function clock(at: number, now: number): string {
 }
 
 /** The window closest to its limit. */
-export const tightest = (windows: LimitWindow[]): LimitWindow | undefined =>
+export const tightest = (windows: Array<LimitWindow>): LimitWindow | undefined =>
   windows.reduce<LimitWindow | undefined>((a, w) => (!a || w.used > a.used ? w : a), undefined)
 
-export const okWindows = (p: ProviderCapacity): LimitWindow[] => (p.state === "ok" ? p.windows : [])
+export const okWindows = (p: ProviderCapacity): Array<LimitWindow> =>
+  p.state === "ok" ? p.windows : []
 
 /** The state the pill signals: old numbers, nothing readable, or the most urgent window. */
-export function overall(providers: ProviderCapacity[], stale: boolean): PillTone {
+export function overall(providers: Array<ProviderCapacity>, stale: boolean): PillTone {
   if (stale) {
     return "stale"
   }

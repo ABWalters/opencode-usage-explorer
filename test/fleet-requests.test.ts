@@ -17,7 +17,7 @@ const hostBSession: SessionSummary = {
 }
 const withSessions: Fake = { ...hostB, sessions: hostBSessions, session: hostBSession }
 
-const callsTo = (calls: { name: string }[], server: string) =>
+const callsTo = (calls: Array<{ name: string }>, server: string) =>
   calls.filter((c) => c.name.startsWith(`${server}:`))
 
 const REQ = { tz: "UTC", from: 0, to: 1000, bar: "day" as const }

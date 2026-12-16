@@ -30,8 +30,8 @@ const ASSIGN = /^[A-Za-z_][A-Za-z0-9_]*=/
 const WORD = /^[a-z][a-z0-9-]*$/
 
 /** Splits on `&&`, `||` and `;` outside quotes, stopping at the first pipe. */
-function segments(line: string): string[] {
-  const out: string[] = []
+function segments(line: string): Array<string> {
+  const out: Array<string> = []
   let cur = ""
   let quote = ""
   for (let i = 0; i < line.length; i++) {
@@ -80,8 +80,8 @@ const base = (t: string) =>
     .pop() ?? ""
 
 /** Drops `nice -n 5`, `timeout 30`, `sudo -u x`, `env A=b`, `A=b` … down to the command itself. */
-function unwrap(tokens: string[]): string[] {
-  let t: string[] = tokens
+function unwrap(tokens: Array<string>): Array<string> {
+  let t: Array<string> = tokens
   for (;;) {
     const head = t[0] ?? ""
     if (ASSIGN.test(head)) {
@@ -104,7 +104,7 @@ function unwrap(tokens: string[]): string[] {
 }
 
 /** The subcommand words after `bin`, skipping global flags such as `git -C dir`. */
-function sub(bin: string, rest: string[]): string[] {
+function sub(bin: string, rest: Array<string>): Array<string> {
   const flagValue = (f: string) => FLAG_VALUE.has(f) || FLAG_VALUE_MORE.includes(f)
   let i = 0
   while (
@@ -113,7 +113,7 @@ function sub(bin: string, rest: string[]): string[] {
   ) {
     i += flagValue(rest[i] as string) ? 2 : 1
   }
-  const out: string[] = []
+  const out: Array<string> = []
   const max = bin === "gh" ? 2 : 1
   while (out.length < max && WORD.test(unquote(rest[i] ?? ""))) {
     out.push(unquote(rest[i++] as string))
@@ -152,7 +152,7 @@ const isSetup = (seg: string) => {
 }
 
 /** The first line with a real command in it, else the first line. */
-function pick(command: string): string[] {
+function pick(command: string): Array<string> {
   const lines = command.split("\n").filter((l) => l.trim() && !l.trim().startsWith("#"))
   const lineSegs = lines.slice(0, 6).map(segments)
   return lineSegs.find((segs) => segs.some((s) => !isSetup(s))) ?? lineSegs[0] ?? []

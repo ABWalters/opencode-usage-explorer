@@ -27,7 +27,7 @@ function datasetOf(fx: Fixture, req: SessionRequest): Dataset {
   if (!s) {
     throw new Error(`Unknown session ${req.id}`)
   }
-  const models: ModelInfo[] = []
+  const models: Array<ModelInfo> = []
   const index = new Map<string, number>()
   const add = (key: string) => {
     if (index.has(key)) {
@@ -40,7 +40,7 @@ function datasetOf(fx: Fixture, req: SessionRequest): Dataset {
   for (const key of req.models) {
     add(key)
   }
-  const rows: Row[] = [...s.rows]
+  const rows: Array<Row> = [...s.rows]
     .sort((a, b) => a.t - b.t)
     .map((r: StoredRow) => ({
       s: 0,

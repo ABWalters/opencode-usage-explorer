@@ -7,7 +7,7 @@ import { shellHint } from "../src/model/tools/hint.ts"
 import { pageOf, rankCalls } from "../src/model/tools/rank.ts"
 import type { ToolCallRow, ToolCallsData } from "../src/model/tools/types.ts"
 
-const units: UnitFacts[] = [
+const units: Array<UnitFacts> = [
   { agent: "build", depth: 0 },
   { agent: "explore", depth: 1 },
 ]
@@ -22,7 +22,7 @@ const call = (over: Partial<ToolCallRow>): ToolCallRow => ({
   status: "ok",
   ...over,
 })
-const data = (calls: ToolCallRow[]): ToolCallsData => ({
+const data = (calls: Array<ToolCallRow>): ToolCallsData => ({
   id: "root",
   units: ["root", "kid"],
   calls,
@@ -123,7 +123,7 @@ describe("ranking", () => {
 })
 
 describe("shellHint", () => {
-  const many = (names: string[]) =>
+  const many = (names: Array<string>) =>
     shellHint(buildCalls(data(names.map((n, at) => call({ at, label: `${n} x` }))), units, usage))
   test("fires when enough shell calls are cat, sed, grep, ls…", () => {
     const hint = many([..."1234567".split(""), ...Array(8).fill("cat"), "ls", "ls"])

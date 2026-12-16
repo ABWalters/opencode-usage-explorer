@@ -14,7 +14,7 @@ import { byCountThenName } from "../sort.ts"
 const PER_METRIC = GROUPS_MAX / 3
 
 /** A tool's totals, and its groups: the biggest by calls, time and tokens, the rest only counted. */
-function toolAgg(tool: string, calls: Call[]): ToolAgg {
+function toolAgg(tool: string, calls: Array<Call>): ToolAgg {
   const groups = [...split(calls, (c) => c.group)].map(([g, cs]) => aggregate(tool, g, cs))
   const kept = new Set<Agg>()
   for (const m of ["calls", "time", "tokens"] as const) {
@@ -33,7 +33,7 @@ function toolAgg(tool: string, calls: Call[]): ToolAgg {
  * The Tool calls tab's first screen, from all the calls of a tree: one entry per tool (subagents
  * included, the GUI separates them), with its groups. Numbers only, no individual calls.
  */
-export function breakdownOf(id: string, calls: Call[]): ToolBreakdown {
+export function breakdownOf(id: string, calls: Array<Call>): ToolBreakdown {
   const tools = [...split(calls, (c) => c.tool)]
     .map(([tool, cs]) => toolAgg(tool, cs))
     .sort(

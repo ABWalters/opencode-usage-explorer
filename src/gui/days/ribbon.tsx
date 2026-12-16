@@ -11,7 +11,7 @@ import { valueOf } from "../../model/unit.ts"
 const TALL = 76
 const STUB = 4
 
-type Props = { days: Day[]; pick: DayPicker; metric: Metric }
+type Props = { days: Array<Day>; pick: DayPicker; metric: Metric }
 
 /**
  * One fixed-width column per calendar day, as tall as its usage and grouped by week. Empty days

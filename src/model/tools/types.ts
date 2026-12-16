@@ -44,7 +44,7 @@ export type ToolCallsData = {
   /** The root session the calls belong to. */
   id: string
   /** Session ids of the tree, referenced by `ToolCallRow.u`. */
-  units: string[]
+  units: Array<string>
   /** Oldest first. */
-  calls: ToolCallRow[]
+  calls: Array<ToolCallRow>
 }

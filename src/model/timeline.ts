@@ -22,11 +22,11 @@ export type Timeline = {
   start: number
   end: number
   /** Root first, then each subagent depth-first with siblings in start order, so a nested subagent follows its parent. */
-  lanes: Lane[]
+  lanes: Array<Lane>
   /** The root's message density across the axis. */
-  activity: number[]
+  activity: Array<number>
   /** Pauses where nothing ran; the axis squeezes each to a short marker. */
-  idle: IdleGap[]
+  idle: Array<IdleGap>
   /** A time in [start, end] as 0..1 along that axis. */
   at: (ms: number) => number
   own: number
@@ -38,14 +38,14 @@ export type Timeline = {
 export function timeline(d: SessionDetail, metric: Metric): Timeline {
   const value = (a: AgentRow) => valueOf(a, metric)
   const total = valueOf(d, metric)
-  const kidsOf = new Map<number, AgentRow[]>()
+  const kidsOf = new Map<number, Array<AgentRow>>()
   for (const a of d.agents) {
     if (a.depth > 0) {
       kidsOf.set(a.parent, [...(kidsOf.get(a.parent) ?? []), a])
     }
   }
   const startOf = (a: AgentRow) => a.first ?? a.created
-  const lanes: Lane[] = []
+  const lanes: Array<Lane> = []
   const add = (a: AgentRow, parentLane: number) => {
     const kids = (kidsOf.get(a.unit) ?? []).sort(
       (x, y) => startOf(x) - startOf(y) || x.unit - y.unit,

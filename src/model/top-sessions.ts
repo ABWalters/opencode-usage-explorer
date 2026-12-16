@@ -16,7 +16,7 @@ export type SessionTally = {
  * how many had any usage per metric. `model` is the index, in `models`, of the one it spent most
  * on, or -1 when that model is not listed.
  */
-export function topSessions(tallies: SessionTally[], models: string[], limit: number) {
+export function topSessions(tallies: Array<SessionTally>, models: Array<string>, limit: number) {
   const items = new Map<string, SessionListItem>()
   const rank = (metric: "tokens" | "cost") => {
     const all = tallies

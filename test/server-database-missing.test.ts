@@ -10,7 +10,7 @@ describe("a database file that does not exist", () => {
   test("every data read fails with the one clear message, not a raw sqlite error", async () => {
     expect(existsSync(missing)).toBe(false)
     const h = await handlers({ database: missing })
-    const reads: [string, object][] = [
+    const reads: Array<[string, object]> = [
       ["totals", { tz: "UTC", from: 0, to: 2000, bar: "day" }],
       ["sessions", { from: 0, to: 2000, models: [], limit: 5 }],
       ["session", { id: "root", models: [] }],

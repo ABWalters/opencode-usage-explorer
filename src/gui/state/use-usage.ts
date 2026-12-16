@@ -83,7 +83,7 @@ export function useUsage(options: UsageOptions) {
   createEffect(on(ui.period, () => options.visible?.() !== false && loadTotals(), { defer: true }))
 
   /** The Sessions state, made only when the Sessions view is on screen. */
-  const sessions = (models: Accessor<ModelInfo[]>, range: Accessor<Range>) => {
+  const sessions = (models: Accessor<Array<ModelInfo>>, range: Accessor<Range>) => {
     // Body mounts only once a server has answered, so the selection is always set here.
     const server = selected() ?? ""
     return useSessions(

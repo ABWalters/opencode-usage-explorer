@@ -5,7 +5,7 @@ export type DetailTab = "drivers" | "timeline" | "tools"
 export type TabState = { id: DetailTab; enabled: boolean }
 
 /** Which tabs the session detail offers, and whether each has anything to show. */
-export function detailTabs(d: SessionDetail, dayCount: number): TabState[] {
+export function detailTabs(d: SessionDetail, dayCount: number): Array<TabState> {
   return [
     { id: "drivers", enabled: d.tokens > 0 || d.cost > 0 },
     { id: "timeline", enabled: dayCount > 1 || d.agents.length > 1 },
@@ -14,7 +14,7 @@ export function detailTabs(d: SessionDetail, dayCount: number): TabState[] {
 }
 
 /** The tab to show: the wanted one if it has data, else the first that does. */
-export function resolveTab(tabs: TabState[], wanted: DetailTab): DetailTab {
+export function resolveTab(tabs: Array<TabState>, wanted: DetailTab): DetailTab {
   const on = tabs.filter((t) => t.enabled)
   return on.find((t) => t.id === wanted)?.id ?? on[0]?.id ?? wanted
 }
@@ -22,7 +22,11 @@ export function resolveTab(tabs: TabState[], wanted: DetailTab): DetailTab {
 const STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 
 /** The tab an arrow, Home or End key moves to, skipping tabs with no data and wrapping. */
-export function tabAfterKey(tabs: TabState[], current: DetailTab, key: string): DetailTab | null {
+export function tabAfterKey(
+  tabs: Array<TabState>,
+  current: DetailTab,
+  key: string,
+): DetailTab | null {
   const on = tabs.filter((t) => t.enabled)
   const i = on.findIndex((t) => t.id === current)
   if (!on.length) {

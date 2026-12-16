@@ -15,7 +15,7 @@ const MODELS = { models: ["anthropic/opus", "openai/small"] }
 
 /** A root with 400 subagents and 50 grandchildren, eight messages each, spread over 40 days. */
 function bigTree() {
-  const rows: string[][] = [["root", "", "Root", "build", String(START)]]
+  const rows: Array<Array<string>> = [["root", "", "Root", "build", String(START)]]
   for (let i = 0; i < SUBS; i++) {
     rows.push([`c${i}`, "root", `Child ${i}`, "worker", String(START + (i % DAYS) * DAY + HOUR)])
   }

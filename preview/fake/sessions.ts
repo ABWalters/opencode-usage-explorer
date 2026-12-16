@@ -9,7 +9,7 @@ const PER_METRIC = 8
 
 /** The Sessions call: root sessions with usage in range, the top few by tokens and by cost. */
 export function sessionsOf(fx: Fixture, req: SessionsRequest): SessionsData {
-  const byRoot: SessionTally[] = []
+  const byRoot: Array<SessionTally> = []
   for (const s of fx.sessions) {
     const t: SessionTally = {
       id: s.id,

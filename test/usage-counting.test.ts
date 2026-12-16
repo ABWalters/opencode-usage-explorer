@@ -11,7 +11,7 @@ const usage = (input: number, extra: Record<string, number> = {}) => ({
   cost: 1,
   tokens: { input, output: 0, reasoning: 0, cache: { read: 0, write: 0 }, ...extra },
 })
-const sum = (rows: { input: number }[]) => rows.reduce((n, r) => n + r.input, 0)
+const sum = (rows: Array<{ input: number }>) => rows.reduce((n, r) => n + r.input, 0)
 
 function forked() {
   const f = fixture([

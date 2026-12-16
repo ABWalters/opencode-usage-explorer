@@ -10,9 +10,9 @@ const IDLE_EACH = 0.05
 export type { IdleGap } from "../wire/session.ts"
 
 /** The gaps longer than `IDLE_MS` between the busy stretches of `spans` ([start, end] pairs, ms). */
-export function idleGaps(spans: [number, number][]): IdleGap[] {
+export function idleGaps(spans: Array<[number, number]>): Array<IdleGap> {
   const sorted = [...spans].sort((a, b) => a[0] - b[0])
-  const gaps: IdleGap[] = []
+  const gaps: Array<IdleGap> = []
   let end = -Infinity
   for (const [t, e] of sorted) {
     if (end > -Infinity && t - end > IDLE_MS) {
@@ -27,7 +27,11 @@ export function idleGaps(spans: [number, number][]): IdleGap[] {
  * Maps a time in [first, last] to 0..1 along an axis where each idle gap is squeezed to a fixed small share
  * of the width, so a long pause doesn't stretch the busy parts into slivers.
  */
-export function warpTime(first: number, last: number, gaps: IdleGap[]): (ms: number) => number {
+export function warpTime(
+  first: number,
+  last: number,
+  gaps: Array<IdleGap>,
+): (ms: number) => number {
   const share = gaps.length ? Math.min(IDLE_EACH, IDLE_TOTAL / gaps.length) : 0
   const busy = last - first - gaps.reduce((n, g) => n + (g.to - g.from), 0)
   if (!gaps.length || busy <= 0) {

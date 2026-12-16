@@ -13,7 +13,7 @@ const READERS = new Set(["cat", "sed", "grep", "egrep", "rg", "ls", "head", "tai
  * Set when enough shell calls are file reads, searches or listings: how many, of how many, and which
  * commands (most used first). Null when there are few, so the hint stays out of the way.
  */
-export function shellHint(calls: Call[]): ShellHint | null {
+export function shellHint(calls: Array<Call>): ShellHint | null {
   const shell = calls.filter((c) => isShell(c))
   const counts = new Map<string, number>()
   for (const c of shell) {

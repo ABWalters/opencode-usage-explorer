@@ -43,7 +43,7 @@ const SUBS = ["explore", "general", "worker"]
 const seedOf = (id: string) => [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7)
 
 /** One row per tool call the session's counts claim, spread over its span, oldest first. */
-function callsOf(s: StoredSession): ToolCallRow[] {
+function callsOf(s: StoredSession): Array<ToolCallRow> {
   if (!s.rows.length) {
     return []
   }
@@ -53,7 +53,7 @@ function callsOf(s: StoredSession): ToolCallRow[] {
   const end = Math.max(...s.rows.map((x) => x.e))
   const span = Math.max(1, end - start)
   const children = s.units.map((_, i) => i).filter((i) => i >= 1)
-  const rows: ToolCallRow[] = []
+  const rows: Array<ToolCallRow> = []
 
   for (const [tool, count] of Object.entries(s.tools)) {
     for (let i = 0; i < count; i++) {
@@ -132,7 +132,7 @@ function usageOf(s: StoredSession): Map<string, WallSpend> {
 }
 
 /** The calls of one root session, built the way the server builds them. */
-function callsFor(fx: Fixture, id: string): Call[] {
+function callsFor(fx: Fixture, id: string): Array<Call> {
   const s = fx.sessions.find((x) => x.id === id)
   if (!s) {
     throw new Error(`Unknown session ${id}`)

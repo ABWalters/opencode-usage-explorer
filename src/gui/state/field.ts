@@ -21,7 +21,7 @@ export type Box = { s: SessionListItem; left: number; top: number; width: number
  * Lays the sessions out as blocks in a field that follows the measured width. Sessions too small to
  * draw as a readable block drop off the end, so heavy skew doesn't leave slivers.
  */
-export function createField(items: Accessor<SessionListItem[]>, metric: Accessor<Metric>) {
+export function createField(items: Accessor<Array<SessionListItem>>, metric: Accessor<Metric>) {
   const [width, setWidth] = createSignal(480)
   const height = () =>
     Math.min(HEIGHT_MAX, Math.max(HEIGHT_MIN, Math.round(width() * HEIGHT_RATIO)))
@@ -37,7 +37,7 @@ export function createField(items: Accessor<SessionListItem[]>, metric: Accessor
         height(),
       )
       if (n <= MIN_BLOCKS || tiles.every((t) => Math.min(t.w, t.h) >= MIN_TILE)) {
-        const boxes: Box[] = tiles.flatMap((t) => {
+        const boxes: Array<Box> = tiles.flatMap((t) => {
           const s = byId.get(t.id)
           if (!s) {
             return []

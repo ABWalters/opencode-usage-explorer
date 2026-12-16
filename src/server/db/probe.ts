@@ -6,7 +6,7 @@ import { DbError } from "./errors.ts"
  * The tables and columns the SQL reads. A newer migration alone is not a failure: only a missing
  * table or column, or a usage field that no longer decodes, is.
  */
-const NEEDED: Record<string, string[]> = {
+const NEEDED: Record<string, Array<string>> = {
   session_v2: ["id", "parent_id", "fork_session_id", "title", "agent", "time_created"],
   session_message: ["id", "session_id", "type", "time_created", "time_updated", "data"],
   session_part: ["message_id", "type", "data"],
@@ -26,11 +26,11 @@ const UsageFields = z.object({
 })
 
 /** What the database lacks, as short phrases such as `column session_message.data`. */
-function missingFrom(db: Database): string[] {
-  const missing: string[] = []
+function missingFrom(db: Database): Array<string> {
+  const missing: Array<string> = []
   for (const [table, columns] of Object.entries(NEEDED)) {
     const have = new Set(
-      (db.query(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name),
+      (db.query(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>).map((c) => c.name),
     )
     if (have.size === 0) {
       missing.push(`table ${table}`)

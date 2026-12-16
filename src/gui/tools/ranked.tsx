@@ -24,7 +24,7 @@ function valueFor(c: Call, sort: SortKey): { text: string; n: number } {
 
 /** Every call on its own row, ranked by run time, size or recency, filtered by tool and group. */
 export function Ranked(props: {
-  tools: ToolAgg[]
+  tools: Array<ToolAgg>
   list: ListFn
   tool?: string
   group?: string

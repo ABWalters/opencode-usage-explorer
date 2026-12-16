@@ -12,7 +12,7 @@ const path = join(dir, "opencode.db")
 fixture([["root", "", "Root", "build", "900"]], path).db.close()
 
 const testWorker = new URL("./db-test-worker.ts", import.meta.url)
-const clients: { close(): void }[] = []
+const clients: Array<{ close(): void }> = []
 const client = (opts: { timeoutMs?: number; path?: string; real?: boolean } = {}) => {
   const c = createDbClient({
     path: () => opts.path ?? path,
@@ -36,7 +36,7 @@ describe("the database Worker", () => {
   })
 
   test("the shipped worker answers its own readers", async () => {
-    const meta = await client({ real: true }).call<{ id: string; title: string }[]>("meta")
+    const meta = await client({ real: true }).call<Array<{ id: string; title: string }>>("meta")
     expect(meta.map((s) => [s.id, s.title])).toEqual([["root", "Root"]])
   })
 
