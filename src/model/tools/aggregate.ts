@@ -21,7 +21,7 @@ export function aggregate(tool: string, group: string, calls: Array<Call>): Agg 
     cost: sum((c) => c.cost),
     p50: percentile(times, 0.5),
     p95: percentile(times, 0.95),
-    max: times[times.length - 1] ?? 0,
+    max: times.at(-1) ?? 0,
     errors: calls.filter((c) => c.status !== "ok").length,
   }
 }

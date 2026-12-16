@@ -57,7 +57,7 @@ export function activeNear(days: Array<Day>, at: number, dir: -1 | 1): Day | und
 export function weeksOf(days: Array<Day>): Array<Array<Day>> {
   const weeks: Array<Array<Day>> = []
   for (const d of days) {
-    const week = weeks[weeks.length - 1]
+    const week = weeks.at(-1)
     const first = week?.[0]
     if (week && first && weekStart(first.start) === weekStart(d.start)) {
       week.push(d)

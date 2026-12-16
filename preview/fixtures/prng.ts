@@ -25,7 +25,7 @@ export function seededRandom(seed: number) {
         return v
       }
     }
-    return (items[items.length - 1] as [T, number])[0]
+    return (items.at(-1) as [T, number])[0]
   }
   const pick = <T>(items: Array<T>): T => items[int(0, items.length - 1)] as T
   return { rng, int, weighted, pick }

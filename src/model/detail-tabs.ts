@@ -36,7 +36,7 @@ export function tabAfterKey(
     return on[0].id
   }
   if (key === "End") {
-    return on[on.length - 1].id
+    return on.at(-1)?.id ?? null
   }
   const step = STEP[key]
   if (!step) {
