@@ -55,7 +55,6 @@ export default defineConfig({
         "unicorn/catch-error-name": "off",
         "unicorn/consistent-function-scoping": "off",
         "unicorn/prefer-set-has": "off",
-        "unicorn/prefer-string-raw": "off",
       },
     },
     {

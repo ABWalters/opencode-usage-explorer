@@ -36,7 +36,7 @@ const PATHS = [
   "preview/fake/server.ts",
   "README.md",
 ]
-const PATTERNS = ["TODO", "export function", "rpc\\.register", "toolCalls", "units"]
+const PATTERNS = ["TODO", "export function", String.raw`rpc\.register`, "toolCalls", "units"]
 const URLS = ["https://docs.example.dev/api", "https://github.com/acme/repo/issues/42"]
 const SUBS = ["explore", "general", "worker"]
 
