@@ -24,3 +24,13 @@ export function visibleRows(lanes: Lane[], isOpen: (l: Lane) => boolean) {
   })
   return { rows, rowOf }
 }
+
+/**
+ * The lane the pinned card shows. When the pinned lane is folded away, the nearest ancestor
+ * still on screen; the root when nothing was pinned.
+ */
+export function pinnedLane(lanes: Lane[], rowOf: Map<number, number>, pinned: number | null) {
+  let i = lanes.findIndex((l) => l.unit === pinned)
+  while (i > 0 && !rowOf.has(i)) i = (lanes[i] as Lane).parentLane
+  return lanes[Math.max(i, 0)]
+}

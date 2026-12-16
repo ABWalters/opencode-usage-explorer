@@ -10,7 +10,7 @@ import { unitOf } from "./labels.ts"
 import { Lanes } from "./lanes.tsx"
 import { Connectors, IdleMarks } from "./marks.tsx"
 import { Names } from "./names.tsx"
-import { visibleRows } from "./rows.ts"
+import { pinnedLane, visibleRows } from "./rows.ts"
 
 type Props = {
   d: SessionDetail
@@ -51,8 +51,7 @@ export function SubagentTimeline(props: Props) {
 
   const [hot, setHot] = createSignal<Lane | null>(null)
   const [pinned, setPinned] = createSignal<number | null>(null)
-  const card = (): Lane | undefined =>
-    hot() ?? shown().rows.find((r) => r.lane.unit === pinned())?.lane ?? tl().lanes[0]
+  const card = (): Lane | undefined => hot() ?? pinnedLane(tl().lanes, shown().rowOf, pinned())
 
   return (
     <div
