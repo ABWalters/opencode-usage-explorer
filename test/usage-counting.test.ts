@@ -39,7 +39,9 @@ describe("fork copies", () => {
 
   test("and in the session list", async () => {
     const { rows } = readSessionUsage(forked(), range)
-    expect(rows.map((r) => [r.sid, r.tokens]).sort()).toEqual([
+    expect(
+      [...rows].sort((a, b) => a.sid.localeCompare(b.sid)).map((r) => [r.sid, r.tokens]),
+    ).toEqual([
       ["fork", 3],
       ["plain", 4],
       ["root", 30],

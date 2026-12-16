@@ -47,7 +47,6 @@ export default defineConfig({
         "typescript/no-unsafe-return": "off",
         "typescript/no-unsafe-type-assertion": "off",
         "typescript/only-throw-error": "off",
-        "typescript/require-array-sort-compare": "off",
         "typescript/unbound-method": "off",
         "typescript/use-unknown-in-catch-callback-variable": "off",
         "unicorn/consistent-function-scoping": "off",
