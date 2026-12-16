@@ -1,7 +1,7 @@
 {
   "kind": "dupes",
   "clone_groups": [
-    "src/gui/capacity/plan-ring.tsx:19-27|src/gui/header/period-pill.tsx:37-44",
+    "src/gui/capacity/plan-ring.tsx:19-27|src/gui/header/period-pill.tsx:32-39",
     "src/gui/state/load.ts:22-33|src/gui/state/use-ranked.ts:31-44"
   ],
   "clone_fingerprints": [

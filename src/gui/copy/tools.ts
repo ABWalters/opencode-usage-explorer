@@ -29,7 +29,7 @@ export function fmtValue(a: Agg, m: ToolMetric): string {
 export const fmtCallTokens = (c: Call) => (isSub(c) ? compact(c.tok) : fmtEst(c.tok))
 
 /** The metric toggle's labels. */
-export const METRIC_LABEL: Record<ToolMetric, string> = {
+const METRIC_LABEL: Record<ToolMetric, string> = {
   calls: "Calls",
   time: "Time",
   tokens: "Est. tokens",
@@ -37,7 +37,7 @@ export const METRIC_LABEL: Record<ToolMetric, string> = {
 export const METRIC_ITEMS = TOOL_METRICS.map((id) => ({ id, label: METRIC_LABEL[id] }))
 
 /** The ranking's sort labels. */
-export const SORT_LABEL: Record<SortKey, string> = {
+const SORT_LABEL: Record<SortKey, string> = {
   slowest: "Slowest",
   largest: "Largest",
   newest: "Newest",
