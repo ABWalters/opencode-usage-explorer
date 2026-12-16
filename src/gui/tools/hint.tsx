@@ -1,5 +1,5 @@
 import { fmtCount } from "../../model/tools/format.ts"
-import type { ShellHint } from "../../tool-types.ts"
+import type { ShellHint } from "../../wire/tools.ts"
 
 /** A quiet note: these shell calls were file reads or searches the read, grep and glob tools do. */
 export function Hint(props: { hint: ShellHint }) {

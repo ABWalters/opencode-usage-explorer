@@ -2,13 +2,13 @@ import type { Database } from "bun:sqlite"
 import { breakdownOf } from "../../../model/tools/breakdown.ts"
 import { buildCalls, type UnitFacts } from "../../../model/tools/build.ts"
 import { pageOf } from "../../../model/tools/rank.ts"
-import type { Call } from "../../../model/tools/types.ts"
+import type { Call } from "../../../wire/tools.ts"
 import type {
   CallsPage,
   CallsRequest,
   ToolBreakdown,
   ToolCallsRequest,
-} from "../../../tool-types.ts"
+} from "../../../wire/tools.ts"
 import { readMeta, type SessionMeta } from "./meta.ts"
 import { createCallCache } from "./tools/cache.ts"
 import { readToolRows } from "./tools/raw.ts"

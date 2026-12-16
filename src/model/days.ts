@@ -1,8 +1,9 @@
-import type { Dataset, Day } from "../types.ts"
+import type { Dataset } from "./dataset.ts"
+import type { Day } from "../wire/session.ts"
 import { startOfDay, weekStart } from "./dates.ts"
 import { rowTokens } from "./rows.ts"
 
-export type { Day } from "../types.ts"
+export type { Day } from "../wire/session.ts"
 
 /** Every calendar day from the session's first message to its last, empty ones included. */
 export function daysOf(ds: Dataset): Day[] {

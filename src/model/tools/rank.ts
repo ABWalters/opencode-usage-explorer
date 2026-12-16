@@ -1,5 +1,6 @@
-import { CALLS_PAGE_MAX, type CallsPage, type CallsRequest } from "../../tool-types.ts"
-import { type Call, isSub, type ToolMetric, type SortKey } from "./types.ts"
+import { CALLS_PAGE_MAX, type CallsPage, type CallsRequest } from "../../wire/tools.ts"
+import { isSub, type ToolMetric } from "./types.ts"
+import type { Call, SortKey } from "../../wire/tools.ts"
 
 const KEY: Record<SortKey, (c: Call) => number> = {
   slowest: (c) => c.ms,

@@ -1,7 +1,8 @@
-import type { ToolCallsData } from "../../tool-types.ts"
+import type { ToolCallsData } from "./types.ts"
 import { estimateTokens } from "./estimate.ts"
 import { groupOf } from "./group.ts"
-import { type Call, isSub } from "./types.ts"
+import { isSub } from "./types.ts"
+import type { Call } from "../../wire/tools.ts"
 
 /** Exact usage of one session of the tree, from its own messages. */
 export type WallSpend = { tokens: number; cost: number; wall: number }

@@ -1,4 +1,5 @@
-import type { ModelInfo, Rate, UnitInfo } from "../../src/types.ts"
+import type { ModelInfo, Rate } from "../../src/wire/shared.ts"
+import type { UnitInfo } from "../../src/model/dataset.ts"
 
 export type Catalog = ModelInfo & {
   /** Whether the model reports reasoning tokens. */

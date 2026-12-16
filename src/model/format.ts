@@ -1,4 +1,4 @@
-import type { Metric } from "../types.ts"
+import type { Metric } from "./unit.ts"
 
 /** Fewer digits as the number grows: `1.2K`-style tiers, each with its decimals under 100. */
 const TIERS = [

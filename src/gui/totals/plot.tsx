@@ -2,7 +2,7 @@ import { For, type JSX } from "solid-js"
 import type { BucketTotals } from "../../model/buckets.ts"
 import { modelColor } from "../../model/colors.ts"
 import { costTick, format } from "../../model/format.ts"
-import type { Metric } from "../../types.ts"
+import type { Metric } from "../../model/unit.ts"
 
 const indexes = (n: number) => Array.from({ length: n }, (_, i) => i)
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import type { SortKey } from "../src/model/tools/types.ts"
+import type { SortKey } from "../src/wire/tools.ts"
 import { createToolCalls } from "../src/server/db/readers/tool-calls.ts"
 import { validOutput } from "./contract-kit.ts"
 import { fixture } from "./server-fixture.ts"

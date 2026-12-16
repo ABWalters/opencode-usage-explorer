@@ -1,4 +1,4 @@
-import type { ProviderCapacity } from "../types.ts"
+import type { ProviderCapacity } from "../wire/capacity.ts"
 import { pad } from "./dates.ts"
 import { okWindows, overall, type PillTone, tightest } from "./capacity.ts"
 

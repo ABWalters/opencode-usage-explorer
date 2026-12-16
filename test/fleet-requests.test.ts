@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { createFleet } from "../src/fleet/fleet.ts"
-import type { SessionSummary, SessionsData } from "../src/types.ts"
+import type { SessionSummary } from "../src/wire/session.ts"
+import type { SessionsData } from "../src/wire/sessions.ts"
 import { type Fake, fakeSource, hostA, hostB, hostBTotals, unavailable } from "./fleet-kit.ts"
 
 const hostBSessions: SessionsData = {

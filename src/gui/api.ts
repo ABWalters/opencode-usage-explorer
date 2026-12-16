@@ -1,15 +1,14 @@
 import type { Machine } from "../fleet/types.ts"
-import type { CallsPage, CallsRequest, ToolBreakdown, ToolCallsRequest } from "../tool-types.ts"
+import type { CallsPage, CallsRequest, ToolBreakdown, ToolCallsRequest } from "../wire/tools.ts"
+import type { Capacity } from "../wire/capacity.ts"
 import type {
-  Capacity,
   SessionDay,
   SessionDayRequest,
   SessionRequest,
   SessionSummary,
-  SessionsData,
-  SessionsRequest,
-  Totals,
-} from "../types.ts"
+} from "../wire/session.ts"
+import type { SessionsData, SessionsRequest } from "../wire/sessions.ts"
+import type { Totals } from "../wire/totals.ts"
 
 /**
  * The single data seam the GUI reads through. The panel shows one machine at a time, so every

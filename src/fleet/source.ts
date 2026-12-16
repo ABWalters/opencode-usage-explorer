@@ -1,10 +1,7 @@
-import type { CallsRequest, ToolCallsRequest } from "../tool-types.ts"
-import type {
-  CapacityRequest,
-  SessionDayRequest,
-  SessionRequest,
-  SessionsRequest,
-} from "../types.ts"
+import type { CallsRequest, ToolCallsRequest } from "../wire/tools.ts"
+import type { CapacityRequest } from "../wire/capacity.ts"
+import type { SessionDayRequest, SessionRequest } from "../wire/session.ts"
+import type { SessionsRequest } from "../wire/sessions.ts"
 
 /** What the fleet needs from a server: the RPC methods, reachable through `get(id)` at call time. */
 export type UsageRpc = {

@@ -1,5 +1,5 @@
 import { type ConnectionApi, createCapacity } from "../src/server/capacity/read.ts"
-import type { Capacity, ErrorReason, LimitWindow, ProviderCapacity } from "../src/types.ts"
+import type { Capacity, ErrorReason, LimitWindow, ProviderCapacity } from "../src/wire/capacity.ts"
 import { HOUR } from "../src/shared/time.ts"
 
 // Fake logins and account ids: none of them may appear in any result.

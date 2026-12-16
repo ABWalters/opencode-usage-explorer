@@ -4,12 +4,12 @@ import { duration } from "../../model/duration.ts"
 import { compact, percent, usd } from "../../model/format.ts"
 import type {
   Day,
-  Metric,
   SessionDay,
   SessionDayRequest,
   SessionDetail,
   SessionSummary,
-} from "../../types.ts"
+} from "../../wire/session.ts"
+import type { Metric } from "../../model/unit.ts"
 import { heatWeeks } from "../state/ui.ts"
 import { Async } from "../ui/async.tsx"
 import { SubagentTimeline } from "../timeline/timeline.tsx"

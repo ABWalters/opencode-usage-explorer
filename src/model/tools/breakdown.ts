@@ -1,13 +1,13 @@
 import {
-  type Agg,
   BREAKDOWN_TOOLS_MAX,
   GROUPS_MAX,
+  type Agg,
   type ToolAgg,
   type ToolBreakdown,
-} from "../../tool-types.ts"
+} from "../../wire/tools.ts"
 import { aggregate, byMetric, split } from "./aggregate.ts"
 import { shellHint } from "./hint.ts"
-import type { Call } from "./types.ts"
+import type { Call } from "../../wire/tools.ts"
 import { byCountThenName } from "../sort.ts"
 
 /** Groups kept per metric; the union of the three sets is at most `GROUPS_MAX`. */

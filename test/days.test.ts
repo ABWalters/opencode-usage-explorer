@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { startOfDay } from "../src/model/dates.ts"
 import { dayDetail, sliceDay } from "../src/model/day-slice.ts"
 import { activeNear, daysOf, latestActive, weeksOf } from "../src/model/days.ts"
-import type { Dataset, UnitInfo } from "../src/types.ts"
+import type { Dataset, UnitInfo } from "../src/model/dataset.ts"
 import { at, NOW, row } from "./fixtures.ts"
 
 const unit = (over: Partial<UnitInfo>): UnitInfo => ({

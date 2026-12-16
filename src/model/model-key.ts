@@ -1,4 +1,4 @@
-import type { ModelInfo, Rate } from "../types.ts"
+import type { ModelInfo, Rate } from "../wire/shared.ts"
 
 /** The key of a model: `provider/id`. */
 export const modelKey = (provider: string, id: string) => `${provider}/${id}`

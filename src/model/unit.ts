@@ -1,4 +1,4 @@
-import type { Metric } from "../types.ts"
+export type Metric = "tokens" | "cost"
 
 /** A usage total in the chosen metric: its cost, or its tokens. */
 export const valueOf = (x: { cost: number; tokens: number }, metric: Metric) =>

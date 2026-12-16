@@ -22,3 +22,7 @@ export const ModelInfo = z.object({
 /** The most distinct models one response lists. */
 export const MODELS_MAX = 200
 export const modelKeys = list(str, MODELS_MAX)
+
+// Payload types, derived from the schemas above.
+export type Rate = z.infer<typeof Rate>
+export type ModelInfo = z.infer<typeof ModelInfo>

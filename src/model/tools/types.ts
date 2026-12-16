@@ -1,8 +1,4 @@
-import type { Call as WireCall, SortKey as WireSortKey } from "../../tool-types.ts"
-
-/** A call as the GUI and the server work with it (wire shape: `wire/tools.ts`). */
-export type Call = WireCall
-export type SortKey = WireSortKey
+import type { Call, ToolStatus } from "../../wire/tools.ts"
 
 export type ToolMetric = "calls" | "time" | "tokens"
 
@@ -20,3 +16,35 @@ export const GROUP = {
   shell: "(shell)",
   script: "(script)",
 } as const
+
+/** One tool call as read from the database. Lean on purpose: numbers, and text cut and masked. */
+export type ToolCallRow = {
+  /** Index into `ToolCallsData.units`: the session that made the call. */
+  u: number
+  tool: string
+  /** What the call acted on, from its input: a command, path, pattern, URL, query or task. */
+  label: string
+  /** The agent type a subagent call dispatched (explore, general…); only on `subagent` calls. */
+  sub?: string
+  /** When the call was created, ms. */
+  at: number
+  /** Run time in ms (completed minus ran); 0 when it never finished. */
+  ms: number
+  /** Characters of the result text; the estimate of tokens comes from them. */
+  chars: number
+  status: ToolStatus
+  /** The shell exit code, when it is not 0. */
+  exit?: number
+  /** For a subagent call: the child session's id, whose usage is exact. */
+  child?: string
+}
+
+/** The raw calls of a session tree; server side only. */
+export type ToolCallsData = {
+  /** The root session the calls belong to. */
+  id: string
+  /** Session ids of the tree, referenced by `ToolCallRow.u`. */
+  units: string[]
+  /** Oldest first. */
+  calls: ToolCallRow[]
+}

@@ -1,5 +1,5 @@
 import { modelOf, OTHER_KEY } from "../model/model-key.ts"
-import type { ModelInfo, Rate } from "../types.ts"
+import type { ModelInfo, Rate } from "../wire/shared.ts"
 import { MODELS_MAX } from "../wire/shared.ts"
 
 /**

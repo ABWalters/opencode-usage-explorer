@@ -1,6 +1,6 @@
 import type { ServerView, UsageRpc } from "../../src/fleet/source.ts"
 import { CONTRACT_VERSION } from "../../src/wire/info.ts"
-import type { Info } from "../../src/types.ts"
+import type { Info } from "../../src/wire/info.ts"
 import type { Fixture } from "../fixtures/model.ts"
 import { type FixtureOptions, makeFixture } from "../fixtures.ts"
 import { type CapacityScenario, capacityOf } from "./capacity.ts"

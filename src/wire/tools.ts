@@ -84,3 +84,15 @@ export const CallsRequest = z.object({
 
 /** One page of the ranked calls: `total` is how many match, `calls` the window from `offset`. */
 export const CallsPage = z.object({ total: num, calls: list(Call, CALLS_PAGE_MAX) })
+
+// Payload types, derived from the schemas above.
+export type ToolStatus = z.infer<typeof ToolStatus>
+export type Agg = z.infer<typeof Agg>
+export type ToolAgg = z.infer<typeof ToolAgg>
+export type ShellHint = z.infer<typeof ShellHint>
+export type ToolCallsRequest = z.infer<typeof ToolCallsRequest>
+export type ToolBreakdown = z.infer<typeof ToolBreakdown>
+export type SortKey = z.infer<typeof SortKey>
+export type Call = z.infer<typeof Call>
+export type CallsRequest = z.infer<typeof CallsRequest>
+export type CallsPage = z.infer<typeof CallsPage>

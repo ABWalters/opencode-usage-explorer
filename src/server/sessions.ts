@@ -1,5 +1,5 @@
 import { type SessionTally, topSessions } from "../model/top-sessions.ts"
-import type { SessionsData, SessionsRequest } from "../types.ts"
+import type { SessionsData, SessionsRequest } from "../wire/sessions.ts"
 import { SESSIONS_MAX } from "../wire/sessions.ts"
 import type { SessionUsage } from "./db/readers/sessions.ts"
 import { rootOf } from "./db/readers/meta.ts"

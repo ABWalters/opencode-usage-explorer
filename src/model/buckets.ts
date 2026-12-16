@@ -1,4 +1,5 @@
-import type { Metric, Slice } from "../types.ts"
+import type { Metric } from "./unit.ts"
+import type { Slice } from "../wire/totals.ts"
 import type { Range } from "./range.ts"
 import { rowsIn, rowTokens, rowValue } from "./rows.ts"
 

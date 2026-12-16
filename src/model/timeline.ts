@@ -1,4 +1,5 @@
-import type { AgentRow, Metric, SessionDetail } from "../types.ts"
+import type { AgentRow, SessionDetail } from "../wire/session.ts"
+import type { Metric } from "./unit.ts"
 import { type IdleGap, warpTime } from "./idle.ts"
 import { valueOf } from "./unit.ts"
 

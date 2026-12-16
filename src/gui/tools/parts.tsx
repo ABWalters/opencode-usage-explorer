@@ -1,5 +1,5 @@
 import { For, Show } from "solid-js"
-import type { Call } from "../../model/tools/types.ts"
+import type { Call } from "../../wire/tools.ts"
 
 /** A row of pills where one is pressed. */
 export function Seg<T extends string>(props: {

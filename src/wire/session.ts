@@ -106,3 +106,14 @@ export const SessionDay = z.object({
   models: list(ModelInfo, MODELS_MAX),
   detail: z.nullable(SessionDetail),
 })
+
+// Payload types, derived from the schemas above.
+export type Driver = z.infer<typeof Driver>
+export type AgentRow = z.infer<typeof AgentRow>
+export type IdleGap = z.infer<typeof IdleGap>
+export type SessionDetail = z.infer<typeof SessionDetail>
+export type Day = z.infer<typeof Day>
+export type SessionRequest = z.infer<typeof SessionRequest>
+export type SessionSummary = z.infer<typeof SessionSummary>
+export type SessionDayRequest = z.infer<typeof SessionDayRequest>
+export type SessionDay = z.infer<typeof SessionDay>

@@ -1,6 +1,6 @@
 import { createSignal, Show } from "solid-js"
 import type { SessionDetail } from "../../model/session-detail.ts"
-import type { ToolBreakdown } from "../../tool-types.ts"
+import type { ToolBreakdown } from "../../wire/tools.ts"
 import type { ListFn, ToolCallsState } from "../state/use-tool-calls.ts"
 import { heatWeeks } from "../state/ui.ts"
 import { Async } from "../ui/async.tsx"

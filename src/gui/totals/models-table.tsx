@@ -2,7 +2,7 @@ import { valueOf } from "../../model/unit.ts"
 import { For, type JSX, Show } from "solid-js"
 import { modelColor } from "../../model/colors.ts"
 import { compact, percent, usd } from "../../model/format.ts"
-import type { Metric } from "../../types.ts"
+import type { Metric } from "../../model/unit.ts"
 import type { TotalsModel } from "../state/totals-model.ts"
 
 /** The per-model breakdown. Clicking a row focuses that model; the others dim. */

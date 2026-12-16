@@ -5,7 +5,7 @@ import type {
   ProviderCapacity,
   ProviderId,
   WindowKind,
-} from "../types.ts"
+} from "../wire/capacity.ts"
 import { span } from "./duration.ts"
 import { DAY, MINUTE } from "../shared/time.ts"
 

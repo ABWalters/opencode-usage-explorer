@@ -1,4 +1,5 @@
-import type { AgentRow, Dataset } from "../types.ts"
+import type { AgentRow } from "../wire/session.ts"
+import type { Dataset } from "./dataset.ts"
 
 export type Spend = { tokens: number; cost: number }
 export type Extent = { messages: number; first: number; last: number }

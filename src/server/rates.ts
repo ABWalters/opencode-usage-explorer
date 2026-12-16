@@ -1,5 +1,5 @@
 import { modelKey } from "../model/model-key.ts"
-import type { Rate } from "../types.ts"
+import type { Rate } from "../wire/shared.ts"
 
 type PriceTier = {
   tier?: string

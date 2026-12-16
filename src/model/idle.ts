@@ -1,4 +1,4 @@
-import type { IdleGap } from "../types.ts"
+import type { IdleGap } from "../wire/session.ts"
 import { MINUTE } from "../shared/time.ts"
 
 /** A pause with no message running anywhere in the session for longer than this is drawn as a short idle marker. */
@@ -7,7 +7,7 @@ const IDLE_MS = 20 * MINUTE
 const IDLE_TOTAL = 0.3
 const IDLE_EACH = 0.05
 
-export type { IdleGap } from "../types.ts"
+export type { IdleGap } from "../wire/session.ts"
 
 /** The gaps longer than `IDLE_MS` between the busy stretches of `spans` ([start, end] pairs, ms). */
 export function idleGaps(spans: [number, number][]): IdleGap[] {

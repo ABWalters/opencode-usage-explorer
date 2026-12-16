@@ -38,3 +38,7 @@ export const Totals = z.object({
   models: list(ModelInfo, MODELS_MAX),
   rows: list(Slice, SLICES_MAX),
 })
+
+// Payload types, derived from the schemas above.
+export type Slice = z.infer<typeof Slice>
+export type Totals = z.infer<typeof Totals>

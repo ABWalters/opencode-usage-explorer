@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { AGENTS_KEEP, keptAgents } from "../src/model/bound.ts"
 import { readSession, readSessionDay } from "./session-kit.ts"
-import type { AgentRow } from "../src/types.ts"
+import type { AgentRow } from "../src/wire/session.ts"
 import { AGENTS_MAX, DAYS_MAX, IDLE_MAX } from "../src/wire/session.ts"
 import { bytesOf, RESPONSE_MAX_BYTES, validOutput } from "./contract-kit.ts"
 import { fixture, opus, small, tokens } from "./server-fixture.ts"

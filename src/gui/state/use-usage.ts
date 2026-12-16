@@ -1,6 +1,6 @@
 import { type Accessor, createMemo, createSignal } from "solid-js"
 import type { Range } from "../../model/range.ts"
-import type { ModelInfo } from "../../types.ts"
+import type { ModelInfo } from "../../wire/shared.ts"
 import type { UsageApi } from "../api.ts"
 import { pickServer } from "./machines.ts"
 import { createSchedule, type ScheduleOptions } from "./refresh.ts"

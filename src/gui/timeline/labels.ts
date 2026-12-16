@@ -1,6 +1,6 @@
 import { modelColor } from "../../model/colors.ts"
 import type { Lane } from "../../model/timeline.ts"
-import type { Metric } from "../../types.ts"
+import type { Metric } from "../../model/unit.ts"
 
 export const laneName = (l: Lane) => (l.depth === 0 ? "This session" : l.agent || "subagent")
 

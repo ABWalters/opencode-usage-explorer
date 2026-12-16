@@ -25,3 +25,12 @@ export const Capacity = z.object({
   now: num,
   providers: list(ProviderCapacity, 4),
 })
+
+// Payload types, derived from the schemas above.
+export type ProviderId = z.infer<typeof ProviderId>
+export type WindowKind = z.infer<typeof WindowKind>
+export type LimitWindow = z.infer<typeof LimitWindow>
+export type ErrorReason = z.infer<typeof ErrorReason>
+export type ProviderCapacity = z.infer<typeof ProviderCapacity>
+export type Capacity = z.infer<typeof Capacity>
+export type CapacityRequest = z.infer<typeof CapacityRequest>

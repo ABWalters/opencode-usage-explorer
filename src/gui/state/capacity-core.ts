@@ -1,5 +1,5 @@
 import { errorMessage } from "./error-message.ts"
-import type { Capacity } from "../../types.ts"
+import type { Capacity } from "../../wire/capacity.ts"
 import { MINUTE } from "../../shared/time.ts"
 
 /** A reading this old is read again on the next tick. */

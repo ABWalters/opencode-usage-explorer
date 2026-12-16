@@ -1,4 +1,4 @@
-import type { Capacity, LimitWindow, ProviderCapacity } from "../../src/types.ts"
+import type { Capacity, LimitWindow, ProviderCapacity } from "../../src/wire/capacity.ts"
 import { DAY, HOUR, MINUTE } from "../../src/shared/time.ts"
 
 /** How the fake servers answer `capacity`. `stale` answers once, then fails; `loading` never does.

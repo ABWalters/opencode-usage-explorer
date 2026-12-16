@@ -1,4 +1,4 @@
-import type { Dataset } from "../types.ts"
+import type { Dataset } from "./dataset.ts"
 import { type SessionDetail, sessionDetail } from "./session-detail.ts"
 
 /**

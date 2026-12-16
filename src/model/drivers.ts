@@ -1,4 +1,6 @@
-import type { Driver, ModelInfo, Rate, Row } from "../types.ts"
+import type { Driver } from "../wire/session.ts"
+import type { ModelInfo, Rate } from "../wire/shared.ts"
+import type { Row } from "./dataset.ts"
 
 type Tokens = Record<Driver["key"], number>
 

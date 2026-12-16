@@ -1,18 +1,18 @@
 /**
  * The RPC the server part registers and the GUI calls: an `as const` object whose method inputs and
  * outputs are Zod mini schemas (Standard Schema), so one schema is the type and the host's runtime
- * check. Payload types are
- * derived in `types.ts`. Every list is bounded and the heavy views load in steps: `totals` and
+ * check; each schema's payload
+ * type shares its name (`wire/*.ts`). Every list is bounded and the heavy views load in steps: `totals` and
  * `sessions` are aggregated on the server, a session's detail and tool calls load when opened, and
  * ranked calls come one page at a time.
  */
 
-import { Capacity, CapacityRequest } from "./wire/capacity.ts"
-import { Info, InfoRequest } from "./wire/info.ts"
-import { SessionDay, SessionDayRequest, SessionRequest, SessionSummary } from "./wire/session.ts"
-import { SessionsData, SessionsRequest } from "./wire/sessions.ts"
-import { CallsPage, CallsRequest, ToolBreakdown, ToolCallsRequest } from "./wire/tools.ts"
-import { Totals, TotalsRequest } from "./wire/totals.ts"
+import { Capacity, CapacityRequest } from "./capacity.ts"
+import { Info, InfoRequest } from "./info.ts"
+import { SessionDay, SessionDayRequest, SessionRequest, SessionSummary } from "./session.ts"
+import { SessionsData, SessionsRequest } from "./sessions.ts"
+import { CallsPage, CallsRequest, ToolBreakdown, ToolCallsRequest } from "./tools.ts"
+import { Totals, TotalsRequest } from "./totals.ts"
 
 export const TokenUsageRPC = {
   id: "token-usage.data",

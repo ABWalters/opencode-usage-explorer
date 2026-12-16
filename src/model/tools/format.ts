@@ -1,8 +1,9 @@
-import type { Agg } from "../../tool-types.ts"
+import type { Agg } from "../../wire/tools.ts"
 import { fmtMs } from "../duration.ts"
 import { compact } from "../format.ts"
 import { metricValue } from "./aggregate.ts"
-import { type Call, isSub, type ToolMetric } from "./types.ts"
+import { isSub, type ToolMetric } from "./types.ts"
+import type { Call } from "../../wire/tools.ts"
 
 /** An estimate, so with a tilde: ~830, ~12K, ~2.1M. */
 const fmtEst = (n: number) => `~${compact(n)}`

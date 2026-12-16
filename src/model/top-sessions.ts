@@ -1,4 +1,4 @@
-import type { SessionListItem } from "../types.ts"
+import type { SessionListItem } from "../wire/sessions.ts"
 
 /** One root session's usage in a range, with what it spent per model. */
 export type SessionTally = {

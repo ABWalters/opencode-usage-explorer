@@ -1,4 +1,4 @@
-import type { Capacity, ProviderCapacity } from "../types.ts"
+import type { Capacity, ProviderCapacity } from "../wire/capacity.ts"
 import type { ServerView } from "./source.ts"
 import { CALL_TIMEOUT_MS, withTimeout } from "./timeout.ts"
 

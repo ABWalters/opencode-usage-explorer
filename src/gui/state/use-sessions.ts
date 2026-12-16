@@ -1,21 +1,16 @@
 import { type Accessor, createEffect, createMemo, createSignal, on } from "solid-js"
 import type { DetailTab } from "../../model/detail-tabs.ts"
 import type { Range } from "../../model/range.ts"
+import type { CallsPage, CallsRequest, ToolBreakdown, ToolCallsRequest } from "../../wire/tools.ts"
+import type { Metric } from "../../model/unit.ts"
+import type { ModelInfo } from "../../wire/shared.ts"
 import type {
-  CallsPage,
-  CallsRequest,
-  Metric,
-  ModelInfo,
   SessionDay,
   SessionDayRequest,
-  SessionListItem,
   SessionRequest,
   SessionSummary,
-  SessionsData,
-  SessionsRequest,
-  ToolBreakdown,
-  ToolCallsRequest,
-} from "../../types.ts"
+} from "../../wire/session.ts"
+import type { SessionListItem, SessionsData, SessionsRequest } from "../../wire/sessions.ts"
 import { createField } from "./field.ts"
 import { createGate, createLoad, FIRST_LOAD, RELOAD } from "./load.ts"
 import { TOP_ROWS } from "./ui.ts"

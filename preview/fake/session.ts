@@ -1,14 +1,12 @@
 import { summarize, summarizeDay } from "../../src/model/summary.ts"
+import type { Dataset, Row, SessionInfo } from "../../src/model/dataset.ts"
+import type { ModelInfo } from "../../src/wire/shared.ts"
 import type {
-  Dataset,
-  ModelInfo,
-  Row,
   SessionDay,
   SessionDayRequest,
-  SessionInfo,
   SessionRequest,
   SessionSummary,
-} from "../../src/types.ts"
+} from "../../src/wire/session.ts"
 import { CATALOG, type Fixture, type StoredRow, type StoredSession } from "../fixtures/model.ts"
 import { modelInfo } from "./model.ts"
 import { titleOf } from "../../src/model/session-title.ts"

@@ -1,6 +1,6 @@
 import { type Accessor, createEffect, createSignal, on } from "solid-js"
-import type { Call, SortKey } from "../../model/tools/types.ts"
-import type { CallsPage } from "../../types.ts"
+import type { Call, SortKey } from "../../wire/tools.ts"
+import type { CallsPage } from "../../wire/tools.ts"
 import { errorMessage } from "./error-message.ts"
 import type { ListFn } from "./use-tool-calls.ts"
 

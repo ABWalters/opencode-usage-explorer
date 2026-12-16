@@ -1,6 +1,10 @@
-import type { Basis, Span } from "../types.ts"
 import { MONTHS, shortDate, stamp } from "./dates.ts"
 import { rangeFor } from "./range.ts"
+
+/** Whether a range counts back from now (relative) or starts at the calendar boundary. */
+export type Basis = "relative" | "calendar"
+/** The length of the range: a month, a week or a day. */
+export type Span = "month" | "week" | "day"
 
 /** What the period pill picks: how to count, how long, and how many calendar periods back. */
 export type Period = { basis: Basis; span: Span; offset: number }

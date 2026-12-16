@@ -1,5 +1,5 @@
 import { sessionDetail } from "../src/model/session-detail.ts"
-import type { Dataset, Row } from "../src/types.ts"
+import type { Dataset, Row } from "../src/model/dataset.ts"
 
 // Tuesday 10 Nov 2026, 15:30 local time.
 export const NOW = new Date(2026, 10, 10, 15, 30).getTime()

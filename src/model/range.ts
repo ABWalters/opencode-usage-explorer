@@ -1,4 +1,4 @@
-import type { Basis, Span } from "../types.ts"
+import type { Basis, Span } from "./period.ts"
 import { HOUR } from "../shared/time.ts"
 import type { Bucket } from "./buckets.ts"
 import {

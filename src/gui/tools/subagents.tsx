@@ -4,7 +4,7 @@ import { byMetric, peakOf } from "../../model/tools/aggregate.ts"
 import { fmtMs } from "../../model/duration.ts"
 import { fmtCount } from "../../model/tools/format.ts"
 import { type ToolMetric, SUBAGENT } from "../../model/tools/types.ts"
-import type { ToolAgg } from "../../tool-types.ts"
+import type { ToolAgg } from "../../wire/tools.ts"
 import type { ListFn } from "../state/use-tool-calls.ts"
 import { GroupRow } from "./rows.tsx"
 

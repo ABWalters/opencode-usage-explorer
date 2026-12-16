@@ -1,4 +1,4 @@
-import type { LimitWindow, WindowKind } from "../../types.ts"
+import type { LimitWindow, WindowKind } from "../../wire/capacity.ts"
 import {
   type Credential,
   finite,

@@ -1,4 +1,4 @@
-import type { Metric } from "../../types.ts"
+import type { Metric } from "../../model/unit.ts"
 import type { TotalsModel } from "../state/totals-model.ts"
 import { Heatmap } from "./heatmap.tsx"
 import { ModelBars } from "./model-bars.tsx"

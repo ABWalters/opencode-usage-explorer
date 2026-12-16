@@ -1,5 +1,5 @@
 import { zoneOf } from "../../src/model/zone.ts"
-import type { Slice, Totals } from "../../src/types.ts"
+import type { Slice, Totals } from "../../src/wire/totals.ts"
 import { CATALOG, type Fixture } from "../fixtures/model.ts"
 import { rowTokens } from "../../src/model/rows.ts"
 import { modelInfo } from "./model.ts"

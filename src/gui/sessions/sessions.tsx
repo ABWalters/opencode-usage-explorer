@@ -1,6 +1,7 @@
 import { Show } from "solid-js"
 import type { Range } from "../../model/range.ts"
-import type { Metric, ModelInfo } from "../../types.ts"
+import type { Metric } from "../../model/unit.ts"
+import type { ModelInfo } from "../../wire/shared.ts"
 import type { SessionsState } from "../state/use-sessions.ts"
 import { heatWeeks } from "../state/ui.ts"
 import { Async } from "../ui/async.tsx"

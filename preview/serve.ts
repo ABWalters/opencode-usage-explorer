@@ -2,8 +2,9 @@
 // Run with: bun preview/serve.ts   (a path argument picks the database; PORT overrides 5192)
 import { resolveConfig } from "../src/server/options.ts"
 import { createUsage } from "../src/server/usage.ts"
-import type { CallsRequest, ToolCallsRequest } from "../src/tool-types.ts"
-import type { SessionDayRequest, SessionRequest, SessionsRequest } from "../src/types.ts"
+import type { CallsRequest, ToolCallsRequest } from "../src/wire/tools.ts"
+import type { SessionDayRequest, SessionRequest } from "../src/wire/session.ts"
+import type { SessionsRequest } from "../src/wire/sessions.ts"
 
 // No model list outside the host, so listed rates are empty and the fallback prices apply.
 const config = resolveConfig({ database: process.argv[2] })

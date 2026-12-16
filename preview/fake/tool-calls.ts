@@ -2,14 +2,15 @@ import { rowTokens } from "../../src/model/rows.ts"
 import { breakdownOf } from "../../src/model/tools/breakdown.ts"
 import { buildCalls, type WallSpend } from "../../src/model/tools/build.ts"
 import { pageOf } from "../../src/model/tools/rank.ts"
-import { type Call, SHELL_TOOLS, SUBAGENT } from "../../src/model/tools/types.ts"
+import { SHELL_TOOLS, SUBAGENT } from "../../src/model/tools/types.ts"
+import type { Call } from "../../src/wire/tools.ts"
 import type {
   CallsPage,
   CallsRequest,
   ToolBreakdown,
-  ToolCallRow,
   ToolCallsRequest,
-} from "../../src/tool-types.ts"
+} from "../../src/wire/tools.ts"
+import type { ToolCallRow } from "../../src/model/tools/types.ts"
 import type { Fixture, StoredSession } from "../fixtures/model.ts"
 import { seededRandom } from "../fixtures/prng.ts"
 

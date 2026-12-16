@@ -1,4 +1,5 @@
-import type { Dataset, Day, SessionDay, SessionDetail, SessionSummary } from "../types.ts"
+import type { Dataset } from "./dataset.ts"
+import type { Day, SessionDay, SessionDetail, SessionSummary } from "../wire/session.ts"
 import { DAYS_MAX } from "../wire/session.ts"
 import { bounded } from "./bound.ts"
 import { dayDetail } from "./day-slice.ts"

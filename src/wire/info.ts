@@ -18,3 +18,6 @@ export const Info = z.object({
   contractVersion: z.int(),
 })
 export const InfoRequest = z.object({})
+
+// Payload types, derived from the schemas above.
+export type Info = z.infer<typeof Info>

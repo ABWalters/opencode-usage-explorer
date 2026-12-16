@@ -1,4 +1,5 @@
-import type { Metric, Slice } from "../types.ts"
+import type { Metric } from "./unit.ts"
+import type { Slice } from "../wire/totals.ts"
 import { MONTHS, startOfDay, weekStart } from "./dates.ts"
 import { rowValue } from "./rows.ts"
 

@@ -1,5 +1,6 @@
 import { type Accessor, createMemo } from "solid-js"
-import type { Day, ModelInfo, SessionDay, SessionDayRequest } from "../../types.ts"
+import type { Day, SessionDay, SessionDayRequest } from "../../wire/session.ts"
+import type { ModelInfo } from "../../wire/shared.ts"
 import { createGate, createLoad, FIRST_LOAD } from "../state/load.ts"
 
 const sameJson = <T>(a: T, b: T) => JSON.stringify(a) === JSON.stringify(b)

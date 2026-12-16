@@ -1,5 +1,5 @@
 import { type Accessor, type JSX, Show } from "solid-js"
-import type { Totals } from "../types.ts"
+import type { Totals } from "../wire/totals.ts"
 import type { UsageApi } from "./api.ts"
 import { Header } from "./header/header.tsx"
 import { Hero } from "./header/hero.tsx"

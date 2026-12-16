@@ -2,7 +2,8 @@ import { For } from "solid-js"
 import type { BucketTotals } from "../../model/buckets.ts"
 import { modelColor } from "../../model/colors.ts"
 import { format } from "../../model/format.ts"
-import type { Metric, ModelInfo } from "../../types.ts"
+import type { Metric } from "../../model/unit.ts"
+import type { ModelInfo } from "../../wire/shared.ts"
 
 /** The hovered bar's title, total and the models that make it up. */
 export function Readout(props: {

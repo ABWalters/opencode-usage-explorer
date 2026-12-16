@@ -2,7 +2,7 @@ import { createEffect, For } from "solid-js"
 import { dayName, shortDate, WEEKDAYS, weekday } from "../../model/dates.ts"
 import { type Day, weeksOf } from "../../model/days.ts"
 import { compact, usd } from "../../model/format.ts"
-import type { Metric } from "../../types.ts"
+import type { Metric } from "../../model/unit.ts"
 import type { DayPicker } from "./use-day.ts"
 import { valueOf } from "../../model/unit.ts"
 

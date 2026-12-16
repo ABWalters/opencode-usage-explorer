@@ -3,7 +3,7 @@ import { writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { registerUsage, type ServerContext } from "../src/server/rpc.ts"
 import { createUsage } from "../src/server/usage.ts"
-import type { SessionsRequest } from "../src/types.ts"
+import type { SessionsRequest } from "../src/wire/sessions.ts"
 import { withTempDir } from "./tmp-kit.ts"
 
 /**

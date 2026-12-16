@@ -1,4 +1,4 @@
-import type { AgentRow, IdleGap, SessionDetail } from "../types.ts"
+import type { AgentRow, IdleGap, SessionDetail } from "../wire/session.ts"
 import { IDLE_MAX, SESSION_TOOLS_MAX } from "../wire/session.ts"
 
 /**

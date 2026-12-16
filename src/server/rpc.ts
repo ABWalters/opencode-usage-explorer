@@ -1,4 +1,4 @@
-import { TokenUsageRPC } from "../contract.ts"
+import { TokenUsageRPC } from "../wire/contract.ts"
 import { type ConnectionApi, createCapacity } from "./capacity/read.ts"
 import { type Config, resolveConfig } from "./options.ts"
 import { createUsage } from "./usage.ts"

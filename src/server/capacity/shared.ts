@@ -1,4 +1,4 @@
-import type { ErrorReason, LimitWindow, ProviderId } from "../../types.ts"
+import type { ErrorReason, LimitWindow, ProviderId } from "../../wire/capacity.ts"
 
 export type Credential = Record<string, unknown> | undefined
 

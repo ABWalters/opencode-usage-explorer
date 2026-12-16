@@ -1,6 +1,6 @@
 import { Command, MenuItem, Panel, type PanelTab, Plugin, Style } from "@opencode/plugin/gui"
 import { createEffect, createSignal, onCleanup } from "solid-js"
-import { TokenUsageRPC } from "./src/contract.ts"
+import { TokenUsageRPC } from "./src/wire/contract.ts"
 import { createFleet } from "./src/fleet/fleet.ts"
 import { fromHost, serversKey } from "./src/gui/host-servers.ts"
 import { UsageView } from "./src/gui/panel.tsx"

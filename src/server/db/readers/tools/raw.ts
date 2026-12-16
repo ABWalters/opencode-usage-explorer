@@ -2,7 +2,8 @@ import type { Database } from "bun:sqlite"
 import { clipLabel } from "../../../../model/tools/label.ts"
 import { redactSecrets } from "../../../../model/tools/redact.ts"
 import { SUBAGENT } from "../../../../model/tools/types.ts"
-import type { ToolCallRow, ToolCallStatus } from "../../../../tool-types.ts"
+import type { ToolStatus } from "../../../../wire/tools.ts"
+import type { ToolCallRow } from "../../../../model/tools/types.ts"
 import { toolCallsSql } from "../../usage-sql.ts"
 
 /** Characters of the input read in SQL, so huge edit or code inputs are never sent to JS. */
@@ -54,7 +55,7 @@ const SQL = `SELECT t.session AS session,
   ORDER BY at`
 
 /** Ok, a timeout, or an error: a failed state, a timeout flag, or a non-zero exit code. */
-function statusOf(r: Raw): { status: ToolCallStatus; exit?: number } {
+function statusOf(r: Raw): { status: ToolStatus; exit?: number } {
   const exit = typeof r.exit === "number" && r.exit !== 0 ? r.exit : undefined
   if (r.status === "error") return { status: "error", exit }
   if (r.timeout) return { status: "timeout", exit }

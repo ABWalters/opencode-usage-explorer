@@ -4,7 +4,7 @@ import { niceMax } from "../../model/format.ts"
 import { heatmap } from "../../model/heatmap.ts"
 import { type Range, rangeFor } from "../../model/range.ts"
 import { rowsIn, rowValue } from "../../model/rows.ts"
-import type { Totals } from "../../types.ts"
+import type { Totals } from "../../wire/totals.ts"
 import { heatWeeks, type Ui } from "./ui.ts"
 import { unitToggle, valueOf } from "../../model/unit.ts"
 

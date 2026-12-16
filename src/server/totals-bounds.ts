@@ -1,4 +1,5 @@
-import type { ModelInfo, Slice } from "../types.ts"
+import type { ModelInfo } from "../wire/shared.ts"
+import type { Slice } from "../wire/totals.ts"
 import { MODELS_MAX } from "../wire/shared.ts"
 import { SLICES_MAX } from "../wire/totals.ts"
 import { OTHER_MODEL } from "../model/model-key.ts"

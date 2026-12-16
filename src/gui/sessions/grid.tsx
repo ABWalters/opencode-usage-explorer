@@ -2,7 +2,8 @@ import { For, type JSX, Show } from "solid-js"
 import { modelColor } from "../../model/colors.ts"
 import { fmtDay } from "../../model/dates.ts"
 import { valueText } from "../../model/format.ts"
-import type { Metric, ModelInfo } from "../../types.ts"
+import type { Metric } from "../../model/unit.ts"
+import type { ModelInfo } from "../../wire/shared.ts"
 import type { Box } from "../state/field.ts"
 
 /** The field of session blocks. Each block is a button; the selected one is marked. */

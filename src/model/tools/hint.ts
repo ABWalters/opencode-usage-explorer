@@ -1,5 +1,6 @@
-import type { ShellHint } from "../../tool-types.ts"
-import { type Call, isShell } from "./types.ts"
+import type { ShellHint } from "../../wire/tools.ts"
+import { isShell } from "./types.ts"
+import type { Call } from "../../wire/tools.ts"
 import { byCountThenName } from "../sort.ts"
 
 /** Fewest reader calls, and their least share of all shell calls, for the hint to show. */

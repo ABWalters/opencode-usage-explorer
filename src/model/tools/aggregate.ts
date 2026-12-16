@@ -1,5 +1,6 @@
-import type { Agg } from "../../tool-types.ts"
-import type { Call, ToolMetric } from "./types.ts"
+import type { Agg } from "../../wire/tools.ts"
+import type { ToolMetric } from "./types.ts"
+import type { Call } from "../../wire/tools.ts"
 
 export const METRICS: { id: ToolMetric; label: string }[] = [
   { id: "calls", label: "Calls" },

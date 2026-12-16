@@ -10,7 +10,7 @@ import {
   toneOf,
   unavailable,
 } from "../../model/capacity.ts"
-import type { LimitWindow, ProviderCapacity } from "../../types.ts"
+import type { LimitWindow, ProviderCapacity } from "../../wire/capacity.ts"
 import { RetryButton } from "../ui/retry.tsx"
 import { Meter } from "./meter.tsx"
 

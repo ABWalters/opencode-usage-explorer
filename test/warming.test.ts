@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { createRoot } from "solid-js"
 import { createLoad } from "../src/gui/state/load.ts"
 import { useTotals } from "../src/gui/state/use-totals.ts"
-import type { Totals } from "../src/types.ts"
+import type { Totals } from "../src/wire/totals.ts"
 import { sleep } from "./tmp-kit.ts"
 
 const WARMING = "Reading usage history for the first time: 3 of 40 days."

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { overall, problem, unavailable } from "../src/model/capacity.ts"
-import type { ProviderCapacity } from "../src/types.ts"
+import type { ProviderCapacity } from "../src/wire/capacity.ts"
 import { span } from "../src/model/duration.ts"
 import { DAY, HOUR, MINUTE } from "../src/shared/time.ts"
 

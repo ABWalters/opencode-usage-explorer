@@ -1,15 +1,14 @@
 import type { UsageApi } from "../gui/api.ts"
-import type { CallsPage, CallsRequest, ToolBreakdown, ToolCallsRequest } from "../tool-types.ts"
+import type { CallsPage, CallsRequest, ToolBreakdown, ToolCallsRequest } from "../wire/tools.ts"
+import type { Capacity } from "../wire/capacity.ts"
 import type {
-  Capacity,
   SessionDay,
   SessionDayRequest,
   SessionRequest,
   SessionSummary,
-  SessionsData,
-  SessionsRequest,
-  Totals,
-} from "../types.ts"
+} from "../wire/session.ts"
+import type { SessionsData, SessionsRequest } from "../wire/sessions.ts"
+import type { Totals } from "../wire/totals.ts"
 import { readCapacity } from "./capacity.ts"
 import { reasonOf } from "./errors.ts"
 import { type Probe, probe } from "./probe.ts"

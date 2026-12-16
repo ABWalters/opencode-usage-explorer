@@ -1,5 +1,5 @@
 import { type SessionTally, topSessions } from "../../src/model/top-sessions.ts"
-import type { SessionsData, SessionsRequest } from "../../src/types.ts"
+import type { SessionsData, SessionsRequest } from "../../src/wire/sessions.ts"
 import { CATALOG, type Fixture } from "../fixtures/model.ts"
 import { rowTokens } from "../../src/model/rows.ts"
 import { titleOf } from "../../src/model/session-title.ts"

@@ -4,7 +4,8 @@ import { usd } from "../../model/format.ts"
 import { fmtMs } from "../../model/duration.ts"
 import { fmtCallTokens } from "../../model/tools/format.ts"
 import { rowLabel } from "../../model/tools/label.ts"
-import { type Call, isSub, type ToolMetric } from "../../model/tools/types.ts"
+import { isSub, type ToolMetric } from "../../model/tools/types.ts"
+import type { Call } from "../../wire/tools.ts"
 import { Flag, Name } from "./parts.tsx"
 
 /** A call's name in a row: its command without the set-up. The whole label shows on expand. */

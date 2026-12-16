@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js"
-import type { Totals } from "../../types.ts"
+import type { Totals } from "../../wire/totals.ts"
 import { errorMessage } from "./error-message.ts"
 import { createGate, FIRST_LOAD } from "./load.ts"
 

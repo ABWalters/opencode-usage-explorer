@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { idleGaps, warpTime } from "../src/model/idle.ts"
 import { timeline } from "../src/model/timeline.ts"
-import type { Dataset } from "../src/types.ts"
+import type { Dataset } from "../src/model/dataset.ts"
 import { detail, NOW, row } from "./fixtures.ts"
 import { HOUR, MINUTE as MIN } from "../src/shared/time.ts"
 

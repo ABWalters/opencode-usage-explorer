@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { TokenUsageRPC } from "../src/contract.ts"
+import { TokenUsageRPC } from "../src/wire/contract.ts"
 import { validInput, validOutput } from "./contract-kit.ts"
 
 describe("contract", () => {

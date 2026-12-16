@@ -1,5 +1,5 @@
 import { modelOf } from "../../src/model/model-key.ts"
-import type { ModelInfo } from "../../src/types.ts"
+import type { ModelInfo } from "../../src/wire/shared.ts"
 import { CATALOG } from "../fixtures/model.ts"
 
 export function modelInfo(key: string): ModelInfo {

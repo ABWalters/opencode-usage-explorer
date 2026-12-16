@@ -1,4 +1,5 @@
-import type { Dataset, SessionDetail } from "../types.ts"
+import type { Dataset } from "./dataset.ts"
+import type { SessionDetail } from "../wire/session.ts"
 import { agentRows, type Extent, NO_MODEL, topModel, type Spend } from "./agents.ts"
 import { driversOf } from "./drivers.ts"
 import { ACTIVITY_BINS } from "../wire/session.ts"
@@ -7,7 +8,7 @@ import { rowTokens } from "./rows.ts"
 import { MINUTE } from "../shared/time.ts"
 import { byCountThenName } from "./sort.ts"
 
-export type { SessionDetail } from "../types.ts"
+export type { SessionDetail } from "../wire/session.ts"
 
 /**
  * What a whole session is made of: drivers, the tree of agents, idle gaps and the activity strip.

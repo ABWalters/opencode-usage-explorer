@@ -1,5 +1,5 @@
 import { createSignal, type JSX, onCleanup } from "solid-js"
-import type { Metric } from "../../types.ts"
+import type { Metric } from "../../model/unit.ts"
 import { heatWeeks } from "../state/ui.ts"
 import { RippleGrid } from "../ui/ripple.tsx"
 import { PixelDigits } from "./pixel-digits.tsx"

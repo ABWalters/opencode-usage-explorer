@@ -5,7 +5,7 @@ import { breakdownOf } from "../src/model/tools/breakdown.ts"
 import { buildCalls, type UnitFacts } from "../src/model/tools/build.ts"
 import { shellHint } from "../src/model/tools/hint.ts"
 import { pageOf, rankCalls } from "../src/model/tools/rank.ts"
-import type { ToolCallRow, ToolCallsData } from "../src/tool-types.ts"
+import type { ToolCallRow, ToolCallsData } from "../src/model/tools/types.ts"
 
 const units: UnitFacts[] = [
   { agent: "build", depth: 0 },

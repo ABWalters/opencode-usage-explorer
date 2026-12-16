@@ -1,7 +1,8 @@
 import type { Database } from "bun:sqlite"
 import { summarize, summarizeDay } from "../src/model/summary.ts"
 import { sessionDataset } from "../src/server/db/readers/session.ts"
-import type { Rate, SessionDayRequest, SessionRequest } from "../src/types.ts"
+import type { Rate } from "../src/wire/shared.ts"
+import type { SessionDayRequest, SessionRequest } from "../src/wire/session.ts"
 
 /** A root session's summary, read the way the RPC does it: the dataset, then the pure summary. */
 export const readSession = (

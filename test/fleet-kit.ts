@@ -1,16 +1,12 @@
 import type { ServerSource, ServerView } from "../src/fleet/source.ts"
 import { CONTRACT_VERSION } from "../src/wire/info.ts"
-import type { CallsPage, ToolBreakdown } from "../src/tool-types.ts"
-import type {
-  Capacity,
-  Info,
-  ModelInfo,
-  SessionDay,
-  SessionSummary,
-  SessionsData,
-  Slice,
-  Totals,
-} from "../src/types.ts"
+import type { CallsPage, ToolBreakdown } from "../src/wire/tools.ts"
+import type { Capacity } from "../src/wire/capacity.ts"
+import type { Info } from "../src/wire/info.ts"
+import type { ModelInfo } from "../src/wire/shared.ts"
+import type { SessionDay, SessionSummary } from "../src/wire/session.ts"
+import type { SessionsData } from "../src/wire/sessions.ts"
+import type { Slice, Totals } from "../src/wire/totals.ts"
 
 export const model = (key: string): ModelInfo => {
   const [provider, id] = key.split("/")

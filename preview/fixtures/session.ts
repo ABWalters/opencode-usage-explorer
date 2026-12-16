@@ -1,4 +1,4 @@
-import type { UnitInfo } from "../../src/types.ts"
+import type { UnitInfo } from "../../src/model/dataset.ts"
 import { HOUR, MINUTE, SECOND } from "../../src/shared/time.ts"
 import { CATALOG, type Catalog, type StoredRow, type StoredSession } from "./model.ts"
 import type { Random } from "./prng.ts"

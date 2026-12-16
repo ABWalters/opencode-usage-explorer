@@ -32,3 +32,8 @@ export const SessionsData = z.object({
   /** How many sessions had any usage in range, per metric. */
   total: z.object({ tokens: num, cost: num }),
 })
+
+// Payload types, derived from the schemas above.
+export type SessionsRequest = z.infer<typeof SessionsRequest>
+export type SessionListItem = z.infer<typeof SessionListItem>
+export type SessionsData = z.infer<typeof SessionsData>

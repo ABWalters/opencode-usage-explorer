@@ -1,4 +1,9 @@
-import type { Capacity, CapacityRequest, ErrorReason, ProviderCapacity } from "../../types.ts"
+import type {
+  Capacity,
+  CapacityRequest,
+  ErrorReason,
+  ProviderCapacity,
+} from "../../wire/capacity.ts"
 import { claudeProvider } from "./claude.ts"
 import { codexProvider } from "./codex.ts"
 import { type Provider, record } from "./shared.ts"

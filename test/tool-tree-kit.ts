@@ -1,5 +1,5 @@
 import { MINUTE, QUARTER } from "../src/shared/time.ts"
-import type { Call } from "../src/model/tools/types.ts"
+import type { Call } from "../src/wire/tools.ts"
 import { fixture } from "./server-fixture.ts"
 
 export const part = (name: string, state: unknown, extra: Record<string, unknown> = {}) => ({

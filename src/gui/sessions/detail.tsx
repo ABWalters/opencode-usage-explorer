@@ -5,14 +5,14 @@ import { type DetailTab, detailTabs, resolveTab } from "../../model/detail-tabs.
 import { duration } from "../../model/duration.ts"
 import { compact, usd, valueText } from "../../model/format.ts"
 import type { Range } from "../../model/range.ts"
+import type { Metric } from "../../model/unit.ts"
 import type {
-  Metric,
   SessionDay,
   SessionDayRequest,
   SessionDetail,
-  SessionListItem,
   SessionSummary,
-} from "../../types.ts"
+} from "../../wire/session.ts"
+import type { SessionListItem } from "../../wire/sessions.ts"
 import { DayView } from "../days/day-view.tsx"
 import type { ToolCallsState } from "../state/use-tool-calls.ts"
 import { Drivers } from "./drivers.tsx"

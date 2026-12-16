@@ -1,5 +1,5 @@
 import { expect } from "bun:test"
-import { TokenUsageRPC } from "../src/contract.ts"
+import { TokenUsageRPC } from "../src/wire/contract.ts"
 
 type Methods = typeof TokenUsageRPC.methods
 

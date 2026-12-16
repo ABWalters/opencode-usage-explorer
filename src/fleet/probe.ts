@@ -1,4 +1,4 @@
-import type { Info } from "../types.ts"
+import type { Info } from "../wire/info.ts"
 import { CONTRACT_VERSION } from "../wire/info.ts"
 import { isMethodNotFound, reasonOf } from "./errors.ts"
 import type { ServerView } from "./source.ts"

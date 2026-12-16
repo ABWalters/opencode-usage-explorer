@@ -3,7 +3,8 @@ import { stamp } from "../../model/dates.ts"
 import { elapsed } from "../../model/duration.ts"
 import { percent, valueText } from "../../model/format.ts"
 import type { Lane } from "../../model/timeline.ts"
-import type { Metric, ModelInfo } from "../../types.ts"
+import type { Metric } from "../../model/unit.ts"
+import type { ModelInfo } from "../../wire/shared.ts"
 import { laneColor, laneInitial, laneName, unitOf } from "./labels.ts"
 
 /** The hovered (or pinned) lane's details, under the timeline. */

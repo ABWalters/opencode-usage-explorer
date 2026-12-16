@@ -1,4 +1,5 @@
-import type { Metric, Slice } from "../types.ts"
+import type { Metric } from "./unit.ts"
+import type { Slice } from "../wire/totals.ts"
 
 /** The five token counts every usage row carries. */
 type TokenFields = Pick<Slice, "input" | "output" | "reasoning" | "cacheRead" | "cacheWrite">

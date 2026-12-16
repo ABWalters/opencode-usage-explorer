@@ -1,4 +1,4 @@
-import type { LimitWindow, WindowKind } from "../../types.ts"
+import type { LimitWindow, WindowKind } from "../../wire/capacity.ts"
 import { finite, httpReason, oauthAccess, type Provider, record } from "./shared.ts"
 import { MINUTE } from "../../shared/time.ts"
 

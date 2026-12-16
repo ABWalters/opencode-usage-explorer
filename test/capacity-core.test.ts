@@ -4,7 +4,7 @@ import {
   createCapacityCore,
   RECHECK_MS,
 } from "../src/gui/state/capacity-core.ts"
-import type { Capacity } from "../src/types.ts"
+import type { Capacity } from "../src/wire/capacity.ts"
 
 const data: Capacity = { now: 0, providers: [] }
 

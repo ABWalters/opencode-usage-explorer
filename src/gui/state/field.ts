@@ -1,6 +1,7 @@
 import { type Accessor, createMemo, createSignal } from "solid-js"
 import { packRows } from "../../model/pack.ts"
-import type { Metric, SessionListItem } from "../../types.ts"
+import type { Metric } from "../../model/unit.ts"
+import type { SessionListItem } from "../../wire/sessions.ts"
 import { observeWidth } from "./resize.ts"
 
 /** Space between neighbouring blocks. */
