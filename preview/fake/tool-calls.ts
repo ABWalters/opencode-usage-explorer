@@ -1,3 +1,4 @@
+import { rowTokens } from "../../src/model/rows.ts"
 import { breakdownOf } from "../../src/model/tools/breakdown.ts"
 import { buildCalls, type WallSpend } from "../../src/model/tools/build.ts"
 import { pageOf } from "../../src/model/tools/rank.ts"
@@ -111,7 +112,7 @@ function usageOf(s: StoredSession): Map<string, WallSpend> {
     const id = s.units[r.u]?.id
     if (!id) return
     const u = usage.get(id) ?? { tokens: 0, cost: 0, wall: 0 }
-    u.tokens += r.input + r.output + r.reasoning + r.cacheRead + r.cacheWrite
+    u.tokens += rowTokens(r)
     u.cost += r.cost
     u.wall = Math.max(u.wall, r.e - (s.units[r.u]?.created ?? 0))
     usage.set(id, u)

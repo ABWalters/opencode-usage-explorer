@@ -1,3 +1,4 @@
+import { modelKey } from "../../../model/model-key.ts"
 import type { Database } from "bun:sqlite"
 import type { Dataset, Rate, Row, SessionInfo, SessionRequest } from "../../../types.ts"
 import { readMeta, type SessionMeta } from "./meta.ts"
@@ -35,7 +36,7 @@ export function sessionDataset(
     rows.push({
       s: 0,
       u: unitOf.get(r.session) as number,
-      m: addModel(`${r.provider}/${r.model}`),
+      m: addModel(modelKey(r.provider, r.model)),
       t: r.time,
       e: Math.max(r.time, r.done ?? 0),
       input: r.input ?? 0,

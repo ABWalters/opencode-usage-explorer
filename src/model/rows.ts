@@ -1,6 +1,11 @@
 import type { Metric, Slice } from "../types.ts"
 
-export const rowTokens = (r: Slice) => r.input + r.output + r.reasoning + r.cacheRead + r.cacheWrite
+/** The five token counts every usage row carries. */
+export type TokenFields = Pick<Slice, "input" | "output" | "reasoning" | "cacheRead" | "cacheWrite">
+
+/** All five token counts added up. */
+export const rowTokens = (r: TokenFields) =>
+  r.input + r.output + r.reasoning + r.cacheRead + r.cacheWrite
 export const rowValue = (r: Slice, metric: Metric) => (metric === "cost" ? r.cost : rowTokens(r))
 
 /** Rows inside the range, optionally for one model (index into `Dataset.models`). */

@@ -1,3 +1,5 @@
+import { rowTokens } from "../model/rows.ts"
+import { modelOf } from "../model/model-key.ts"
 import { zoneOf } from "../model/zone.ts"
 import type { ModelInfo, Slice, Totals } from "../types.ts"
 import type { QuarterRow } from "./db/readers/totals.ts"
@@ -12,9 +14,6 @@ type UsageGroup = {
   cacheWrite: number
   cost: number
 }
-const tokensOf = (
-  r: Pick<UsageGroup, "input" | "output" | "reasoning" | "cacheRead" | "cacheWrite">,
-) => r.input + r.output + r.reasoning + r.cacheRead + r.cacheWrite
 
 /**
  * Usage for the Totals view, bucketed in the viewer's time zone: per model per hour for yesterday and
@@ -33,7 +32,7 @@ export function foldTotals(groups: QuarterRow[], tz: string | undefined, now: nu
   const folded = new Map<string, { key: string; t: number } & Omit<Slice, "m" | "t">>()
   for (const g of groups) {
     const key = g.model
-    totals.set(key, (totals.get(key) ?? 0) + tokensOf(g))
+    totals.set(key, (totals.get(key) ?? 0) + rowTokens(g))
     const at = g.q * QUARTER
     const t = at >= hourlyFrom ? hourStart(at) : zone.dayStart(at)
     const slot = `${t}|${key}`
@@ -60,10 +59,7 @@ export function foldTotals(groups: QuarterRow[], tz: string | undefined, now: nu
     (a, b) => (totals.get(b) as number) - (totals.get(a) as number) || a.localeCompare(b),
   )
   const index = new Map(order.map((key, i) => [key, i]))
-  const models: ModelInfo[] = order.map((key) => {
-    const at = key.indexOf("/")
-    return { key, provider: key.slice(0, at), id: key.slice(at + 1) }
-  })
+  const models: ModelInfo[] = order.map((key) => modelOf(key))
   const rows: Slice[] = [...folded.values()]
     .map(({ key, ...r }) => ({ m: index.get(key) as number, ...r }))
     .sort((a, b) => a.t - b.t || a.m - b.m)

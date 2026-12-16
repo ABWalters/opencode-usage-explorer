@@ -1,3 +1,4 @@
+import { modelKey } from "../model/model-key.ts"
 import type { Rate } from "../types.ts"
 
 type PriceTier = {
@@ -22,7 +23,7 @@ export function parseRates(list: unknown): Map<string, Rate> {
     if (!c || typeof c.input !== "number") continue
     const rate: Rate = [c.input, c.output ?? 0, c.cache?.read ?? 0, c.cache?.write ?? 0]
     for (const id of new Set([item.id, item.modelID].filter(Boolean)))
-      rates.set(`${item.providerID}/${id}`, rate)
+      rates.set(modelKey(String(item.providerID), String(id)), rate)
   }
   return rates
 }

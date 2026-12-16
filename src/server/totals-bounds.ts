@@ -1,7 +1,7 @@
 import type { ModelInfo, Slice } from "../types.ts"
 import { MODELS_MAX } from "../wire/shared.ts"
 import { SLICES_MAX } from "../wire/totals.ts"
-import { OTHER_KEY } from "./model-index.ts"
+import { OTHER_MODEL } from "../model/model-key.ts"
 
 type Bounded = { models: ModelInfo[]; rows: Slice[] }
 
@@ -40,9 +40,8 @@ function foldSmallest(models: ModelInfo[], rows: Slice[]): Bounded {
     for (const f of FIELDS) sum[f] += r[f]
     sums.set(r.t, sum)
   }
-  const rest: ModelInfo = { key: OTHER_KEY, provider: "other", id: "other" }
   return {
-    models: [...models.slice(0, other), rest],
+    models: [...models.slice(0, other), OTHER_MODEL],
     rows: [...kept, ...sums.values()].sort((a, b) => a.t - b.t || a.m - b.m),
   }
 }

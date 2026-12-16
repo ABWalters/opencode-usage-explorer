@@ -1,7 +1,8 @@
 import { zoneOf } from "../../src/model/zone.ts"
 import type { Slice, Totals } from "../../src/types.ts"
 import { CATALOG, type Fixture } from "../fixtures/model.ts"
-import { modelInfo, tokensOf } from "./model.ts"
+import { rowTokens } from "../../src/model/rows.ts"
+import { modelInfo } from "./model.ts"
 import { HOUR } from "../../src/shared/time.ts"
 
 /** The Totals call: per model per hour since yesterday's start, per model per day before, in the viewer's zone. */
@@ -13,7 +14,7 @@ export function totalsOf(fx: Fixture, tz: string): Totals {
   for (const s of fx.sessions) {
     for (const r of s.rows) {
       if (r.t > fx.now) continue
-      used.set(r.k, (used.get(r.k) ?? 0) + tokensOf(r))
+      used.set(r.k, (used.get(r.k) ?? 0) + rowTokens(r))
       const t = r.t >= hourlyFrom ? Math.floor(r.t / HOUR) * HOUR : zone.dayStart(r.t)
       const slot = `${t}|${r.k}`
       const row = slots.get(slot) ?? {

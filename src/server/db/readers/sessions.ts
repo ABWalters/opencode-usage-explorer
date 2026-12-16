@@ -1,3 +1,4 @@
+import { rowTokens } from "../../../model/rows.ts"
 import type { Database } from "bun:sqlite"
 import { type Range, usageSlices } from "../usage-days.ts"
 import { readMeta, type SessionMeta } from "./meta.ts"
@@ -30,7 +31,7 @@ export async function readSessionUsage(db: Database, range: Range): Promise<Sess
       first: s.first,
       last: s.last,
     }
-    row.tokens += s.input + s.output + s.reasoning + s.cacheRead + s.cacheWrite
+    row.tokens += rowTokens(s)
     row.cost += s.cost
     row.first = Math.min(row.first, s.first)
     row.last = Math.max(row.last, s.last)
