@@ -154,3 +154,84 @@ describe("the live window follows the server's clock", () => {
     u.close()
   })
 })
+
+describe("the cache never serves stale answers", () => {
+  const open = (s: ReturnType<typeof setup>) => {
+    s.f.db.close()
+    return createUsage({
+      path: s.path,
+      cache: s.cache,
+      listModels: async () => [],
+      now: () => NOW,
+    })
+  }
+  const edit = async (s: ReturnType<typeof setup>, sql: string, ...args: (string | number)[]) => {
+    const { Database } = await import("bun:sqlite")
+    const db = new Database(s.path)
+    db.run(sql, args)
+    db.close()
+  }
+  const sessionsReq = { from: NOW - 40 * DAY, to: NOW, models: [], limit: 10 }
+  const costs = async (u: ReturnType<typeof createUsage>) =>
+    Object.fromEntries((await u.sessions(sessionsReq)).sessions.map((x) => [x.id, x.cost]))
+
+  function twoSessions() {
+    const s = setup()
+    s.f.db.run("INSERT INTO session_v2 VALUES ('s2', NULL, NULL, 'Two', 'build', 0)")
+    s.f.msg("s1", "assistant", at(11, 5, 12), { model: opus, cost: 1, tokens: tokens(1, 0) })
+    s.f.msg("s2", "assistant", at(11, 5, 13), { model: opus, cost: 2, tokens: tokens(1, 0) })
+    return s
+  }
+
+  test("a session's messages deleted on a closed day disappear from the next answer", async () => {
+    const s = twoSessions()
+    const u = open(s)
+    expect(await costs(u)).toEqual({ s1: 1, s2: 2 })
+    await edit(s, "DELETE FROM session_message WHERE session_id = 's2'")
+    expect(await costs(u)).toEqual({ s1: 1 })
+    u.close()
+  })
+
+  test("a message added late to a closed day shows in the next answer", async () => {
+    const s = twoSessions()
+    const u = open(s)
+    expect(await costs(u)).toEqual({ s1: 1, s2: 2 })
+    await edit(
+      s,
+      "INSERT INTO session_message VALUES ('late', 's1', 'assistant', ?, ?, ?)",
+      at(11, 5, 14),
+      at(11, 5, 14),
+      JSON.stringify({ model: opus, cost: 4, tokens: tokens(1, 0) }),
+    )
+    expect(await costs(u)).toEqual({ s1: 5, s2: 2 })
+    u.close()
+  })
+
+  test("a session moved to another root is rolled into it, though its day is cached", async () => {
+    const s = twoSessions()
+    const u = open(s)
+    expect(await costs(u)).toEqual({ s1: 1, s2: 2 })
+    await edit(s, "UPDATE session_v2 SET parent_id = 's1' WHERE id = 's2'")
+    expect(await costs(u)).toEqual({ s1: 3 })
+    u.close()
+  })
+
+  test("two writers filling the same day at once leave one good file and agree", async () => {
+    const s = twoSessions()
+    const second = createUsage({
+      path: s.path,
+      cache: s.cache,
+      listModels: async () => [],
+      now: () => NOW,
+    })
+    const first = open(s)
+    const [a, b] = await Promise.all([costs(first), costs(second)])
+    expect(a).toEqual({ s1: 1, s2: 2 })
+    expect(b).toEqual(a)
+    expect(s.files()).toEqual(["2026-11-05.json"])
+    expect(JSON.parse(readFileSync(s.file("2026-11-05"), "utf8")).check.n).toBe(2)
+    expect(await costs(first)).toEqual(a) // answered from the file
+    first.close()
+    second.close()
+  })
+})
