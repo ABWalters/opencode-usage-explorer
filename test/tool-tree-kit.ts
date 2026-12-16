@@ -20,7 +20,6 @@ export function breakdownTree() {
     ["root", "", "Root", "build", "900"],
     ["kid", "root", "Kid", "explore", "1000"],
   ])
-  f.db.run("UPDATE session_v2 SET parent_id = NULL WHERE parent_id = ''")
   f.msg("root", "assistant", 1000, {
     content: [
       part(

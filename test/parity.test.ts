@@ -1,6 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { zoneOf } from "../src/model/zone.ts"
 import { createUsage } from "../src/server/usage.ts"
@@ -8,6 +7,7 @@ import type { Totals } from "../src/types.ts"
 import { fixture, opus } from "./server-fixture.ts"
 import { MODEL_KEYS, parityFixture, utc } from "./parity-kit.ts"
 import { HOUR } from "../src/shared/time.ts"
+import { withTempDir } from "./tmp-kit.ts"
 
 /**
  * Parity: what the readers answer on a fixed fixture, kept in `fixtures/parity.json`. Regenerate
@@ -15,8 +15,8 @@ import { HOUR } from "../src/shared/time.ts"
  * The two cases marked HAND-WRITTEN do not come from that file: they state the spec.
  */
 const FILE = join(import.meta.dir, "fixtures", "parity.json")
-const dir = mkdtempSync(join(tmpdir(), "token-usage-parity-"))
-afterAll(() => rmSync(dir, { recursive: true, force: true }))
+const { dir, cleanup } = withTempDir("token-usage-parity-")
+afterAll(cleanup)
 
 const dbPath = join(dir, "opencode.db")
 parityFixture(dbPath)
@@ -131,7 +131,6 @@ describe("hourly buckets follow the viewer's zone (HAND-WRITTEN expected values)
   const now = utc(6, 10, 9, 0)
   const path = join(dir, "hourly.db")
   const f = fixture([["s", "", "S", "build", "0"]], path)
-  f.db.run("UPDATE session_v2 SET parent_id = NULL")
   const data = {
     model: opus,
     cost: 1,

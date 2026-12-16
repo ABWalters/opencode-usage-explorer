@@ -1,6 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { dayFile } from "../src/server/db/day-cache.ts"
 import { readQuarterModels } from "../src/server/db/readers/totals.ts"
@@ -8,10 +7,11 @@ import { DAY, MINUTE } from "../src/shared/time.ts"
 import { type Range, usageSlices } from "../src/server/db/usage-days.ts"
 import { createUsage } from "../src/server/usage.ts"
 import { fixture, opus, tokens } from "./server-fixture.ts"
+import { withTempDir } from "./tmp-kit.ts"
 
 // Temp folders only: neither the real cache nor the real OpenCode database is touched.
-const dir = mkdtempSync(join(tmpdir(), "token-usage-cache-"))
-afterAll(() => rmSync(dir, { recursive: true, force: true }))
+const { dir, cleanup } = withTempDir("token-usage-cache-")
+afterAll(cleanup)
 
 /** 10 Nov 2026, 15:30 UTC: the live window is 8, 9 and 10 Nov. */
 const NOW = Date.UTC(2026, 10, 10, 15, 30)
@@ -23,7 +23,6 @@ function setup(days: [number, number, number][] = []) {
   const path = join(dir, `db${++count}.db`)
   const cache = { root: join(dir, `cache${count}`), enabled: true }
   const f = fixture([["s1", "", "One", "build", "0"]], path)
-  f.db.run("UPDATE session_v2 SET parent_id = NULL")
   const add = (t: number, n: number) =>
     f.msg("s1", "assistant", t, { model: opus, cost: 1, tokens: tokens(n, 0) })
   for (const [m, d, h] of days) add(at(m, d, h), 1)

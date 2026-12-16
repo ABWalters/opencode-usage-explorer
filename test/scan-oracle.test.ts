@@ -1,18 +1,17 @@
 import { Database } from "bun:sqlite"
 import { afterAll, expect, test } from "bun:test"
-import { mkdtempSync, rmSync } from "node:fs"
-import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { createUsage } from "../src/server/usage.ts"
 import { MODEL_KEYS, parityFixture, utc } from "./parity-kit.ts"
+import { withTempDir } from "./tmp-kit.ts"
 
 /**
  * An independent check: the readers against a plain scan of the same file. The scan shares no
  * production code (no zones, no tree walk); it only sums every counted message, per model and per
  * root session. The cache is on and filled by a first pass, so closed days come from files.
  */
-const dir = mkdtempSync(join(tmpdir(), "token-usage-oracle-"))
-afterAll(() => rmSync(dir, { recursive: true, force: true }))
+const { dir, cleanup } = withTempDir("token-usage-oracle-")
+afterAll(cleanup)
 const path = join(dir, "opencode.db")
 parityFixture(path)
 const NOW = utc(11, 3)

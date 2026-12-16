@@ -1,13 +1,13 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { existsSync, readdirSync } from "node:fs"
 import { join } from "node:path"
 import { resolveConfig } from "../src/server/options.ts"
 import { fixture, opus, tokens } from "./server-fixture.ts"
 import { handlers } from "./usage-kit.ts"
+import { withTempDir } from "./tmp-kit.ts"
 
-const dir = mkdtempSync(join(tmpdir(), "token-usage-options-"))
-afterAll(() => rmSync(dir, { recursive: true, force: true }))
+const { dir, cleanup } = withTempDir("token-usage-options-")
+afterAll(cleanup)
 
 const env = { XDG_DATA_HOME: "/data", XDG_CACHE_HOME: "/cache" }
 const host = { env, home: "/home/u" }
@@ -89,7 +89,6 @@ describe("through registerUsage", () => {
   const db = (name: string) => {
     const path = join(dir, name)
     const f = fixture([["s", "", "S", "build", "0"]], path)
-    f.db.run("UPDATE session_v2 SET parent_id = NULL")
     const day = Date.UTC(2026, 0, 5, 12)
     f.msg("s", "assistant", day, { model: opus, cost: 1, tokens: tokens(1, 1), content: [] })
     f.db.close()

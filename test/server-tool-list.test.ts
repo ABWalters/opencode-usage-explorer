@@ -40,7 +40,6 @@ describe("list", () => {
   })
   test("a secret in a label is masked before it leaves the server", () => {
     const f = fixture([["root", "", "Root", "build", "900"]])
-    f.db.run("UPDATE session_v2 SET parent_id = NULL WHERE parent_id = ''")
     f.msg("root", "assistant", 1000, {
       content: [
         part(

@@ -5,19 +5,13 @@ import { createToolCalls } from "../src/server/db/readers/tool-calls.ts"
 import { readToolRows } from "../src/server/db/readers/tools/raw.ts"
 import { sessionTree } from "../src/server/db/readers/tree.ts"
 import { fixture, tree } from "./server-fixture.ts"
+import { part } from "./tool-tree-kit.ts"
 
 /** The raw rows of a tree, as the server reads them before it builds calls. */
 function readToolCalls(db: Database, req: { id: string }) {
   const units = sessionTree(readMeta(db), req.id)
   return { id: req.id, units, calls: readToolRows(db, units) }
 }
-
-const part = (name: string, state: unknown, extra: Record<string, unknown> = {}) => ({
-  type: "tool",
-  name,
-  ...extra,
-  state,
-})
 
 // Root (build) spawns child (worker), which spawns grand (explore). "other" is unrelated.
 function toolTree() {
@@ -27,7 +21,6 @@ function toolTree() {
     ["grand", "child", "Grand", "explore", "2200"],
     ["other", "", "Other", "", "2900"],
   ])
-  f.db.run("UPDATE session_v2 SET parent_id = NULL WHERE parent_id = ''")
   f.msg("root", "assistant", 1000, {
     content: [
       part(

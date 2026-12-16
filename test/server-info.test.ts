@@ -1,14 +1,15 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import { mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { realpathSync, symlinkSync } from "node:fs"
 import { join } from "node:path"
 import { createUsage } from "../src/server/usage.ts"
 import { CONTRACT_VERSION } from "../src/wire/info.ts"
 import { fixture, opus, tokens } from "./server-fixture.ts"
+import { withTempDir } from "./tmp-kit.ts"
 import { NO_CACHE } from "./usage-kit.ts"
 
-const dir = realpathSync(mkdtempSync(join(tmpdir(), "token-usage-info-")))
-afterAll(() => rmSync(dir, { recursive: true, force: true }))
+const tmp = withTempDir("token-usage-info-")
+const dir = realpathSync(tmp.dir)
+afterAll(tmp.cleanup)
 
 const CLOCK = 1_000_000_000_000
 

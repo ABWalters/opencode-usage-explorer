@@ -3,8 +3,8 @@ import { createRoot } from "solid-js"
 import { createLoad } from "../src/gui/state/load.ts"
 import { useTotals } from "../src/gui/state/use-totals.ts"
 import type { Totals } from "../src/types.ts"
+import { sleep } from "./tmp-kit.ts"
 
-const wait = (ms = 5) => new Promise((r) => setTimeout(r, ms))
 const WARMING = "Reading usage history for the first time: 3 of 40 days."
 const totals = { now: 1, rows: [], models: [] } as unknown as Totals
 
@@ -13,19 +13,19 @@ describe("a warming error is an ordinary error that the next ask clears", () => 
     await createRoot(async (dispose) => {
       const t = useTotals()
       t.start(() => Promise.reject(new Error(WARMING)))
-      await wait()
+      await sleep(5)
       expect(t.error()).toBe(WARMING)
       expect(t.data()).toBeUndefined()
       t.start(async () => totals) // Retry, or the 60 s refresh
-      await wait()
+      await sleep(5)
       expect(t.error()).toBeUndefined()
       expect(t.data()).toBe(totals)
       t.start(() => Promise.reject(new Error(WARMING)))
-      await wait()
+      await sleep(5)
       expect(t.error()).toBe(WARMING)
       expect(t.data()).toBe(totals) // the notice sits over the old data
       t.start(async () => totals)
-      await wait()
+      await sleep(5)
       expect(t.error()).toBeUndefined()
       dispose()
     })
@@ -39,11 +39,11 @@ describe("a warming error is an ordinary error that the next ask clears", () => 
         async () => (warm ? Promise.reject(new Error(WARMING)) : 1),
       )
       load.retry()
-      await wait()
+      await sleep(5)
       expect(load.error()).toBe(WARMING)
       warm = false
       load.retry()
-      await wait()
+      await sleep(5)
       expect(load.error()).toBeUndefined()
       expect(load.data()).toBe(1)
       dispose()
@@ -62,16 +62,16 @@ describe("a warming error is an ordinary error that the next ask clears", () => 
         },
       )
       load.retry()
-      await wait()
+      await sleep(5)
       load.refresh() // still warming: asks, fails again
-      await wait()
+      await sleep(5)
       expect([asked, load.error()]).toEqual([2, WARMING])
       warm = false
       load.refresh()
-      await wait()
+      await sleep(5)
       expect([asked, load.error(), load.data()]).toEqual([3, undefined, 1])
       load.refresh() // nothing failed: leaves the data alone
-      await wait()
+      await sleep(5)
       expect(asked).toBe(3)
       dispose()
     })

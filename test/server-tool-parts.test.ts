@@ -30,7 +30,6 @@ function mixedDb() {
     ["root", "", "Root", "build", "900"],
     ["child", "root", "Child", "worker", "1500"],
   ])
-  f.db.run("UPDATE session_v2 SET parent_id = NULL WHERE parent_id = ''")
   f.msg("root", "assistant", 1000, {
     content: [
       { type: "tool", name: "read", state: { status: "completed", input: { filePath: "a.ts" } } },

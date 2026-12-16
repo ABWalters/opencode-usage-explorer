@@ -34,7 +34,6 @@ export function parityFixture(path: string) {
     ],
     path,
   )
-  f.db.run("UPDATE session_v2 SET parent_id = NULL WHERE parent_id = ''")
   let n = 0
   const add = (at: number, type = "assistant") => {
     n++

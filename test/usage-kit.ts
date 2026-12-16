@@ -1,10 +1,10 @@
 import type { Database } from "bun:sqlite"
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { registerUsage, type ServerContext } from "../src/server/rpc.ts"
 import { createUsage } from "../src/server/usage.ts"
 import type { SessionsRequest } from "../src/types.ts"
+import { withTempDir } from "./tmp-kit.ts"
 
 /**
  * The readers as the RPC exposes them, on an in-memory fixture: it is written to a temporary file
@@ -15,7 +15,7 @@ async function withUsage<T>(
   now: number,
   run: (usage: ReturnType<typeof createUsage>) => Promise<T>,
 ) {
-  const dir = mkdtempSync(join(tmpdir(), "token-usage-kit-"))
+  const { dir, cleanup } = withTempDir("token-usage-kit-")
   const path = join(dir, "opencode.db")
   writeFileSync(path, db.serialize())
   const usage = createUsage({
@@ -28,7 +28,7 @@ async function withUsage<T>(
     return await run(usage)
   } finally {
     usage.close()
-    rmSync(dir, { recursive: true, force: true })
+    cleanup()
   }
 }
 

@@ -23,7 +23,7 @@ export function fixture(sessions: string[][] = [], path = ":memory:") {
   for (const s of sessions)
     db.run("INSERT INTO session_v2 VALUES (?, ?, NULL, ?, ?, ?)", [
       s[0] ?? null,
-      s[1] ?? null,
+      s[1] || null,
       s[2] ?? null,
       s[3] ?? null,
       Number(s[4]),
@@ -49,7 +49,6 @@ export function tree() {
     ["grand", "child", "Grand", "explore", "2200"],
     ["other", "", "Other", "", "2900"],
   ])
-  f.db.run("UPDATE session_v2 SET parent_id = NULL WHERE parent_id = ''")
   f.db.run("UPDATE session_v2 SET agent = NULL WHERE agent = ''")
   f.msg("root", "assistant", 1000, {
     model: opus,

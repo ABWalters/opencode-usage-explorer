@@ -10,7 +10,6 @@ describe("readTotals", () => {
 
   function usage() {
     const f = fixture([["s1", "", "One", "build", "0"]])
-    f.db.run("UPDATE session_v2 SET parent_id = NULL")
     f.msg("s1", "assistant", at(9, 31, 18, 0), { model: opus, cost: 1, tokens: tokens(1, 1) }) // 31 Oct 23:30 in Kolkata
     f.msg("s1", "assistant", at(9, 31, 19, 0), {
       model: { ...opus, variant: "low" },

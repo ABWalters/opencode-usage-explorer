@@ -1,13 +1,12 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import { mkdtempSync, rmSync } from "node:fs"
-import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { createUsage } from "../src/server/usage.ts"
 import { fixture, opus, tokens } from "./server-fixture.ts"
+import { withTempDir } from "./tmp-kit.ts"
 import { NO_CACHE } from "./usage-kit.ts"
 
 // A real file database, read through createUsage the way the RPC handlers use it.
-const dir = mkdtempSync(join(tmpdir(), "token-usage-"))
+const { dir, cleanup } = withTempDir("token-usage-")
 const path = join(dir, "opencode.db")
 const f = fixture([["root", "", "Root", "build", "900"]], path)
 f.msg("root", "assistant", 1000, {
@@ -17,7 +16,7 @@ f.msg("root", "assistant", 1000, {
   content: [{ type: "tool", name: "read" }],
 })
 f.db.close()
-afterAll(() => rmSync(dir, { recursive: true, force: true }))
+afterAll(cleanup)
 
 const usage = createUsage({ path, cache: NO_CACHE, listModels: async () => [], now: () => 2000 })
 

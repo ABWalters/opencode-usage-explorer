@@ -1,12 +1,11 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import { mkdtempSync, rmSync } from "node:fs"
-import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { fixture, opus } from "./server-fixture.ts"
 import { handlers } from "./usage-kit.ts"
+import { withTempDir } from "./tmp-kit.ts"
 
-const dir = mkdtempSync(join(tmpdir(), "token-usage-schema-"))
-afterAll(() => rmSync(dir, { recursive: true, force: true }))
+const { dir, cleanup } = withTempDir("token-usage-schema-")
+afterAll(cleanup)
 
 describe("an OpenCode database the plugin does not support", () => {
   test("every data read fails with the one clear message; info still answers", async () => {

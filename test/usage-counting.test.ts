@@ -24,7 +24,7 @@ function forked() {
     ["fork", "", "Fork", "build", "5000"],
     ["plain", "", "Plain", "build", "9000"],
   ])
-  f.db.run("UPDATE session_v2 SET parent_id = NULL, fork_session_id = 'root' WHERE id = 'fork'")
+  f.db.run("UPDATE session_v2 SET fork_session_id = 'root' WHERE id = 'fork'")
   f.msg("root", "assistant", 2000, usage(10))
   f.msg("root", "assistant", 3000, usage(20))
   // The fork copied both messages in, dated before it started, then did one thing of its own.
@@ -61,7 +61,6 @@ describe("fork copies", () => {
 describe("negative token counts", () => {
   test("count as zero in every read", async () => {
     const f = fixture([["s", "", "S", "build", "0"]])
-    f.db.run("UPDATE session_v2 SET parent_id = NULL")
     f.msg("s", "assistant", 1000, usage(100))
     f.msg("s", "assistant", 2000, {
       ...usage(100),
@@ -81,7 +80,6 @@ describe("negative token counts", () => {
 describe("compaction messages", () => {
   test("still count, as OpenCode's event table is off by default", async () => {
     const f = fixture([["s", "", "S", "build", "0"]])
-    f.db.run("UPDATE session_v2 SET parent_id = NULL")
     f.msg("s", "assistant", 1000, usage(5))
     f.msg("s", "compaction", 2000, usage(7))
     expect(sum(await readQuarterModels(f.db, range))).toBe(12)

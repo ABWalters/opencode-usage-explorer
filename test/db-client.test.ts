@@ -1,13 +1,12 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import { mkdtempSync, rmSync } from "node:fs"
-import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { createDbClient } from "../src/server/db/client.ts"
 import type { DbError } from "../src/server/db/errors.ts"
 import { fixture } from "./server-fixture.ts"
+import { withTempDir } from "./tmp-kit.ts"
 
-const dir = mkdtempSync(join(tmpdir(), "token-usage-db-"))
-afterAll(() => rmSync(dir, { recursive: true, force: true }))
+const { dir, cleanup } = withTempDir("token-usage-db-")
+afterAll(cleanup)
 
 const path = join(dir, "opencode.db")
 fixture([["root", "", "Root", "build", "900"]], path).db.close()

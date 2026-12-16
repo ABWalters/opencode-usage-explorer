@@ -4,14 +4,8 @@ import { CACHE_TTL_MS } from "../src/server/db/readers/tools/cache.ts"
 import { type CallsPage, GROUPS_MAX, type ToolAgg, type ToolBreakdown } from "../src/tool-types.ts"
 import { bytesOf, RESPONSE_MAX_BYTES, validOutput } from "./contract-kit.ts"
 import { fixture } from "./server-fixture.ts"
+import { part, timed } from "./tool-tree-kit.ts"
 
-const part = (name: string, state: unknown, extra: Record<string, unknown> = {}) => ({
-  type: "tool",
-  name,
-  ...extra,
-  state,
-})
-const timed = (created: number, ms: number) => ({ created, ran: created, completed: created + ms })
 const pad = (n: number) => "arg".repeat(n)
 
 /**
@@ -20,7 +14,6 @@ const pad = (n: number) => "arg".repeat(n)
  */
 function bigTree() {
   const f = fixture([["big", "", "Big", "build", "900"]])
-  f.db.run("UPDATE session_v2 SET parent_id = NULL WHERE parent_id = ''")
   let t = 1000
   for (let m = 0; m < 200; m++) {
     const content = []
@@ -119,7 +112,6 @@ describe("cache", () => {
 
   test("a new message invalidates it; so does the TTL", () => {
     const f = fixture([["root", "", "Root", "build", "900"]])
-    f.db.run("UPDATE session_v2 SET parent_id = NULL WHERE parent_id = ''")
     f.msg("root", "assistant", 1000, {
       content: [part("shell", { status: "completed", input: { command: "ls" } })],
     })
