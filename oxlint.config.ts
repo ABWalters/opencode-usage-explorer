@@ -16,6 +16,14 @@ export default defineConfig({
     // Host, database and JSON boundaries are opaque by design and are parsed at the edge.
     "quality/no-unknown-returns": "off",
     "quality/no-unsafe-dictionary-type": "off",
+    // The GUI is Solid, not React: these React rules misfire on `class=`, refs, `use*` names
+    // and Solid's untracked reads.
+    "react/immutability": "off",
+    "react/no-unescaped-entities": "off",
+    "react/no-unknown-property": "off",
+    "react/purity": "off",
+    "react/refs": "off",
+    "react/rules-of-hooks": "off",
     // No import cycles.
     "import/no-cycle": "error",
     // Only the database layer opens bun:sqlite (see the override below).
@@ -29,12 +37,6 @@ export default defineConfig({
       files: ["**/*"],
       rules: {
         // Migration baseline: each rule below is enabled again in its own commit.
-        "react/immutability": "off",
-        "react/no-unescaped-entities": "off",
-        "react/no-unknown-property": "off",
-        "react/purity": "off",
-        "react/refs": "off",
-        "react/rules-of-hooks": "off",
         "typescript/no-unsafe-type-assertion": "off",
         "unicorn/consistent-function-scoping": "off",
       },
