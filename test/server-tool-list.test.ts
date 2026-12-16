@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test"
-import { rankCalls } from "../src/model/tools/rank.ts"
 import type { SortKey } from "../src/model/tools/types.ts"
 import { createToolCalls } from "../src/server/db/readers/tool-calls.ts"
 import { validOutput } from "./contract-kit.ts"
@@ -8,31 +7,33 @@ import { breakdownTree, expected, part, timed } from "./tool-tree-kit.ts"
 
 describe("list", () => {
   const db = breakdownTree()
-  const sorts: SortKey[] = ["slowest", "largest", "newest"]
-  const filters = [
-    {},
-    { tool: "shell" },
-    { tool: "shell", group: "pnpm test" },
-    { tool: "subagent" },
+  // Hand-ranked from the six calls in tool-tree-kit (subagent calls only list when filtered): ids, oldest first.
+  const cases: [Record<string, string>, SortKey, number[]][] = [
+    [{}, "slowest", [2, 0, 1, 3]],
+    [{}, "largest", [3, 1, 0, 2]],
+    [{}, "newest", [3, 2, 1, 0]],
+    [{ tool: "shell" }, "slowest", [2, 0, 1]],
+    [{ tool: "shell", group: "pnpm test" }, "largest", [0]],
+    [{ tool: "subagent" }, "newest", [5, 4]],
   ]
-  test("each sort and filter is the ranked list of the same calls", () => {
+  test("each sort and filter lists the calls in the hand-ranked order", () => {
     const tools = createToolCalls()
-    for (const sort of sorts)
-      for (const filter of filters) {
-        const ranked = rankCalls(expected, sort, filter)
-        const page = tools.list(db, { id: "root", ...filter, sort, offset: 0, limit: 50 })
-        expect(validOutput("toolCallList", page)).toEqual(page)
-        expect(page).toEqual({ total: ranked.length, calls: ranked })
-      }
+    for (const [filter, sort, ids] of cases) {
+      const page = tools.list(db, { id: "root", ...filter, sort, offset: 0, limit: 50 })
+      expect(validOutput("toolCallList", page)).toEqual(page)
+      expect(
+        [page.total, page.calls.map((c) => c.id)],
+        `${sort} ${JSON.stringify(filter)}`,
+      ).toEqual([ids.length, ids])
+      expect(page.calls).toEqual(ids.map((id) => expected[id] as never))
+    }
   })
   test("paging takes a window of the same order; past the end is empty", () => {
     const tools = createToolCalls()
     const first = tools.list(db, { id: "root", sort: "slowest", offset: 0, limit: 2 })
     const second = tools.list(db, { id: "root", sort: "slowest", offset: 2, limit: 2 })
     expect(first.total).toBe(4)
-    expect([...first.calls, ...second.calls].map((c) => c.id)).toEqual(
-      rankCalls(expected, "slowest").map((c) => c.id),
-    )
+    expect([...first.calls, ...second.calls].map((c) => c.id)).toEqual([2, 0, 1, 3])
     expect(tools.list(db, { id: "root", sort: "slowest", offset: 99, limit: 2 })).toEqual({
       total: 4,
       calls: [],

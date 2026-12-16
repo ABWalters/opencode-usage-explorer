@@ -7,7 +7,7 @@ import { bytesOf, RESPONSE_MAX_BYTES, validOutput } from "./contract-kit.ts"
 import { fixture, opus, small, tokens } from "./server-fixture.ts"
 import { DAY, HOUR } from "../src/shared/time.ts"
 
-const START = Date.UTC(2026, 0, 1) // the suite runs with TZ=UTC
+const START = Date.UTC(2026, 0, 1) // bunfig.toml preloads TZ=UTC
 const DAYS = 40
 const SUBS = 400
 const GRANDS = 50

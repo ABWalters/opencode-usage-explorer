@@ -1,10 +1,8 @@
 import { describe, expect, test } from "bun:test"
-import { dayDetail } from "../src/model/day-slice.ts"
 import { daysOf } from "../src/model/days.ts"
 import { sessionDetail } from "../src/model/session-detail.ts"
 import { sessionDataset } from "../src/server/db/readers/session.ts"
 import { readSession, readSessionDay } from "./session-kit.ts"
-import type { SessionInfo } from "../src/types.ts"
 import { opus, tokens, tree } from "./server-fixture.ts"
 
 describe("readSession", () => {
@@ -103,23 +101,16 @@ describe("readSessionDay", () => {
     ["anthropic/opus", [5, 25, 0.5, 6.25] as [number, number, number, number]],
   ])
 
-  test("a day is the day detail of the same rows, for every window", () => {
+  test("a day holds only its own messages, tools and compactions (hand-summed)", () => {
     const db = tree()
-    const ds = sessionDataset(db, req, rates, 9999)
-    for (const [from, to] of [
-      [0, 2400],
-      [2000, 3000],
-      [2400, 4001],
-      [0, 1e12],
-    ] as const) {
-      const day = readSessionDay(db, { ...req, from, to }, rates, 9999)
-      // A day carries no whole-tree tool counts; its compactions are the ones inside it (at 4000).
-      const info = ds.sessions[0] as SessionInfo
-      const own = { ...info, tools: {}, compactions: from <= 4000 && 4000 < to ? 1 : 0 }
-      const part = { ...ds, sessions: [own] }
-      expect(day).toEqual({ models: ds.models, detail: dayDetail(part, from, to).detail })
-      expect(day.detail?.tools ?? []).toEqual([])
-    }
+    const day = (from: number, to: number) =>
+      readSessionDay(db, { ...req, from, to }, rates, 9999).detail
+    // child (2000: cost 2, 7+8+1+12 tokens) and grand (2500: cost 3, 2+2+1+12 tokens)
+    expect(day(2000, 3000)).toMatchObject({ cost: 5, tokens: 45, messages: 2, compactions: 0 })
+    // grand again, and the root's compaction at 4000 (cost 0.5, 9+9+1+12 tokens): not a message
+    expect(day(2400, 4001)).toMatchObject({ cost: 3.5, tokens: 48, messages: 1, compactions: 1 })
+    expect(day(0, 1e12)?.tools).toEqual([])
+    expect(day(0, 2400)).toMatchObject({ messages: 2, compactions: 0, cost: 3 })
   })
 
   test("an empty day has no detail", () => {
