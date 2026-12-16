@@ -7,25 +7,29 @@ import type { Dataset } from "../model/dataset.ts"
 import type { Info } from "../wire/info.ts"
 import type { SessionDayRequest, SessionRequest } from "../wire/session.ts"
 import type { SessionsRequest } from "../wire/sessions.ts"
+import type { TotalsRequest } from "../wire/totals.ts"
 import { createDbClient } from "./db/client.ts"
-import type { CacheConfig } from "./db/day-cache.ts"
-import { missingDatabase, withVersions } from "./db/errors.ts"
+import { DbError, missingDatabase, withVersions } from "./db/errors.ts"
 import { resolvedPath } from "./db/open.ts"
 import type { SessionUsage } from "./db/readers/sessions.ts"
 import type { QuarterRow } from "./db/readers/totals.ts"
 import type { SessionInput } from "./db/readers.ts"
-import { LOOKBACK_MS } from "./db/usage-sql.ts"
+import { windowProblem } from "../shared/time.ts"
 import { parseRates } from "./rates.ts"
 import { rankSessions } from "./sessions.ts"
 import { foldTotals } from "./totals.ts"
+
+/** The one error for a range over the limit; the wire schema checks the same rule. */
+function assertWindow(from: number, to: number) {
+  const problem = windowProblem(from, to)
+  if (problem) throw new DbError("window-too-large", problem)
+}
 
 type UsageOptions = {
   /** The database file to read. */
   path: string
   /** Model list from OpenCode; a failure means no rates, so fallback prices apply. */
   listModels: () => Promise<unknown>
-  /** The closed-day cache: its folder, whether it is on, and a test hook (`warmMs`). */
-  cache: CacheConfig
   /** Set when the options were invalid: every data read fails with it; `info` still answers. */
   configError?: Error
   /** The running OpenCode version, named in the unsupported-schema message. */
@@ -41,7 +45,7 @@ type UsageOptions = {
 export function createUsage(opts: UsageOptions) {
   const now = opts.now ?? Date.now
   const hostname = opts.hostname ?? osHostname
-  const { path, cache } = opts
+  const { path } = opts
   const client = createDbClient({ path: () => path })
   const read = <T>(name: string, input?: unknown): Promise<T> => {
     if (opts.configError) return Promise.reject(opts.configError)
@@ -65,21 +69,14 @@ export function createUsage(opts: UsageOptions) {
       const host = hostname()
       return { host, dbKey: `${host}:${resolvedPath(path)}`, contractVersion: CONTRACT_VERSION }
     },
-    totals: async (input: { tz?: string; now?: number }) => {
-      // The viewer's clock only buckets the answer and ends the range.
-      const at = input.now ?? now()
-      // What is old enough to cache is decided by this server's clock: a client running days
-      // ahead must not freeze messages still in flight.
-      const range = { from: at - LOOKBACK_MS, to: at, serverNow: Math.min(at, now()), cache }
-      const rows = await read<QuarterRow[]>("totals", range)
-      return foldTotals(rows, input.tz, at)
+    totals: async ({ tz, from, to, bar }: TotalsRequest) => {
+      assertWindow(from, to)
+      return foldTotals(await read<QuarterRow[]>("totals", { from, to }), tz, bar)
     },
     sessions: async (input: SessionsRequest) => {
       const { from, to } = input
-      return rankSessions(
-        await read<SessionUsage>("sessions", { from, to, serverNow: now(), cache }),
-        input,
-      )
+      assertWindow(from, to)
+      return rankSessions(await read<SessionUsage>("sessions", { from, to }), input)
     },
     session: async (input: SessionRequest) => summarize(await dataset(input)),
     sessionDay: async (input: SessionDayRequest) => {

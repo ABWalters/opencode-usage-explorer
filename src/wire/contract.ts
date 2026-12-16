@@ -21,9 +21,9 @@ export const TokenUsageRPC = {
     /** Which machine and database answers. */
     info: { input: InfoRequest, output: Info },
     /**
-     * Pre-bucketed usage for the Totals view. `tz` is the viewer's IANA time zone; `now` is the
-     * viewer's clock (ms), so every machine buckets on the same boundaries. While older days are
-     * read for the first time, it answers a `warming` error with progress; ask again.
+     * Pre-bucketed usage for the Totals view over one range of at most 30 days (`from`, `to`).
+     * `tz` is the viewer's IANA time zone and `bar` picks hourly or daily buckets on its
+     * boundaries. A longer range is rejected.
      */
     totals: { input: TotalsRequest, output: Totals },
     /**

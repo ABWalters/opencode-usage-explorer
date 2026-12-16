@@ -1,7 +1,8 @@
 import type { Database } from "bun:sqlite"
-import { type Range, usageSlices } from "../usage-days.ts"
+import { QUARTER } from "../../../shared/time.ts"
+import { type Range, rangeParams, USAGE } from "../usage-sql.ts"
 
-/** Usage of one model in one quarter hour. `model` is "provider/id". */
+/** Usage of one model in one quarter hour (`q` counts quarters from the epoch). `model` is "provider/id". */
 export type QuarterRow = {
   q: number
   model: string
@@ -14,27 +15,13 @@ export type QuarterRow = {
 }
 
 /** The usage in `range`, summed over sessions: one row per quarter hour and model. */
-export async function readQuarterModels(db: Database, range: Range): Promise<QuarterRow[]> {
-  const sums = new Map<string, QuarterRow>()
-  for (const s of await usageSlices(db, range)) {
-    const key = `${s.q}|${s.model}`
-    const row = sums.get(key) ?? {
-      q: s.q,
-      model: s.model,
-      input: 0,
-      output: 0,
-      reasoning: 0,
-      cacheRead: 0,
-      cacheWrite: 0,
-      cost: 0,
-    }
-    row.input += s.input
-    row.output += s.output
-    row.reasoning += s.reasoning
-    row.cacheRead += s.cacheRead
-    row.cacheWrite += s.cacheWrite
-    row.cost += s.cost
-    sums.set(key, row)
-  }
-  return [...sums.values()]
+export function readQuarterModels(db: Database, range: Range): QuarterRow[] {
+  return db
+    .query(
+      `${USAGE} SELECT t / ${QUARTER} AS q, p || '/' || id AS model,
+        sum(input) AS input, sum(output) AS output, sum(reasoning) AS reasoning,
+        sum(cacheRead) AS cacheRead, sum(cacheWrite) AS cacheWrite, sum(cost) AS cost
+      FROM m WHERE p IS NOT NULL AND id IS NOT NULL GROUP BY 1, 2`,
+    )
+    .all(...rangeParams(range)) as QuarterRow[]
 }

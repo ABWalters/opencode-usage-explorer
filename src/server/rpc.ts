@@ -21,7 +21,7 @@ export type ServerContext = {
 /** Thin adapter: maps each RPC method onto `createUsage`. A new method is one line here. */
 export async function registerUsage(ctx: ServerContext) {
   // Bad options do not crash the server: each data read answers the one `invalid-config` error.
-  let config: Config = { path: "", cache: { root: "", enabled: false } }
+  let config: Config = { path: "" }
   let configError: Error | undefined
   try {
     config = resolveConfig(ctx.options, { channel: ctx.app?.channel })

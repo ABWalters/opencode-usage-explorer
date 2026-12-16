@@ -1,18 +1,20 @@
 /** The SQL the readers share, and the constants its time windows use. */
 
-import { DAY } from "../../shared/time.ts"
-
-/** How far back the heatmap can look. */
-export const LOOKBACK_MS = 400 * DAY
-
 /**
- * The messages that count as usage: assistant and compaction messages, once each. A fork copies
- * earlier messages into its own session, dated before the session started; those copies do not
- * count (OpenCode's own rule). `FROM` names the message `m` and its session `sv`.
+ * The messages that count as usage: assistant messages, once each, as OpenCode's own stats count
+ * them. Compaction rows do not count. A fork copies earlier messages into its own session, dated
+ * before the session started; those copies do not count either. `FROM` names the message `m` and
+ * its session `sv`.
  */
 export const COUNTED_FROM = "session_message m LEFT JOIN session_v2 sv ON sv.id = m.session_id"
-export const COUNTED_WHERE = `m.type IN ('assistant', 'compaction')
+export const COUNTED_WHERE = `m.type = 'assistant'
     AND (sv.fork_session_id IS NULL OR m.time_created >= sv.time_created)`
+
+/** What a usage read asks for: messages with a time in [from, to] (ms). */
+export type Range = { from: number; to: number }
+
+/** The two bound parameters of `USAGE`: whole milliseconds, both ends included. */
+export const rangeParams = (r: Range) => [Math.ceil(r.from), Math.floor(r.to)]
 
 /** A token count from the message JSON: absent is zero, and a negative count is zero. */
 export const tokenCount = (path: string) => `max(0, coalesce(json_extract(m.data, '${path}'), 0))`

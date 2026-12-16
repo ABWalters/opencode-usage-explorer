@@ -1,7 +1,6 @@
 import { homedir } from "node:os"
 import { isAbsolute, join } from "node:path"
 import * as z from "zod/mini"
-import type { CacheConfig } from "./db/day-cache.ts"
 import { DbError } from "./db/errors.ts"
 
 /**
@@ -12,12 +11,10 @@ const Path = z.string().check(z.minLength(1))
 const Options = z.strictObject({
   /** The OpenCode database to read; the one OpenCode itself uses when not set. */
   database: z.optional(Path),
-  /** `false` turns the closed-day cache off; a folder path moves it; otherwise the default folder. */
-  cache: z.optional(z.union([z.boolean(), Path])),
 })
 
-/** What the rest of the server needs: the database to read and the cache settings. */
-export type Config = { path: string; cache: CacheConfig }
+/** What the rest of the server needs: the database to read. */
+export type Config = { path: string }
 
 /** The host facts the defaults depend on; each defaults to this process. */
 type HostFacts = { env?: NodeJS.ProcessEnv; home?: string; channel?: string }
@@ -34,12 +31,10 @@ function invalid(raw: unknown, error: z.core.$ZodError): DbError {
   const name = unknown ?? (issue?.path[0] !== undefined ? String(issue.path[0]) : undefined)
   const got = name && !unknown ? shape((raw as Record<string, unknown>)[name]) : undefined
   const why = unknown
-    ? "there is no such option. The options are `database` and `cache`."
-    : name === "cache"
-      ? `expected true, false or a folder path, got ${got}.`
-      : name
-        ? `expected a file path (text), got ${got}.`
-        : `expected an object of options, got ${shape(raw)}.`
+    ? "there is no such option. The only option is `database`."
+    : name
+      ? `expected a file path (text), got ${got}.`
+      : `expected an object of options, got ${shape(raw)}.`
   return new DbError(
     "invalid-config",
     `Invalid Usage Explorer option${name ? ` \`${name}\`` : "s"}: ${why} Fix the plugin entry in your OpenCode config.`,
@@ -61,8 +56,6 @@ export function resolveConfig(raw: unknown, host: HostFacts = {}): Config {
   if (!parsed.success) throw invalid(raw, parsed.error)
   const { env = process.env, home = homedir(), channel } = host
   const dataDir = join(env.XDG_DATA_HOME || join(home, ".local", "share"), "opencode")
-  const cacheHome = env.XDG_CACHE_HOME || join(home, ".cache")
-  const cacheDir = join(cacheHome, "opencode", "usage-explorer")
 
   const shared =
     !channel ||
@@ -71,7 +64,5 @@ export function resolveConfig(raw: unknown, host: HostFacts = {}): Config {
   const file = shared ? "opencode.db" : `opencode-${channel.replace(/[^a-zA-Z0-9._-]/g, "-")}.db`
   const path = place(parsed.data.database ?? env.OPENCODE_DB ?? file, home, dataDir)
 
-  const cache = parsed.data.cache
-  const folder = typeof cache === "string" ? place(cache, home, cacheHome) : cacheDir
-  return { path, cache: { root: folder, enabled: cache !== false } }
+  return { path }
 }

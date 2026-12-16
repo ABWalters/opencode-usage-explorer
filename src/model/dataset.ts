@@ -4,7 +4,7 @@ import type { ModelInfo } from "../wire/shared.ts"
 import type { Slice } from "../wire/totals.ts"
 
 /**
- * One assistant or compaction message. Subagent sessions are rolled into their root session. Rows
+ * One assistant message. Subagent sessions are rolled into their root session. Rows
  * are read on the server and aggregated into a `SessionDetail`; they never go over the wire. As a
  * `Slice`, `m` indexes `Dataset.models` here.
  */

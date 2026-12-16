@@ -1,4 +1,5 @@
 import * as z from "zod/mini"
+import { windowProblem } from "../shared/time.ts"
 
 /** An array with an explicit upper bound: no RPC returns an unbounded list. */
 export const list = <T extends z.ZodMiniType>(item: T, max: number) =>
@@ -26,3 +27,13 @@ export const modelKeys = list(str, MODELS_MAX)
 // Payload types, derived from the schemas above.
 export type Rate = z.infer<typeof Rate>
 export type ModelInfo = z.infer<typeof ModelInfo>
+
+type Window = { from: number; to: number }
+
+/** A check for a request with `from` and `to`: the range must be at most `MAX_WINDOW_DAYS`. */
+export const withinWindow = z.refine<Window>((r) => windowProblem(r.from, r.to) === undefined, {
+  error: (issue) => {
+    const r = issue.input as Window
+    return windowProblem(r.from, r.to) ?? "Invalid time range."
+  },
+})

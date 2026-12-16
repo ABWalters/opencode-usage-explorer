@@ -1,6 +1,5 @@
-import { rowTokens } from "../../../model/rows.ts"
 import type { Database } from "bun:sqlite"
-import { type Range, usageSlices } from "../usage-days.ts"
+import { type Range, rangeParams, USAGE } from "../usage-sql.ts"
 import { readMeta, type SessionMeta } from "./meta.ts"
 
 /** One session's usage with one model, in some range. `first`/`last` are message times, ms. */
@@ -19,23 +18,14 @@ export type SessionUsage = { rows: SessionModelRow[]; meta: SessionMeta[] }
  * The usage in `range` per session and model, with the session list. The list is read live on
  * every call, so the main thread can follow a session to its root without a cached map.
  */
-export async function readSessionUsage(db: Database, range: Range): Promise<SessionUsage> {
-  const sums = new Map<string, SessionModelRow>()
-  for (const s of await usageSlices(db, range)) {
-    const key = `${s.sid}|${s.model}`
-    const row = sums.get(key) ?? {
-      sid: s.sid,
-      model: s.model,
-      tokens: 0,
-      cost: 0,
-      first: s.first,
-      last: s.last,
-    }
-    row.tokens += rowTokens(s)
-    row.cost += s.cost
-    row.first = Math.min(row.first, s.first)
-    row.last = Math.max(row.last, s.last)
-    sums.set(key, row)
-  }
-  return { rows: [...sums.values()], meta: readMeta(db) }
+export function readSessionUsage(db: Database, range: Range): SessionUsage {
+  const rows = db
+    .query(
+      `${USAGE} SELECT s AS sid, p || '/' || id AS model,
+        sum(input + output + reasoning + cacheRead + cacheWrite) AS tokens, sum(cost) AS cost,
+        min(t) AS first, max(t) AS last
+      FROM m WHERE p IS NOT NULL AND id IS NOT NULL GROUP BY 1, 2`,
+    )
+    .all(...rangeParams(range)) as SessionModelRow[]
+  return { rows, meta: readMeta(db) }
 }

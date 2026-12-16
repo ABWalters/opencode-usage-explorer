@@ -68,8 +68,7 @@ export function sessionDetail(ds: Dataset, session: number): SessionDetail | nul
     tokens: total,
     cost,
     model: topModel(perModel) ?? NO_MODEL,
-    // A compaction writes a summary row that is not a message the user sent.
-    messages: rows.length - info.compactions,
+    messages: rows.length,
     drivers,
     hitRate: inputSide > 0 ? tokens.cacheRead / inputSide : 0,
     peakContext: peak,

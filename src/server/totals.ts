@@ -9,25 +9,28 @@ import { boundTotals } from "./totals-bounds.ts"
 import { byCountThenName } from "../model/sort.ts"
 
 /**
- * Usage for the Totals view, bucketed in the viewer's time zone: per model per hour for yesterday and
- * today, per model per day before that. `rows` are per 15-minute quarter, so days and hours that
- * start at :30 or :45 still split correctly. `now` is the viewer's clock, which sets the boundaries.
+ * Usage for the Totals view, bucketed in the viewer's time zone: per model per hour or per model
+ * per day. `groups` are per 15-minute quarter, so days and hours that start at :30 or :45 still
+ * split correctly.
  */
-export function foldTotals(groups: QuarterRow[], tz: string | undefined, now: number): Totals {
+export function foldTotals(
+  groups: QuarterRow[],
+  tz: string | undefined,
+  bar: "hour" | "day",
+): Totals {
   const zone = zoneOf(tz)
   // Hours count from the local midnight, so a zone at :30 or :45 gets hours that start there.
   const hourStart = (at: number) => {
     const day = zone.dayStart(at)
     return day + Math.floor((at - day) / HOUR) * HOUR
   }
-  const hourlyFrom = zone.dayStart(zone.dayStart(now) - 1)
   const totals = new Map<string, number>()
   const folded = new Map<string, { key: string; t: number } & Omit<Slice, "m" | "t">>()
   for (const g of groups) {
     const key = g.model
     totals.set(key, (totals.get(key) ?? 0) + rowTokens(g))
     const at = g.q * QUARTER
-    const t = at >= hourlyFrom ? hourStart(at) : zone.dayStart(at)
+    const t = bar === "hour" ? hourStart(at) : zone.dayStart(at)
     const slot = `${t}|${key}`
     const row = folded.get(slot) ?? {
       key,
@@ -59,5 +62,5 @@ export function foldTotals(groups: QuarterRow[], tz: string | undefined, now: nu
   const rows: Slice[] = [...folded.values()]
     .map(({ key, ...r }) => ({ m: index.get(key) as number, ...r }))
     .sort((a, b) => a.t - b.t || a.m - b.m)
-  return { now, ...boundTotals(models, rows) }
+  return boundTotals(models, rows)
 }

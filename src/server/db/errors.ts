@@ -5,7 +5,7 @@ type DbErrorCode =
   | "unsupported-schema"
   | "invalid-config"
   | "database-missing"
-  | "warming"
+  | "window-too-large"
   | "query"
   | "timeout"
   | "worker-crashed"
@@ -27,7 +27,7 @@ const CODES: readonly string[] = [
   "unsupported-schema",
   "invalid-config",
   "database-missing",
-  "warming",
+  "window-too-large",
   "query",
   "timeout",
   "worker-crashed",

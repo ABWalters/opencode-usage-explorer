@@ -7,7 +7,7 @@ import { readSessionUsage } from "./readers/sessions.ts"
 import { createToolCalls } from "./readers/tool-calls.ts"
 import { readQuarterModels } from "./readers/totals.ts"
 import type { Reader } from "./serve.ts"
-import type { Range } from "./usage-days.ts"
+import type { Range } from "./usage-sql.ts"
 
 /** What `session` takes: the request, the model rates as entries, the clock and an optional window. */
 export type SessionInput = {

@@ -1,10 +1,9 @@
 import type { Database } from "bun:sqlite"
 import { COUNTED_FROM, COUNTED_WHERE, tokenCount, toolCallsSql } from "../usage-sql.ts"
 
-/** One assistant or compaction message as stored, usage pulled out of its JSON. */
+/** One assistant message as stored, usage pulled out of its JSON. */
 type RawRow = {
   session: string
-  type: string
   time: number
   done: number | null
   provider: string | null
@@ -32,7 +31,7 @@ export function readSessionRows(
   const params = window ? [window.from, window.to] : []
   return db
     .query(
-      `SELECT m.session_id AS session, m.type AS type, m.time_created AS time,
+      `SELECT m.session_id AS session, m.time_created AS time,
         json_extract(m.data, '$.time.completed') AS done,
         json_extract(m.data, '$.model.providerID') AS provider,
         json_extract(m.data, '$.model.id') AS model, json_extract(m.data, '$.cost') AS cost,
@@ -67,16 +66,18 @@ export function readToolCounts(db: Database, ids: string[]): Record<string, numb
   return tools
 }
 
-/** Compactions across the whole tree, counted as the rows are: with usage and a model. */
-export function readCompactions(db: Database, ids: string[]): number {
+/** Compaction messages in the whole tree, or only those that started in [from, to). Not usage. */
+export function readCompactions(
+  db: Database,
+  ids: string[],
+  window?: { from: number; to: number },
+): number {
+  const span = window ? "AND time_created >= ? AND time_created < ?" : ""
   const row = db
     .query(
-      `SELECT count(*) AS n FROM ${COUNTED_FROM}
-      WHERE m.session_id IN (${marksOf(ids)}) AND ${COUNTED_WHERE} AND m.type = 'compaction'
-        AND json_extract(m.data, '$.tokens') IS NOT NULL
-        AND coalesce(json_extract(m.data, '$.model.providerID'), '') <> ''
-        AND coalesce(json_extract(m.data, '$.model.id'), '') <> ''`,
+      `SELECT count(*) AS n FROM session_message
+      WHERE session_id IN (${marksOf(ids)}) AND type = 'compaction' ${span}`,
     )
-    .get(...ids) as { n: number }
+    .get(...ids, ...(window ? [window.from, window.to] : [])) as { n: number }
   return row.n
 }

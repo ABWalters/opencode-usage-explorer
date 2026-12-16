@@ -3,7 +3,7 @@ import { COUNTED_FROM, COUNTED_WHERE, tokenCount } from "../../usage-sql.ts"
 import type { WallSpend } from "../../../../model/tools/build.ts"
 
 /**
- * Each session's exact usage, from its own assistant and compaction messages with tokens and a
+ * Each session's exact usage, from its own assistant messages with tokens and a
  * model, as the session summary counts them: tokens of all five kinds, cost, and wall time from the
  * session's start to its last message's end. One grouped query, no per-part rows. `created` maps a
  * session to its creation time (ms, 0 when unknown).

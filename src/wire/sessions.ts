@@ -1,18 +1,20 @@
 import * as z from "zod/mini"
-import { list, modelKeys, num, str } from "./shared.ts"
+import { list, modelKeys, num, str, withinWindow } from "./shared.ts"
 
 export const SESSIONS_MAX = 50
 
-export const SessionsRequest = z.object({
-  from: num,
-  to: num,
-  /** Model keys in the order the view colours them. */
-  models: modelKeys,
-  /** Only count this model's usage. */
-  model: z.optional(str),
-  /** How many sessions to return per metric (at most `SESSIONS_MAX`). */
-  limit: num,
-})
+export const SessionsRequest = z
+  .object({
+    from: num,
+    to: num,
+    /** Model keys in the order the view colours them. */
+    models: modelKeys,
+    /** Only count this model's usage. */
+    model: z.optional(str),
+    /** How many sessions to return per metric (at most `SESSIONS_MAX`). */
+    limit: num,
+  })
+  .check(withinWindow)
 
 /** A root session with what it used inside the requested range. */
 export const SessionListItem = z.object({

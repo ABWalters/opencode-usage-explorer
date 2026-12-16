@@ -31,10 +31,8 @@ export function sessionDataset(
   const { models, indexOf: addModel } = createModelIndex(req.models, rates)
 
   const rows: Row[] = []
-  let inWindow = 0
   for (const r of readSessionRows(db, ids, window)) {
     if (!r.provider || !r.model) continue
-    if (r.type === "compaction") inWindow++
     rows.push({
       s: 0,
       u: unitOf.get(r.session) as number,
@@ -50,13 +48,13 @@ export function sessionDataset(
     })
   }
 
-  // A day's detail never shows the whole-tree tool counts, so a window skips those two queries and
-  // counts the compactions among its own rows.
+  // A day's detail never shows the whole-tree tool counts, so a window skips that query and counts
+  // only its own compactions.
   const info: SessionInfo = {
     id: req.id,
     title: titleOf((byId.get(req.id) as SessionMeta).title),
     tools: window ? {} : readToolCounts(db, ids),
-    compactions: window ? inWindow : readCompactions(db, ids),
+    compactions: readCompactions(db, ids, window),
   }
   return { now, models, sessions: [info], units, rows }
 }
