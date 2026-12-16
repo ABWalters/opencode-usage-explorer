@@ -1,7 +1,7 @@
 /** The SQL the readers share, and the constants its time windows use. */
 
 export const HOUR = 3_600_000
-const DAY = 24 * HOUR
+export const DAY = 24 * HOUR
 export const QUARTER = 900_000
 /** How far back the heatmap can look. */
 export const LOOKBACK_MS = 400 * DAY

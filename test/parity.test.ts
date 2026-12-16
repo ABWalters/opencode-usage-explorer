@@ -25,6 +25,7 @@ function usageAt(path: string, now: number) {
   return createUsage({
     path,
     now: () => now,
+    cache: { root: join(dir, "cache") },
     listModels: async () => [],
   })
 }
@@ -108,6 +109,10 @@ describe("parity with the stored readers' output", async () => {
   if (process.env.PARITY_UPDATE || !existsSync(FILE))
     writeFileSync(FILE, `${JSON.stringify(got, null, 1)}\n`)
   const want = JSON.parse(readFileSync(FILE, "utf8"), round) as Record<string, unknown>
+
+  test("a second pass, answered from the cache files, is the same", async () => {
+    expect(await compute()).toEqual(got)
+  })
 
   test("the stored cases are the cases computed", () => {
     expect(Object.keys(got)).toEqual(Object.keys(want))

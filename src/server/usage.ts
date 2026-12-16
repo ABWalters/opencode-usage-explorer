@@ -1,9 +1,11 @@
-import { hostname as osHostname } from "node:os"
+import { homedir, hostname as osHostname } from "node:os"
+import { join } from "node:path"
 import { CONTRACT_VERSION } from "../wire/info.ts"
 import { summarize, summarizeDay } from "../model/summary.ts"
 import type { CallsRequest, ToolCallsRequest } from "../tool-types.ts"
 import type { Dataset, Info, SessionDayRequest, SessionRequest, SessionsRequest } from "../types.ts"
 import { createDbClient } from "./db/client.ts"
+import type { CacheConfig } from "./db/day-cache.ts"
 import { withVersions } from "./db/errors.ts"
 import { defaultDatabasePath, resolvedPath } from "./db/open.ts"
 import type { SessionUsage } from "./db/readers/sessions.ts"
@@ -19,6 +21,8 @@ export type UsageOptions = {
   path?: string
   /** Model list from OpenCode; a failure means no rates, so fallback prices apply. */
   listModels: () => Promise<unknown>
+  /** The closed-day cache; on by default, under the user's cache folder. */
+  cache?: Partial<CacheConfig>
   /** The running OpenCode version, named in the unsupported-schema message. */
   openCodeVersion?: string
   now?: () => number
@@ -33,6 +37,15 @@ export function createUsage(opts: UsageOptions) {
   const now = opts.now ?? Date.now
   const hostname = opts.hostname ?? osHostname
   const pathOf = () => opts.path ?? defaultDatabasePath()
+  const cache: CacheConfig = {
+    root: join(
+      process.env.XDG_CACHE_HOME || join(homedir(), ".cache"),
+      "opencode",
+      "usage-explorer",
+    ),
+    enabled: true,
+    ...opts.cache,
+  }
   const client = createDbClient({ path: pathOf })
   const read = <T>(name: string, input?: unknown): Promise<T> =>
     client.call<T>(name, input).catch((e) => {
@@ -55,11 +68,19 @@ export function createUsage(opts: UsageOptions) {
     totals: async (input: { tz?: string; now?: number }) => {
       // The viewer's clock only buckets the answer and ends the range.
       const at = input.now ?? now()
-      const rows = await read<QuarterRow[]>("totals", { from: at - LOOKBACK_MS, to: at })
+      // What is old enough to cache is decided by this server's clock: a client running days
+      // ahead must not freeze messages still in flight.
+      const range = { from: at - LOOKBACK_MS, to: at, serverNow: Math.min(at, now()), cache }
+      const rows = await read<QuarterRow[]>("totals", range)
       return foldTotals(rows, input.tz, at)
     },
-    sessions: async (input: SessionsRequest) =>
-      rankSessions(await read<SessionUsage>("sessions", { from: input.from, to: input.to }), input),
+    sessions: async (input: SessionsRequest) => {
+      const { from, to } = input
+      return rankSessions(
+        await read<SessionUsage>("sessions", { from, to, serverNow: now(), cache }),
+        input,
+      )
+    },
     session: async (input: SessionRequest) => summarize(await dataset(input)),
     sessionDay: async (input: SessionDayRequest) => {
       const { from, to } = input
