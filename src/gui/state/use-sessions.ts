@@ -28,7 +28,7 @@ const LIMIT = TOP_WIDE
 
 const sameJson = <T>(a: T, b: T) => JSON.stringify(a) === JSON.stringify(b)
 
-export type SessionsSource = {
+type SessionsSource = {
   list: (req: SessionsRequest) => Promise<SessionsData>
   detail: (req: SessionRequest) => Promise<SessionSummary>
   day: (req: SessionDayRequest) => Promise<SessionDay>
@@ -36,7 +36,7 @@ export type SessionsSource = {
   toolCallList: (req: CallsRequest) => Promise<CallsPage>
 }
 
-export type SessionsInput = {
+type SessionsInput = {
   /** The Totals model list: its order sets the colours and the model filter. */
   models: Accessor<ModelInfo[]>
   range: Accessor<Range>

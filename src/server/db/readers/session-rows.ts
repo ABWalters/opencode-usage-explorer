@@ -2,7 +2,7 @@ import type { Database } from "bun:sqlite"
 import { COUNTED_FROM, COUNTED_WHERE, tokenCount, toolCallsSql } from "../usage-sql.ts"
 
 /** One assistant or compaction message as stored, usage pulled out of its JSON. */
-export type RawRow = {
+type RawRow = {
   session: string
   type: string
   time: number

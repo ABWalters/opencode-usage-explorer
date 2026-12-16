@@ -1,7 +1,7 @@
 import { HOUR, MINUTE, SECOND } from "../shared/time.ts"
 import { pad } from "./dates.ts"
 
-export type DurationOptions = {
+type DurationOptions = {
   /** The finest unit shown: milliseconds, seconds or whole minutes. */
   unit: "ms" | "s" | "min"
   /** Show seconds up to the hour (`2m 05s`); otherwise a minute range shows whole minutes. */
@@ -35,7 +35,7 @@ function minutesText(minutes: number, o: DurationOptions): string {
  * A length of time in ms. It rounds to the finest unit first and only then picks the unit to
  * show, so a value never reads `1000ms`, `60s` or `1d 24h`.
  */
-export function formatDuration(ms: number, o: DurationOptions): string {
+function formatDuration(ms: number, o: DurationOptions): string {
   if (o.unit === "min") {
     return o.under !== undefined && ms < MINUTE / 2
       ? o.under

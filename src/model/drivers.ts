@@ -1,8 +1,6 @@
 import type { Driver, ModelInfo, Rate, Row } from "../types.ts"
 
-export type { Driver } from "../types.ts"
-
-export type Tokens = Record<Driver["key"], number>
+type Tokens = Record<Driver["key"], number>
 
 /** Relative price of each token type when a model has no listed rate. */
 const FALLBACK: Rate = [1, 5, 0.1, 1.25]

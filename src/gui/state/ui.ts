@@ -6,7 +6,7 @@ import { observeWidth } from "./resize.ts"
 export type View = "totals" | "sessions"
 
 /** Narrow means the wrapper is at most this wide (CSS `@container` uses the same number). */
-export const NARROW_PX = 640
+const NARROW_PX = 640
 /** Weeks the real heatmap draws, so the loading placeholder is the same size. */
 export const heatWeeks = (narrow: boolean) => (narrow ? 16 : 46)
 /**

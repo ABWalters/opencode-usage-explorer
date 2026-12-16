@@ -6,8 +6,8 @@
  * itself. It is applied per call, so a turn's several calls each get their own share of its
  * characters. Always shown as an estimate.
  */
-export const TOKENS_PER_CHAR = 0.41
-export const TOKENS_PER_CALL = 64
+const TOKENS_PER_CHAR = 0.41
+const TOKENS_PER_CALL = 64
 
 export const estimateTokens = (chars: number) =>
   Math.round(TOKENS_PER_CHAR * Math.max(0, chars) + TOKENS_PER_CALL)

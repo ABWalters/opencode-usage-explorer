@@ -20,7 +20,7 @@ export const WORST: Record<ToolMetric, { sort: SortKey; head: string }> = {
   tokens: { sort: "largest", head: "Largest 3" },
 }
 
-export type Filter = {
+type Filter = {
   /** Only this tool. Without one, subagents stay out. */
   tool?: string
   group?: string

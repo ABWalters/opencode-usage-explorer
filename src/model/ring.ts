@@ -3,7 +3,7 @@ import { pad } from "./dates.ts"
 import { okWindows, overall, type PillTone, tightest } from "./capacity.ts"
 
 /** What the ring shows: its tone, and the share used by the tightest window across providers. */
-export type RingTone = PillTone | "loading"
+type RingTone = PillTone | "loading"
 export type RingReading = { tone: RingTone; used?: number }
 
 /**

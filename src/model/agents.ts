@@ -1,7 +1,5 @@
 import type { AgentRow, Dataset } from "../types.ts"
 
-export type { AgentRow } from "../types.ts"
-
 export type Spend = { tokens: number; cost: number }
 export type Extent = { messages: number; first: number; last: number }
 

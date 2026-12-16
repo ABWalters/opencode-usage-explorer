@@ -16,7 +16,7 @@ import { parseRates } from "./rates.ts"
 import { rankSessions } from "./sessions.ts"
 import { foldTotals } from "./totals.ts"
 
-export type UsageOptions = {
+type UsageOptions = {
   /** The database file to read. */
   path: string
   /** Model list from OpenCode; a failure means no rates, so fallback prices apply. */

@@ -1,7 +1,7 @@
 import type { Metric, Slice } from "../types.ts"
 
 /** The five token counts every usage row carries. */
-export type TokenFields = Pick<Slice, "input" | "output" | "reasoning" | "cacheRead" | "cacheWrite">
+type TokenFields = Pick<Slice, "input" | "output" | "reasoning" | "cacheRead" | "cacheWrite">
 
 /** All five token counts added up. */
 export const rowTokens = (r: TokenFields) =>

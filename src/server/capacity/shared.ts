@@ -3,7 +3,7 @@ import type { ErrorReason, LimitWindow, ProviderId } from "../../types.ts"
 export type Credential = Record<string, unknown> | undefined
 
 /** A provider's answer: its windows, or why there are none. */
-export type Fetched = { windows: LimitWindow[] } | { reason: ErrorReason }
+type Fetched = { windows: LimitWindow[] } | { reason: ErrorReason }
 
 /** One subscription provider: the host integration that holds its login, and how to read it. */
 export type Provider = {

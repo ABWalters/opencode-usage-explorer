@@ -8,7 +8,7 @@ import {
   record,
 } from "./shared.ts"
 
-export const CODEX_USAGE_URL = "https://chatgpt.com/backend-api/wham/usage"
+const CODEX_USAGE_URL = "https://chatgpt.com/backend-api/wham/usage"
 const METHODS = ["chatgpt-browser", "chatgpt-headless"]
 // Windows are identified by length only: the slot they sit in is not reliable.
 const KINDS = new Map<unknown, WindowKind>([
@@ -26,7 +26,7 @@ function readWindow(value: unknown): LimitWindow | undefined {
 }
 
 /** Team plans have no 5h window, so either slot may be null. Output: 5h first, then week. */
-export function parseCodexWindows(payload: unknown): LimitWindow[] {
+function parseCodexWindows(payload: unknown): LimitWindow[] {
   const limit = record(record(payload)?.rate_limit)
   const found = [limit?.primary_window, limit?.secondary_window].map(readWindow)
   return (["5h", "week"] as const).flatMap((kind) => {

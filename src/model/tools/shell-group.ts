@@ -30,7 +30,7 @@ const ASSIGN = /^[A-Za-z_][A-Za-z0-9_]*=/
 const WORD = /^[a-z][a-z0-9-]*$/
 
 /** Splits on `&&`, `||` and `;` outside quotes, stopping at the first pipe. */
-export function segments(line: string): string[] {
+function segments(line: string): string[] {
   const out: string[] = []
   let cur = ""
   let quote = ""

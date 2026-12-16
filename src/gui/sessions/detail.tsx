@@ -22,7 +22,7 @@ import { ToolCalls } from "./tool-calls.tsx"
 import { titleOf } from "../../model/session-title.ts"
 import { valueOf } from "../../model/unit.ts"
 
-export type SessionDetailProps = {
+type SessionDetailProps = {
   /** The list entry the detail belongs to: its in-range usage. */
   top: SessionListItem
   /** The root session's summary from the server: detail, days and models. */

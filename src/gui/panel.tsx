@@ -11,7 +11,7 @@ import { TotalsSkeleton } from "./states/skeleton.tsx"
 import { FailedNotice } from "./ui/failed.tsx"
 import { TotalsSections } from "./totals/totals.tsx"
 
-export type UsageViewProps = {
+type UsageViewProps = {
   api: UsageApi
   /** CSS font family for the view. Falls back to the system monospace. */
   font?: string

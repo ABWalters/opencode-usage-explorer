@@ -5,7 +5,7 @@ import { metricValue } from "./aggregate.ts"
 import { type Call, isSub, type ToolMetric } from "./types.ts"
 
 /** An estimate, so with a tilde: ~830, ~12K, ~2.1M. */
-export const fmtEst = (n: number) => `~${compact(n)}`
+const fmtEst = (n: number) => `~${compact(n)}`
 
 export const fmtCount = (n: number) => n.toLocaleString("en-US")
 

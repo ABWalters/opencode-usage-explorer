@@ -10,8 +10,8 @@ import { span } from "./duration.ts"
 import { DAY, MINUTE } from "../shared/time.ts"
 
 /** From this share of a window used, the limit counts as near. */
-export const NEAR = 80
-export type Tone = "ok" | "near" | "reached"
+const NEAR = 80
+type Tone = "ok" | "near" | "reached"
 /** The pill's overall state: the worst of the providers, or old / unreadable data. */
 export type PillTone = Tone | "stale" | "error"
 

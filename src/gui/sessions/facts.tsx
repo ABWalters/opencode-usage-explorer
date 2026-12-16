@@ -21,7 +21,7 @@ export function Facts(props: { d: SessionDetail }) {
   )
 }
 
-export function Fact(props: { value: string; label: string }) {
+function Fact(props: { value: string; label: string }) {
   return (
     <div>
       <strong>{props.value}</strong>

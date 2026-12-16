@@ -10,7 +10,7 @@ export type ConnectionApi = {
   resolve(connection: unknown): Promise<unknown>
 }
 
-export type CapacityOptions = {
+type CapacityOptions = {
   connection: ConnectionApi
   fetch?: typeof fetch
   now?: () => number

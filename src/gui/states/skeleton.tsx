@@ -14,7 +14,7 @@ const scramble = (metric: Metric) => {
 }
 
 /** The hero total as pixels that keep changing, like a departure board, until the real number arrives. */
-export function ScrambleDigits(props: { metric: Metric }) {
+function ScrambleDigits(props: { metric: Metric }) {
   const [value, setValue] = createSignal(scramble(props.metric))
   if (!still()) {
     const timer = setInterval(() => setValue(scramble(props.metric)), 85)

@@ -2,7 +2,7 @@ import type { LimitWindow, WindowKind } from "../../types.ts"
 import { finite, httpReason, oauthAccess, type Provider, record } from "./shared.ts"
 import { MINUTE } from "../../shared/time.ts"
 
-export const CLAUDE_USAGE_URL = "https://api.anthropic.com/api/oauth/usage"
+const CLAUDE_USAGE_URL = "https://api.anthropic.com/api/oauth/usage"
 const WINDOWS: [key: string, kind: WindowKind][] = [
   ["five_hour", "5h"],
   ["seven_day", "week"],
@@ -20,7 +20,7 @@ function readWindow(value: unknown, kind: WindowKind): LimitWindow | undefined {
 }
 
 /** Either window may be absent or invalid; it is then left out. Output: 5h first, then week. */
-export function parseClaudeWindows(payload: unknown): LimitWindow[] {
+function parseClaudeWindows(payload: unknown): LimitWindow[] {
   const body = record(payload)
   return WINDOWS.flatMap(([key, kind]) => {
     const window = readWindow(body?.[key], kind)

@@ -4,7 +4,7 @@ import { CHIP, LANE } from "./constants.ts"
 import { laneColor, laneInitial, laneName } from "./labels.ts"
 import type { ShownLane } from "./rows.ts"
 
-export type LanesProps = {
+type LanesProps = {
   rows: ShownLane[]
   /** The unit of the lane shown on the card. */
   selected: number | undefined

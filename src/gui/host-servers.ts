@@ -1,11 +1,11 @@
 import type { ServerSource, ServerView, UsageRpc } from "../fleet/source.ts"
 
 /** The part of the host's `ServerRef` the fleet reads. `client` is read on every call: a reconnect replaces it. */
-export type HostServer<Def> = Pick<ServerView, "id" | "name" | "local" | "compatible"> & {
+type HostServer<Def> = Pick<ServerView, "id" | "name" | "local" | "compatible"> & {
   client: { rpc: (def: Def) => unknown }
 }
 
-export type HostServers<Def> = {
+type HostServers<Def> = {
   list(): readonly string[]
   get(id: string): (HostServer<Def> & { connected: boolean }) | undefined
 }

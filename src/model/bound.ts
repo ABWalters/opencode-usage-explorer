@@ -32,13 +32,13 @@ export function keptAgents(agents: AgentRow[]): AgentRow[] {
 }
 
 /** Unit indexes renumbered to their place in the list; a parent that was dropped reads -1. */
-export function renumberAgents(agents: AgentRow[]): AgentRow[] {
+function renumberAgents(agents: AgentRow[]): AgentRow[] {
   const at = new Map(agents.map((a, i) => [a.unit, i]))
   return agents.map((a, i) => ({ ...a, unit: i, parent: at.get(a.parent) ?? -1 }))
 }
 
 /** The longest `IDLE_MAX` gaps, in time order. */
-export function keptIdle(idle: IdleGap[]): IdleGap[] {
+function keptIdle(idle: IdleGap[]): IdleGap[] {
   if (idle.length <= IDLE_MAX) return idle
   return [...idle]
     .sort((a, b) => b.to - b.from - (a.to - a.from))

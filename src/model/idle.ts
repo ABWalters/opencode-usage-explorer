@@ -2,7 +2,7 @@ import type { IdleGap } from "../types.ts"
 import { MINUTE } from "../shared/time.ts"
 
 /** A pause with no message running anywhere in the session for longer than this is drawn as a short idle marker. */
-export const IDLE_MS = 20 * MINUTE
+const IDLE_MS = 20 * MINUTE
 /** Most of the timeline's width the idle markers may take together, and the most one marker takes. */
 const IDLE_TOTAL = 0.3
 const IDLE_EACH = 0.05

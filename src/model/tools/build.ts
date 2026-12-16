@@ -10,7 +10,7 @@ export type WallSpend = { tokens: number; cost: number; wall: number }
 export type UnitFacts = { agent: string; depth: number }
 
 /** The agent name a session shows as: its own, else `main` for the root and `agent` for subagents. */
-export const agentName = (u: UnitFacts) => u.agent || (u.depth === 0 ? "main" : "agent")
+const agentName = (u: UnitFacts) => u.agent || (u.depth === 0 ? "main" : "agent")
 
 /**
  * The raw rows as calls: grouped, with estimated result tokens. `units[i]` describes

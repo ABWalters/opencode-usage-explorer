@@ -3,10 +3,10 @@ import type { CallsPage, CallsRequest, ToolBreakdown, ToolCallsRequest } from ".
 import { createGate, createLoad, FIRST_LOAD } from "./load.ts"
 
 /** A page request for the open session: everything in `CallsRequest` but the session id. */
-export type ListQuery = Omit<CallsRequest, "id">
+type ListQuery = Omit<CallsRequest, "id">
 export type ListFn = (query: ListQuery) => Promise<CallsPage>
 
-export type ToolCallsSource = {
+type ToolCallsSource = {
   breakdown: (req: ToolCallsRequest) => Promise<ToolBreakdown>
   list: (req: CallsRequest) => Promise<CallsPage>
 }

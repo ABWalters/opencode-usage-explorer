@@ -29,7 +29,7 @@ export function stepPeriod(p: Period, dir: -1 | 1): Period {
 export const samePeriod = (a: Period, b: Period) =>
   a.basis === b.basis && a.span === b.span && a.offset === b.offset
 
-export type PeriodLabel = { name: string; dates: string; text: string }
+type PeriodLabel = { name: string; dates: string; text: string }
 
 /** "Last 7 days · 20 – 26 Nov": the name and the real dates behind it. */
 export function periodLabel(p: Period, now: number): PeriodLabel {

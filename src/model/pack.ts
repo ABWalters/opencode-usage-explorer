@@ -1,4 +1,4 @@
-export type Tile = { id: string; x: number; y: number; w: number; h: number }
+type Tile = { id: string; x: number; y: number; w: number; h: number }
 
 /**
  * Fills the area edge to edge with rows of tiles, in value order: the biggest tile is top-left and

@@ -42,7 +42,7 @@ export function createLoad<K, V>(key: Accessor<K | undefined>, fetch: (key: K) =
   }
 }
 
-export type GateTiming = {
+type GateTiming = {
   /** Wait this long before showing anything, so a fast load never flashes a loader. */
   delay: number
   /** Once shown, keep it at least this long, so a loader that did appear doesn't blink out. */
