@@ -55,6 +55,11 @@ export default defineConfig({
       },
     },
     {
+      // bun's `expect(promise).rejects` is typed as a plain object but must be awaited.
+      files: ["test/**"],
+      rules: { "typescript/await-thenable": "off" },
+    },
+    {
       files: ["src/server/**", "test/**", "scripts/**"],
       rules: { "no-restricted-imports": "off" },
     },
