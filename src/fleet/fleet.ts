@@ -1,20 +1,9 @@
-import type { UsageApi } from "../gui/api.ts"
-import type { CallsPage, CallsRequest, ToolBreakdown, ToolCallsRequest } from "../wire/tools.ts"
-import type { Capacity } from "../wire/capacity.ts"
-import type {
-  SessionDay,
-  SessionDayRequest,
-  SessionRequest,
-  SessionSummary,
-} from "../wire/session.ts"
-import type { SessionsData, SessionsRequest } from "../wire/sessions.ts"
-import type { Totals } from "../wire/totals.ts"
 import { readCapacity } from "./capacity.ts"
 import { reasonOf } from "./errors.ts"
 import { type Probe, probe } from "./probe.ts"
 import type { ServerSource, ServerView } from "./source.ts"
 import { CALL_TIMEOUT_MS, PROBE_TIMEOUT_MS, withTimeout } from "./timeout.ts"
-import type { Machine } from "./types.ts"
+import type { Machine, UsageApi } from "./types.ts"
 
 /** Keeps the first online machine of each database; offline machines are always kept. */
 function dedupe(probes: Probe[]): Machine[] {
@@ -64,17 +53,17 @@ export function createFleet(
   }
 
   /** Runs `run`; a rejection becomes an Error carrying the text the GUI shows. */
-  const settle = async <T>(run: () => Promise<unknown>): Promise<T> => {
+  const settle = async <T>(run: () => Promise<T>): Promise<T> => {
     try {
-      return (await run()) as T
+      return await run()
     } catch (error) {
       throw new Error(reasonOf(error))
     }
   }
 
   /** One call on a machine; no answer within the timeout is a failure, not an endless wait. */
-  const call = <T>(server: string, run: (view: ServerView) => Promise<unknown>) =>
-    settle<T>(async () => {
+  const call = <T>(server: string, run: (view: ServerView) => Promise<T>) =>
+    settle(async () => {
       const view = owner(server)
       return withTimeout(run(view), timeouts.call, view.name)
     })
@@ -92,7 +81,7 @@ export function createFleet(
 
     totals(server, tz) {
       const now = clock()
-      return call<Totals>(server, (view) => view.rpc.totals({ tz, now }))
+      return call(server, (view) => view.rpc.totals({ tz, now }))
     },
 
     capacity(force = false) {
@@ -100,27 +89,27 @@ export function createFleet(
         const view = source.get(id)
         return view?.compatible ? [view] : []
       })
-      return settle<Capacity>(() => readCapacity(views, force, timeouts.call))
+      return settle(() => readCapacity(views, force, timeouts.call))
     },
 
-    sessions(server: string, req: SessionsRequest) {
-      return call<SessionsData>(server, (view) => view.rpc.sessions(req))
+    sessions(server, req) {
+      return call(server, (view) => view.rpc.sessions(req))
     },
 
-    session(server: string, req: SessionRequest) {
-      return call<SessionSummary>(server, (view) => view.rpc.session(req))
+    session(server, req) {
+      return call(server, (view) => view.rpc.session(req))
     },
 
-    sessionDay(server: string, req: SessionDayRequest) {
-      return call<SessionDay>(server, (view) => view.rpc.sessionDay(req))
+    sessionDay(server, req) {
+      return call(server, (view) => view.rpc.sessionDay(req))
     },
 
-    toolCalls(server: string, req: ToolCallsRequest) {
-      return call<ToolBreakdown>(server, (view) => view.rpc.toolCalls(req))
+    toolCalls(server, req) {
+      return call(server, (view) => view.rpc.toolCalls(req))
     },
 
-    toolCallList(server: string, req: CallsRequest) {
-      return call<CallsPage>(server, (view) => view.rpc.toolCallList(req))
+    toolCallList(server, req) {
+      return call(server, (view) => view.rpc.toolCallList(req))
     },
   }
 }

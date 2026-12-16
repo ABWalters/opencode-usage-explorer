@@ -30,7 +30,7 @@ export async function readCapacity(
     let answer: Capacity
     try {
       const asked = view.rpc.capacity(force ? { force } : {})
-      answer = (await withTimeout(asked, timeoutMs, view.name)) as Capacity
+      answer = await withTimeout(asked, timeoutMs, view.name)
     } catch (error) {
       failure = error
       continue

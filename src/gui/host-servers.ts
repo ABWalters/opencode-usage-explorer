@@ -1,4 +1,5 @@
-import type { ServerSource, ServerView, UsageRpc } from "../fleet/source.ts"
+import type { ServerSource, ServerView } from "../fleet/source.ts"
+import type { UsageRpc } from "../wire/contract.ts"
 
 /** The part of the host's `ServerRef` the fleet reads. `client` is read on every call: a reconnect replaces it. */
 type HostServer<Def> = Pick<ServerView, "id" | "name" | "local" | "compatible"> & {
@@ -22,8 +23,8 @@ export function fromHost<Def>(servers: HostServers<Def>, def: Def): ServerSource
         name: ref.name,
         local: ref.local,
         compatible: ref.compatible,
-        // The host types the handle from the definition's schemas, which only say `object`; the
-        // wire types in `types.ts` are what the server returns, so the cast is the one trust point.
+        // The host types the handle from the definition's schemas loosely (any `Rpc.Definition`); the
+        // wire schemas in `wire/contract.ts` are what the server answers, so this is the one trust point.
         rpc: ref.client.rpc(def) as unknown as UsageRpc,
       }
     },

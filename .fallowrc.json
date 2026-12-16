@@ -12,16 +12,6 @@
   "boundaries": {
     "zones": [
       { "name": "shared", "patterns": ["src/shared/**"] },
-      {
-        "name": "root",
-        "patterns": [
-          "src/contract.ts",
-          "src/limits.ts",
-          "src/pacing.ts",
-          "src/tool-types.ts",
-          "src/types.ts"
-        ]
-      },
       { "name": "wire", "patterns": ["src/wire/**"] },
       { "name": "model", "patterns": ["src/model/**"] },
       { "name": "server", "patterns": ["src/server/**"] },
@@ -30,14 +20,14 @@
     ],
     "rules": [
       { "from": "shared", "allow": [] },
-      { "from": "root", "allow": ["shared", "wire", "model"] },
-      { "from": "wire", "allow": ["shared", "root"] },
-      { "from": "model", "allow": ["shared", "root", "wire"] },
-      { "from": "server", "allow": ["shared", "root", "wire", "model"] },
-      { "from": "fleet", "allow": ["shared", "root", "wire", "model"] },
-      { "from": "gui", "allow": ["shared", "root", "wire", "model", "fleet"] }
+      { "from": "wire", "allow": ["shared"] },
+      { "from": "model", "allow": ["shared", "wire"] },
+      { "from": "server", "allow": ["shared", "wire", "model"] },
+      { "from": "fleet", "allow": ["shared", "wire", "model"] },
+      { "from": "gui", "allow": ["shared", "wire", "model", "fleet"] }
     ]
   },
+  "ignoreExports": [{ "file": "src/wire/**", "exports": ["*"] }],
   "baselines": {
     "deadCode": "fallow-baselines/dead-code.json",
     "dupes": "fallow-baselines/dupes.json"

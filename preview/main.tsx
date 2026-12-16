@@ -1,5 +1,5 @@
 import { render } from "solid-js/web"
-import type { UsageApi } from "../src/gui/api.ts"
+import type { UsageApi } from "../src/fleet/types.ts"
 import { UsageView } from "../src/gui/panel.tsx"
 import "../src/gui/styles/index.css"
 import { type CapacityScenario, createFakeApi } from "./fake.ts"

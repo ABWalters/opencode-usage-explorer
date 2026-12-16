@@ -1,4 +1,5 @@
 import type { ServerSource, ServerView } from "../src/fleet/source.ts"
+import type { UsageRpc } from "../src/wire/contract.ts"
 import { CONTRACT_VERSION } from "../src/wire/info.ts"
 import type { CallsPage, ToolBreakdown } from "../src/wire/tools.ts"
 import type { Capacity } from "../src/wire/capacity.ts"
@@ -113,7 +114,7 @@ export function fakeSource(fakes: Fake[]) {
         capacity: call("capacity"),
         toolCalls: call("toolCalls"),
         toolCallList: call("toolCallList"),
-      },
+      } as unknown as UsageRpc,
     }
   }
   const source: ServerSource = {

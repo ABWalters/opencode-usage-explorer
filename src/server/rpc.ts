@@ -1,4 +1,4 @@
-import { TokenUsageRPC } from "../wire/contract.ts"
+import { TokenUsageRPC, type UsageHandlers } from "../wire/contract.ts"
 import { type ConnectionApi, createCapacity } from "./capacity/read.ts"
 import { type Config, resolveConfig } from "./options.ts"
 import { createUsage } from "./usage.ts"
@@ -13,7 +13,7 @@ export type ServerContext = {
   rpc: {
     register(
       def: typeof TokenUsageRPC,
-      handlers: Record<string, (input: never) => unknown>,
+      handlers: UsageHandlers,
     ): Promise<{ dispose(): Promise<void> | void }>
   }
 }

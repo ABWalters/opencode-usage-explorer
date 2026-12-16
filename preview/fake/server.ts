@@ -1,4 +1,5 @@
-import type { ServerView, UsageRpc } from "../../src/fleet/source.ts"
+import type { ServerView } from "../../src/fleet/source.ts"
+import type { UsageRpc } from "../../src/wire/contract.ts"
 import { CONTRACT_VERSION } from "../../src/wire/info.ts"
 import type { Info } from "../../src/wire/info.ts"
 import type { Fixture } from "../fixtures/model.ts"
@@ -43,7 +44,7 @@ export function fakeServer(
   }
   const rpc: UsageRpc = {
     info: () => respond(plan, spec, () => info),
-    totals: (input) => respond(plan, spec, () => totalsOf(fx, input.tz)),
+    totals: (input) => respond(plan, spec, () => totalsOf(fx, input.tz ?? "UTC")),
     capacity: () =>
       capacity === "loading"
         ? new Promise(() => {})

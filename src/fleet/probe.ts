@@ -1,4 +1,3 @@
-import type { Info } from "../wire/info.ts"
 import { CONTRACT_VERSION } from "../wire/info.ts"
 import { isMethodNotFound, reasonOf } from "./errors.ts"
 import type { ServerView } from "./source.ts"
@@ -28,7 +27,7 @@ export async function probe(
   if (!view) return offline(id, id, "not connected")
   if (!view.compatible) return offline(id, view.name, "incompatible version")
   try {
-    const info = (await withTimeout(view.rpc.info({}), timeoutMs, view.name)) as Info
+    const info = await withTimeout(view.rpc.info({}), timeoutMs, view.name)
     if (info.contractVersion !== CONTRACT_VERSION) {
       return offline(id, view.name, UPDATE_REASON)
     }

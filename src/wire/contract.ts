@@ -7,6 +7,7 @@
  * ranked calls come one page at a time.
  */
 
+import type * as z from "zod/mini"
 import { Capacity, CapacityRequest } from "./capacity.ts"
 import { Info, InfoRequest } from "./info.ts"
 import { SessionDay, SessionDayRequest, SessionRequest, SessionSummary } from "./session.ts"
@@ -43,3 +44,19 @@ export const TokenUsageRPC = {
   },
   events: {},
 } as const
+
+type Methods = typeof TokenUsageRPC.methods
+
+/** The client end: one function per RPC method, typed from its schemas. */
+export type UsageRpc = {
+  [K in keyof Methods]: (
+    input: z.input<Methods[K]["input"]>,
+  ) => Promise<z.output<Methods[K]["output"]>>
+}
+
+/** The server end: one handler per RPC method; each gets its decoded input and answers its output. */
+export type UsageHandlers = {
+  [K in keyof Methods]: (
+    input: z.output<Methods[K]["input"]>,
+  ) => z.input<Methods[K]["output"]> | Promise<z.input<Methods[K]["output"]>>
+}

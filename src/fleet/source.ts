@@ -1,19 +1,4 @@
-import type { CallsRequest, ToolCallsRequest } from "../wire/tools.ts"
-import type { CapacityRequest } from "../wire/capacity.ts"
-import type { SessionDayRequest, SessionRequest } from "../wire/session.ts"
-import type { SessionsRequest } from "../wire/sessions.ts"
-
-/** What the fleet needs from a server: the RPC methods, reachable through `get(id)` at call time. */
-export type UsageRpc = {
-  info: (input: Record<string, never>) => Promise<unknown>
-  totals: (input: { tz: string; now?: number }) => Promise<unknown>
-  capacity: (input: CapacityRequest) => Promise<unknown>
-  sessions: (input: SessionsRequest) => Promise<unknown>
-  session: (input: SessionRequest) => Promise<unknown>
-  sessionDay: (input: SessionDayRequest) => Promise<unknown>
-  toolCalls: (input: ToolCallsRequest) => Promise<unknown>
-  toolCallList: (input: CallsRequest) => Promise<unknown>
-}
+import type { UsageRpc } from "../wire/contract.ts"
 
 export type ServerView = {
   id: string

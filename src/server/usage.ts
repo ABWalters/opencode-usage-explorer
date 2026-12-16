@@ -2,7 +2,7 @@ import { existsSync } from "node:fs"
 import { hostname as osHostname } from "node:os"
 import { CONTRACT_VERSION } from "../wire/info.ts"
 import { summarize, summarizeDay } from "../model/summary.ts"
-import type { CallsRequest, ToolCallsRequest } from "../wire/tools.ts"
+import type { CallsPage, CallsRequest, ToolBreakdown, ToolCallsRequest } from "../wire/tools.ts"
 import type { Dataset } from "../model/dataset.ts"
 import type { Info } from "../wire/info.ts"
 import type { SessionDayRequest, SessionRequest } from "../wire/session.ts"
@@ -86,7 +86,7 @@ export function createUsage(opts: UsageOptions) {
       const { from, to } = input
       return summarizeDay(await dataset(input, { from, to }), from, to)
     },
-    toolCalls: (input: ToolCallsRequest) => read("toolCalls", input),
-    toolCallList: (input: CallsRequest) => read("toolCallList", input),
+    toolCalls: (input: ToolCallsRequest) => read<ToolBreakdown>("toolCalls", input),
+    toolCallList: (input: CallsRequest) => read<CallsPage>("toolCallList", input),
   }
 }

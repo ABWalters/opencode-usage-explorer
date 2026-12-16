@@ -1,6 +1,6 @@
 import { createFleet } from "../src/fleet/fleet.ts"
 import type { ServerSource, ServerView } from "../src/fleet/source.ts"
-import type { UsageApi } from "../src/gui/api.ts"
+import type { UsageApi } from "../src/fleet/types.ts"
 import type { CapacityScenario } from "./fake/capacity.ts"
 import { PLANS, type Scenario } from "./fake/plans.ts"
 import { fakeServer } from "./fake/server.ts"
