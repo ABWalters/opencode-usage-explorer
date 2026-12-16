@@ -1,6 +1,6 @@
 import { For, type JSX } from "solid-js"
 
-/** A grid of cells lighting up in a diagonal wave, the heatmap's own shape. The one placeholder every view uses. */
+/** A grid of cells lighting up in a diagonal wave. The one loading placeholder every view uses. */
 export function RippleGrid(props: { cols: number; rows: number; label: string; class?: string }) {
   const cells = () => Array.from({ length: props.cols * props.rows }, (_, k) => k)
   return (

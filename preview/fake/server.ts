@@ -44,7 +44,7 @@ export function fakeServer(
   }
   const rpc: UsageRpc = {
     info: () => respond(plan, spec, () => info),
-    totals: (input) => respond(plan, spec, () => totalsOf(fx, input.tz ?? "UTC")),
+    totals: (input) => respond(plan, spec, () => totalsOf(fx, input)),
     capacity: () =>
       capacity === "loading"
         ? new Promise(() => {})

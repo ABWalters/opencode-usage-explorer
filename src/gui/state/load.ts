@@ -37,7 +37,7 @@ export function createLoad<K, V>(key: Accessor<K | undefined>, fetch: (key: K) =
     error,
     loading,
     retry: run,
-    /** The periodic refresh: asks again only after a failure (say `warming`), else leaves it be. */
+    /** The periodic refresh: asks again only after a failure, else leaves it be. */
     refresh: () => void (error() && run()),
   }
 }

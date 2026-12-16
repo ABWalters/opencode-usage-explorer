@@ -7,8 +7,8 @@ export type View = "totals" | "sessions"
 
 /** Narrow means the wrapper is at most this wide (CSS `@container` uses the same number). */
 const NARROW_PX = 640
-/** Weeks the real heatmap draws, so the loading placeholder is the same size. */
-export const heatWeeks = (narrow: boolean) => (narrow ? 16 : 46)
+/** Columns of the loading ripple: 16 in a narrow panel, 46 in a wide one. */
+export const rippleCols = (narrow: boolean) => (narrow ? 16 : 46)
 /**
  * How many items a short view shows first: a list's rows before "+ N more", and the sessions grid
  * in a narrow panel. The rest is one click away, or left out.

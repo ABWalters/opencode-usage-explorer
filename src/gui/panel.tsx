@@ -1,10 +1,12 @@
 import { type Accessor, type JSX, Show } from "solid-js"
-import type { Totals } from "../wire/totals.ts"
+import { createGate, RELOAD } from "./state/load.ts"
+import { samePeriod } from "../model/period.ts"
 import { Header } from "./header/header.tsx"
 import { Hero } from "./header/hero.tsx"
 import { Sessions } from "./sessions/sessions.tsx"
 import { createTotalsModel, type TotalsModel } from "./state/totals-model.ts"
 import { type Usage, type UsageOptions, useUsage } from "./state/use-usage.ts"
+import type { LoadedTotals } from "./state/use-totals.ts"
 import { rangeName } from "./copy/period.ts"
 import { EmptyRange, LoadError, OfflineNotice } from "./states/notices.tsx"
 import { TotalsSkeleton } from "./states/skeleton.tsx"
@@ -59,11 +61,13 @@ function Loading(props: { usage: Usage }) {
 }
 
 /** The loaded view: hero, then either the Totals sections or the Sessions section. */
-function Body(props: { data: Accessor<Totals>; usage: Usage }) {
+function Body(props: { data: Accessor<LoadedTotals>; usage: Usage }) {
   const { ui, totals } = props.usage
   const model = createTotalsModel(props.data, ui)
+  // The shown figures are for the previous period until the new one arrives: dim them after 150 ms.
+  const dim = createGate(() => !samePeriod(props.data().period, ui.period()), RELOAD)
   return (
-    <>
+    <div class="tu-totals-wrap" data-loading={dim() || undefined}>
       <Show when={totals.error()}>
         {(message) => (
           <FailedNotice label="Refresh failed" message={message()} retry={props.usage.retry} />
@@ -93,12 +97,16 @@ function Body(props: { data: Accessor<Totals>; usage: Usage }) {
           <SessionsSection usage={props.usage} data={props.data} model={model} />
         </Show>
       </Show>
-    </>
+    </div>
   )
 }
 
 /** Mounted only while the Sessions view is on screen, so its requests start and stop with it. */
-function SessionsSection(props: { usage: Usage; data: Accessor<Totals>; model: TotalsModel }) {
+function SessionsSection(props: {
+  usage: Usage
+  data: Accessor<LoadedTotals>
+  model: TotalsModel
+}) {
   const ui = props.usage.ui
   const state = props.usage.sessions(() => props.data().models, props.model.rng)
   return (

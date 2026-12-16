@@ -45,7 +45,7 @@ const api: UsageApi =
     : {
         defaultServer: () => "preview",
         machines: async () => [{ server: "preview", name: "preview", online: true }],
-        totals: (_server, tz) => call("/totals", { tz }),
+        totals: (_server, req) => call("/totals", req),
         capacity: (force) => limits.capacity(force),
         sessions: (_server, req) => call("/sessions", req),
         session: (_server, req) => call("/session", req),

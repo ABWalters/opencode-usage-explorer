@@ -38,7 +38,7 @@ type SessionsInput = {
   metric: Accessor<Metric>
   model: Accessor<number | null>
   narrow: Accessor<boolean>
-  /** Changes on every periodic refresh: a list that failed (say, `warming`) is asked for again. */
+  /** Changes on every periodic refresh: a list that failed is asked for again. */
   refreshed: Accessor<unknown>
 }
 

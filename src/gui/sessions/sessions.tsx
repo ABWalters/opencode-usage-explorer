@@ -4,7 +4,7 @@ import type { Metric } from "../../model/unit.ts"
 import { rangeName } from "../copy/period.ts"
 import type { ModelInfo } from "../../wire/shared.ts"
 import type { SessionsState } from "../state/use-sessions.ts"
-import { heatWeeks } from "../state/ui.ts"
+import { rippleCols } from "../state/ui.ts"
 import { Async } from "../ui/async.tsx"
 import { FailedNotice } from "../ui/failed.tsx"
 import { SessionDetailPanel } from "./detail.tsx"
@@ -30,7 +30,7 @@ export function Sessions(props: {
         ready={s.listReady()}
         error={s.listError()}
         skeleton={s.listSkeleton()}
-        cols={heatWeeks(props.narrow)}
+        cols={rippleCols(props.narrow)}
         rows={8}
         loading="Loading sessions"
         failed="Couldn't load sessions"
@@ -64,7 +64,7 @@ export function Sessions(props: {
           ready={s.detailReady()}
           error={s.detailError()}
           skeleton={s.detailSkeleton()}
-          cols={heatWeeks(props.narrow)}
+          cols={rippleCols(props.narrow)}
           rows={4}
           loading="Loading session"
           failed="Couldn't load the session"

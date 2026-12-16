@@ -1,4 +1,4 @@
-import { MONTHS, shortDate, stamp } from "./dates.ts"
+import { shortDate, stamp } from "./dates.ts"
 import { rangeFor } from "./range.ts"
 
 /** Whether a range counts back from now (relative) or starts at the calendar boundary. */
@@ -14,8 +14,12 @@ export const DEFAULT_PERIOD: Period = { basis: "relative", span: "week", offset:
 
 /** The pill's two menu groups, in order. */
 export const PERIOD_BASES: Basis[] = ["relative", "calendar"]
-/** The spans of each group, short to long. */
-export const PERIOD_SPANS: Span[] = ["day", "week", "month"]
+/**
+ * The spans of each group, short to long. None is longer than 30 days: a calendar month can be 31,
+ * so only the rolling group has a month (the last 30 days).
+ */
+export const periodSpans = (basis: Basis): Span[] =>
+  basis === "relative" ? ["day", "week", "month"] : ["day", "week"]
 
 /** Rolling ranges end now and do not step; calendar ranges step one span at a time. */
 export const canStepBack = (p: Period) => p.basis === "calendar"
@@ -38,9 +42,6 @@ export function periodDates(p: Period, now: number): string {
   const b = new Date(r.end)
   if (p.span === "day") {
     return p.basis === "relative" ? `${stamp(r.start)} – ${stamp(r.end)}` : shortDate(r.start)
-  }
-  if (p.span === "month" && p.basis === "calendar" && p.offset < 0) {
-    return `${MONTHS[a.getMonth()]} ${a.getFullYear()}`
   }
   if (a.getDate() === b.getDate() && a.getMonth() === b.getMonth()) return shortDate(r.end)
   if (a.getMonth() === b.getMonth()) return `${a.getDate()} – ${shortDate(r.end)}`

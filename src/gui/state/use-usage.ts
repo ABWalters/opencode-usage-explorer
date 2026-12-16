@@ -1,5 +1,5 @@
-import { type Accessor, createMemo, createSignal } from "solid-js"
-import type { Range } from "../../model/range.ts"
+import { type Accessor, createEffect, createMemo, createSignal, on } from "solid-js"
+import { type Range, rangeFor } from "../../model/range.ts"
 import type { ModelInfo } from "../../wire/shared.ts"
 import type { UsageApi } from "../../fleet/types.ts"
 import { pickServer } from "./machines.ts"
@@ -22,7 +22,8 @@ export type UsageOptions = ScheduleOptions & {
  * Composes the usage state. The only module handed a `UsageApi`: it passes each request on to the
  * state that needs it, and nothing else reads the API. `view` and `machine` are read
  * once, at mount. Plan limits load on their own schedule: the machine does not matter to them.
- * Every refresh probes the machines, then loads the selected one's Totals.
+ * Every refresh probes the machines, then loads the selected one's Totals for the period on
+ * screen; choosing or stepping to another period loads just that period's Totals.
  */
 export function useUsage(options: UsageOptions) {
   const { api } = options
@@ -42,6 +43,16 @@ export function useUsage(options: UsageOptions) {
   const totals = useTotals()
   const capacity = useCapacity(api, options)
 
+  /** One Totals read for the picked period: never more than 30 days (see `rangeFor`). */
+  const loadTotals = () => {
+    const server = selected()
+    if (server === undefined || !loadable()) return
+    const period = ui.period()
+    const now = Date.now()
+    const { start, end, bar } = rangeFor(period.basis, period.span, now, period.offset)
+    totals.start(period, now, (tz) => api.totals(server, { tz, from: start, to: end, bar }))
+  }
+
   // The server the shown data belongs to. A change of machine clears the data and the model pick.
   let scope: string | undefined
   const refresh = () => {
@@ -52,7 +63,7 @@ export function useUsage(options: UsageOptions) {
       totals.reset()
       ui.setModel(null)
     }
-    if (server !== undefined && loadable()) totals.start((tz) => api.totals(server, tz))
+    loadTotals()
   }
   createSchedule(
     {
@@ -66,6 +77,8 @@ export function useUsage(options: UsageOptions) {
       fleet.cancel()
     },
   )
+
+  createEffect(on(ui.period, () => options.visible?.() !== false && loadTotals(), { defer: true }))
 
   /** The Sessions state, made only when the Sessions view is on screen. */
   const sessions = (models: Accessor<ModelInfo[]>, range: Accessor<Range>) => {

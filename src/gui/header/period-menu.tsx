@@ -1,5 +1,5 @@
 import { For } from "solid-js"
-import { PERIOD_SPANS, type Period, samePeriod } from "../../model/period.ts"
+import { type Period, periodSpans, samePeriod } from "../../model/period.ts"
 import { PERIOD_GROUPS, periodLabel } from "../copy/period.ts"
 import { Check } from "./glyphs.tsx"
 
@@ -15,7 +15,7 @@ function moveFocus(e: KeyboardEvent) {
   e.preventDefault()
 }
 
-/** The open menu: Rolling then Calendar, each with a day, a week and a month and their dates. */
+/** The open menu: Rolling (a day, a week, 30 days) then Calendar (a day, a week), with their dates. */
 export function PeriodMenu(props: { period: Period; now: number; onPick: (p: Period) => void }) {
   return (
     <div class="tu-float tu-pp-panel" role="menu" aria-label="Period" onKeyDown={moveFocus}>
@@ -26,7 +26,7 @@ export function PeriodMenu(props: { period: Period; now: number; onPick: (p: Per
             <p class="tu-pp-head" aria-hidden="true">
               {group.title}
             </p>
-            <For each={PERIOD_SPANS}>
+            <For each={periodSpans(group.basis)}>
               {(span) => {
                 const next: Period = { basis: group.basis, span, offset: 0 }
                 const label = () => periodLabel(next, props.now)

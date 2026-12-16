@@ -30,5 +30,5 @@ export function createFakeApi(
     list: () => [...views.keys()],
     get: (id) => views.get(id),
   }
-  return createFleet(source, () => now)
+  return createFleet(source)
 }

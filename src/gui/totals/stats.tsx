@@ -1,7 +1,7 @@
 import { format } from "../../model/format.ts"
 import type { Metric } from "../../model/unit.ts"
 
-/** The three numbers under the heatmap: peak, active count and the average of the active ones. */
+/** The three numbers under the hero: peak, active count and the average of the active ones. */
 export function Stats(props: {
   stats: { peak: number; active: number; average: number }
   metric: Metric

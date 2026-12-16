@@ -26,7 +26,6 @@ function dedupe(probes: Probe[]): Machine[] {
  */
 export function createFleet(
   source: ServerSource,
-  clock: () => number = Date.now,
   timeouts = { call: CALL_TIMEOUT_MS, probe: PROBE_TIMEOUT_MS },
 ): UsageApi {
   /** Servers seen as local stay local while offline, so the default survives a dropped server. */
@@ -79,9 +78,8 @@ export function createFleet(
       return dedupe(await Promise.all(ids.map((id) => probe(id, source.get(id), timeouts.probe))))
     },
 
-    totals(server, tz) {
-      const now = clock()
-      return call(server, (view) => view.rpc.totals({ tz, now }))
+    totals(server, req) {
+      return call(server, (view) => view.rpc.totals(req))
     },
 
     capacity(force = false) {

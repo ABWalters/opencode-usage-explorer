@@ -1,4 +1,4 @@
-/* Theme tokens: the host's --v2-* colours with fallbacks, surfaces, accent, heat scale and the model
+/* Theme tokens: the host's --v2-* colours with fallbacks, surfaces, accent, the idle track and the model
    palette (a light and a dark shade; light-dark() follows the host's color-scheme). */
 .tu {
   /* Text: ink (strongest) > text > muted. */
@@ -12,7 +12,7 @@
   --bg: var(--v2-background-bg-base, Canvas);
   --raise: var(--v2-background-bg-layer-01, color-mix(in srgb, CanvasText 5%, Canvas));
   --rule: var(--v2-border-border-base, color-mix(in srgb, CanvasText 14%, transparent));
-  /* Accent: selected pills and the activity scale. */
+  /* Accent: selected pills and the ripple wave. */
   --accent: var(--v2-background-bg-accent, #5b8def);
   /* The selected pills put accent text on an 18% accent tint: 4.0:1 in the light theme. Toward ink. */
   --accent-text: color-mix(in srgb, var(--v2-text-text-accent, var(--accent)) 82%, var(--ink));
@@ -20,11 +20,8 @@
   --accent-tint: color-mix(in srgb, var(--accent) 18%, transparent);
   --accent-tint-strong: color-mix(in srgb, var(--accent) 22%, transparent);
   --focus: var(--v2-border-border-focus, var(--accent));
+  /* The idle track: ripple placeholder cells and the tool-call bar track. */
   --l0: color-mix(in srgb, var(--ink) 12%, transparent);
-  --l1: color-mix(in srgb, var(--accent) 28%, transparent);
-  --l2: color-mix(in srgb, var(--accent) 50%, transparent);
-  --l3: color-mix(in srgb, var(--accent) 75%, transparent);
-  --l4: var(--accent);
 
   /* Model colours, a light and a dark shade each; light-dark() follows the host's color-scheme. */
   --tu-m0: light-dark(#7a5cf0, #b9a6ff);

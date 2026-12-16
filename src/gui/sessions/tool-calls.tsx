@@ -2,7 +2,7 @@ import { createSignal, Show } from "solid-js"
 import type { SessionDetail } from "../../model/session-detail.ts"
 import type { ToolBreakdown } from "../../wire/tools.ts"
 import type { ListFn, ToolCallsState } from "../state/use-tool-calls.ts"
-import { heatWeeks } from "../state/ui.ts"
+import { rippleCols } from "../state/ui.ts"
 import { Async } from "../ui/async.tsx"
 import { Breakdown } from "../tools/breakdown.tsx"
 import { Ranked } from "../tools/ranked.tsx"
@@ -18,7 +18,7 @@ export function ToolCalls(props: { d: SessionDetail; state: ToolCallsState; narr
         ready={!!props.state.data()}
         error={props.state.error()}
         skeleton={props.state.skeleton()}
-        cols={heatWeeks(props.narrow)}
+        cols={rippleCols(props.narrow)}
         rows={4}
         loading="Loading tool calls"
         failed="Couldn't load tool calls"

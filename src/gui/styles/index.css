@@ -7,7 +7,6 @@
 @import "./period-pill.css";
 @import "./header-controls.css";
 @import "../capacity/ring.css";
-@import "./heatmap.css";
 @import "./totals.css";
 @import "./model-bars.css";
 @import "./models-table.css";
@@ -21,5 +20,6 @@
 @import "./timeline-bars.css";
 @import "./days.css";
 @import "./loading.css";
+@import "./ripple.css";
 @import "./machine.css";
 @import "../capacity/limits.css";

@@ -7,18 +7,21 @@ import {
 } from "../../model/period.ts"
 import type { Range } from "../../model/range.ts"
 
-const NAMES: Record<Basis, Record<Span, string>> = {
-  relative: { month: "last 30 days", week: "last 7 days", day: "last 24 hours" },
-  calendar: { month: "this month", week: "this week", day: "today" },
+const ROLLING: Record<Span, string> = {
+  month: "last 30 days",
+  week: "last 7 days",
+  day: "last 24 hours",
 }
-const UNIT: Record<Span, string> = { month: "month", week: "week", day: "day" }
+/** A calendar period is a day or a week; a calendar month is never offered (it can pass 30 days). */
+const calendarName = (span: Span) => (span === "day" ? "today" : "this week")
 
 /** What a range is called, lower case: "last 7 days", "this week", "yesterday", "3 months ago". */
 export function rangeName(range: Pick<Range, "basis" | "span" | "offset">): string {
   const { basis, span, offset } = range
-  if (basis === "relative" || offset >= 0) return NAMES[basis][span]
-  if (offset === -1) return span === "day" ? "yesterday" : `last ${UNIT[span]}`
-  return `${-offset} ${UNIT[span]}s ago`
+  if (basis === "relative") return ROLLING[span]
+  if (offset >= 0) return calendarName(span)
+  if (offset === -1) return span === "day" ? "yesterday" : "last week"
+  return `${-offset} ${span === "day" ? "day" : "week"}s ago`
 }
 
 const GROUP: Record<Basis, { title: string; label: string }> = {

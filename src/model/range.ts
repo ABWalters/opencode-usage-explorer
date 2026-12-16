@@ -1,5 +1,5 @@
 import type { Basis, Span } from "./period.ts"
-import { HOUR } from "../shared/time.ts"
+import { HOUR, MAX_WINDOW_MS } from "../shared/time.ts"
 import type { Bucket } from "./buckets.ts"
 import {
   MONTHS,
@@ -23,27 +23,19 @@ export type Range = {
   offset: number
 }
 
-/** Where the range starts and ends (ms, inclusive). Only calendar ranges can lie in the past. */
+/**
+ * Where the range starts and ends (ms, inclusive). Only calendar ranges can lie in the past, and
+ * they are a day or a week. No range is longer than `MAX_WINDOW_MS`: a rolling 30 days that spans a
+ * clock change would otherwise run an hour or two over.
+ */
 function bounds(basis: Basis, span: Span, now: number, offset: number) {
   if (basis === "relative") {
     const start =
       span === "day" ? startOfHour(now) - 23 * HOUR : startOfDay(now, span === "week" ? -6 : -29)
-    return { start, end: now }
+    return { start: Math.max(start, now - MAX_WINDOW_MS), end: now }
   }
-  const d = new Date(now)
-  const month = (n: number) => new Date(d.getFullYear(), d.getMonth() + n, 1).getTime()
-  const start =
-    span === "day"
-      ? startOfDay(now, offset)
-      : span === "week"
-        ? weekStart(now, offset)
-        : month(offset)
-  const after =
-    span === "day"
-      ? startOfDay(start, 1)
-      : span === "week"
-        ? startOfDay(start, 7)
-        : month(offset + 1)
+  const start = span === "day" ? startOfDay(now, offset) : weekStart(now, offset)
+  const after = startOfDay(start, span === "day" ? 1 : 7)
   return { start, end: offset === 0 ? now : after - 1 }
 }
 

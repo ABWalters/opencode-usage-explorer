@@ -1,21 +1,23 @@
 import { type Accessor, createMemo } from "solid-js"
 import { bucketTotals, type ModelTotals, modelTotals } from "../../model/buckets.ts"
 import { niceMax } from "../../model/format.ts"
-import { heatmap } from "../../model/heatmap.ts"
 import { type Range, rangeFor } from "../../model/range.ts"
 import { rowsIn, rowValue } from "../../model/rows.ts"
-import type { Totals } from "../../wire/totals.ts"
+import type { LoadedTotals } from "./use-totals.ts"
 import { unitToggle } from "../copy/unit.ts"
-import { heatWeeks, type Ui } from "./ui.ts"
+import type { Ui } from "./ui.ts"
 import { valueOf } from "../../model/unit.ts"
 
-/** Everything the Totals view draws, derived from one Totals load and the picks in `ui`. */
-export function createTotalsModel(data: Accessor<Totals>, ui: Ui) {
+/**
+ * Everything the Totals view draws, derived from one Totals load (which holds the period it was
+ * asked for) and the metric and model picks in `ui`.
+ */
+export function createTotalsModel(data: Accessor<LoadedTotals>, ui: Ui) {
   const rows = () => data().rows
   const count = () => data().models.length
   const rng = createMemo<Range>(() => {
-    const p = ui.period()
-    return rangeFor(p.basis, p.span, data().now, p.offset)
+    const { period: p, now } = data()
+    return rangeFor(p.basis, p.span, now, p.offset)
   })
   const inRange = createMemo(() => rowsIn(rows(), rng()))
   const hasUsage = () => inRange().length > 0
@@ -39,9 +41,6 @@ export function createTotalsModel(data: Accessor<Totals>, ui: Ui) {
       average: values.reduce((n, v) => n + v, 0) / (active || 1),
     }
   })
-  const heat = createMemo(() =>
-    heatmap(rows(), heatWeeks(ui.narrow()), ui.metric(), rng(), data().now, ui.model()),
-  )
   const shown = (i: number) => ui.model() === null || ui.model() === i
   const selected = () => {
     const i = ui.model()
@@ -76,12 +75,11 @@ export function createTotalsModel(data: Accessor<Totals>, ui: Ui) {
     active,
     labelStep,
     stats,
-    heat,
     shown,
     table,
     sums,
     allValue: () => valueOf(sums(), ui.metric()),
-    bar: () => (ui.span() === "day" ? "hour" : "day"),
+    bar: () => rng().bar,
     unit: () => unitToggle(ui.metric()).label,
   }
 }

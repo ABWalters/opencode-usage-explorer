@@ -1,25 +1,29 @@
 import { createSignal } from "solid-js"
+import type { Period } from "../../model/period.ts"
 import type { Totals } from "../../wire/totals.ts"
 import { errorMessage } from "./error-message.ts"
 import { createGate, FIRST_LOAD } from "./load.ts"
 
+/** What one Totals load answered, with the period and clock it was asked for. */
+export type LoadedTotals = Totals & { period: Period; now: number }
+
 /**
- * The Totals data of one machine. `start` loads it; a load that finishes after `reset`, `cancel`
+ * The Totals data of one machine, for one period at a time. `start` loads it; a load that finishes after `reset`, `cancel`
  * or a newer load is dropped. `skeleton` covers the first load only.
  */
 export function useTotals() {
-  const [data, setData] = createSignal<Totals>()
+  const [data, setData] = createSignal<LoadedTotals>()
   const [error, setError] = createSignal<string>()
   let seq = 0
   const drop = () => void ++seq
-  const start = (load: (tz: string) => Promise<Totals>) => {
+  const start = (period: Period, now: number, load: (tz: string) => Promise<Totals>) => {
     const id = ++seq
     // A retry after a failed first load is a first load again: show the skeleton, not the old error.
     if (!data()) setError(undefined)
     load(Intl.DateTimeFormat().resolvedOptions().timeZone).then(
       (value) => {
         if (id !== seq) return
-        setData(value)
+        setData({ ...value, period, now })
         setError(undefined)
       },
       (e: unknown) => {

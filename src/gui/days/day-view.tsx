@@ -11,7 +11,7 @@ import type {
 } from "../../wire/session.ts"
 import type { Metric } from "../../model/unit.ts"
 import { NO_ACTIVITY } from "../copy/activity.ts"
-import { heatWeeks } from "../state/ui.ts"
+import { rippleCols } from "../state/ui.ts"
 import { Async } from "../ui/async.tsx"
 import { SubagentTimeline } from "../timeline/timeline.tsx"
 import { EmptyDay } from "./empty-day.tsx"
@@ -92,7 +92,7 @@ function ActiveDay(props: {
       ready={!!props.part.ready()}
       error={props.part.error()}
       skeleton={props.part.skeleton()}
-      cols={heatWeeks(props.narrow)}
+      cols={rippleCols(props.narrow)}
       rows={4}
       loading="Loading day"
       failed="Couldn't load the day"

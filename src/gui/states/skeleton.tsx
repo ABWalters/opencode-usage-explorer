@@ -1,6 +1,6 @@
-import { createSignal, type JSX, onCleanup } from "solid-js"
+import { createSignal, onCleanup } from "solid-js"
 import type { Metric } from "../../model/unit.ts"
-import { heatWeeks } from "../state/ui.ts"
+import { rippleCols } from "../state/ui.ts"
 import { RippleGrid } from "../ui/ripple.tsx"
 import { PixelDigits } from "./pixel-digits.tsx"
 
@@ -24,7 +24,7 @@ function ScrambleDigits(props: { metric: Metric }) {
 }
 
 /**
- * The Totals loading state: the hero as scrambling pixels and the heatmap as a rippling grid, nothing else.
+ * The Totals loading state: the hero as scrambling pixels and a rippling grid for the sections below, nothing else.
  * Invisible spacers keep the real layout's heights, so the content doesn't jump when it arrives.
  */
 export function TotalsSkeleton(props: { metric: Metric; narrow: boolean }) {
@@ -35,19 +35,8 @@ export function TotalsSkeleton(props: { metric: Metric; narrow: boolean }) {
         <i class="sk-ghost sk-period" aria-hidden="true" />
         <i class="sk-ghost sk-caption" aria-hidden="true" />
       </section>
-      <section class="tu-heat" style={{ "--cols": heatWeeks(props.narrow) } as JSX.CSSProperties}>
-        <div class="tu-heat-months sk-ghost" aria-hidden="true">
-          &nbsp;
-        </div>
-        <div class="tu-heat-body">
-          <div class="tu-heat-days sk-ghost" aria-hidden="true" />
-          <RippleGrid
-            class="tu-heat-grid"
-            cols={heatWeeks(props.narrow)}
-            rows={7}
-            label="Loading usage"
-          />
-        </div>
+      <section>
+        <RippleGrid cols={rippleCols(props.narrow)} rows={7} label="Loading usage" />
       </section>
     </div>
   )
