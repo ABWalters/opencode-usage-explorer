@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { totalsAt } from "./rollup-kit.ts"
+import { totalsAt } from "./usage-kit.ts"
 import { fixture, opus, small, tokens } from "./server-fixture.ts"
 
 describe("readTotals", () => {
@@ -25,8 +25,8 @@ describe("readTotals", () => {
     return f.db
   }
 
-  test("days before yesterday are daily, yesterday and today hourly, variants folded, largest model first", () => {
-    const t = totalsAt(usage(), NOW, "UTC")
+  test("days before yesterday are daily, yesterday and today hourly, variants folded, largest model first", async () => {
+    const t = await totalsAt(usage(), NOW, "UTC")
     expect(t.now).toBe(NOW)
     expect(t.models.map((m) => m.key)).toEqual(["anthropic/opus", "openai/small"])
     expect(t.models[0]).toMatchObject({ provider: "anthropic", id: "opus" })
@@ -44,8 +44,8 @@ describe("readTotals", () => {
     })
   })
 
-  test("days follow the viewer's zone, including half-hour offsets", () => {
-    const t = totalsAt(usage(), NOW, "Asia/Kolkata")
+  test("days follow the viewer's zone, including half-hour offsets", async () => {
+    const t = await totalsAt(usage(), NOW, "Asia/Kolkata")
     // Local midnights: 31 Oct 00:00 IST = 30 Oct 18:30Z, 1 Nov 00:00 IST = 31 Oct 18:30Z.
     expect(t.rows.filter((r) => r.t < at(10, 9, 0)).map((r) => [r.t, r.cost])).toEqual([
       [at(9, 30, 18, 30), 1],
@@ -53,8 +53,8 @@ describe("readTotals", () => {
     ])
   })
 
-  test("messages after now are left out", () => {
-    const t = totalsAt(usage(), at(9, 31, 18, 30), "UTC")
+  test("messages after now are left out", async () => {
+    const t = await totalsAt(usage(), at(9, 31, 18, 30), "UTC")
     expect(t.rows.reduce((n, r) => n + r.cost, 0)).toBe(1)
   })
 })

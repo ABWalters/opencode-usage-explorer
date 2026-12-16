@@ -26,7 +26,6 @@ const LEGACY: ReadonlyArray<readonly [rule: string, file: string]> = [
   ["time", "gui.tsx"],
   ["time", "preview/fake/capacity.ts"],
   ["time", "preview/fake/totals.ts"],
-  ["time", "scripts/profile.ts"],
   ["time", "src/gui/state/capacity-core.ts"],
   ["time", "src/model/capacity.ts"],
   ["time", "src/model/dates.ts"],
@@ -35,10 +34,8 @@ const LEGACY: ReadonlyArray<readonly [rule: string, file: string]> = [
   ["time", "src/server/capacity/claude.ts"],
   ["time", "src/server/capacity/read.ts"],
   ["time", "src/server/db/usage-sql.ts"],
-  ["time", "src/server/rollup/window.ts"],
   ["time", "src/server/db/readers/tools/cache.ts"],
   ["time", "test/idle.test.ts"],
-  ["time", "test/rollup-kit.ts"],
   ["time", "test/server-session-bounds.test.ts"],
 ]
 

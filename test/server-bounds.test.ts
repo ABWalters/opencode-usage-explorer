@@ -5,9 +5,10 @@ import type { ModelInfo, Slice } from "../src/types.ts"
 import { MODELS_MAX } from "../src/wire/shared.ts"
 import { SLICES_MAX } from "../src/wire/totals.ts"
 import { validOutput } from "./contract-kit.ts"
-import { corpus, DAY, NOW, totalsAt } from "./rollup-kit.ts"
+import { DAY, totalsAt } from "./usage-kit.ts"
 import { fixture, tokens } from "./server-fixture.ts"
 
+const NOW = Date.UTC(2026, 10, 10, 15, 30)
 const models = (n: number): ModelInfo[] =>
   Array.from({ length: n }, (_, i) => ({ key: `p/m${i}`, provider: "p", id: `m${i}` }))
 const slice = (m: number, t: number, input = 1): Slice => ({
@@ -48,7 +49,7 @@ describe("totals bounds", () => {
     expect(out.rows.at(-1)?.t).toBe(199 * DAY)
   })
 
-  test("a database with 230 models answers Totals inside the schema", () => {
+  test("a database with 230 models answers Totals inside the schema", async () => {
     const f = fixture([["s", "", "S", "", "0"]])
     for (let i = 0; i < 230; i++)
       f.msg("s", "assistant", NOW - 3 * DAY + i * 1000, {
@@ -57,7 +58,9 @@ describe("totals bounds", () => {
         tokens: tokens(i + 1, 1),
         content: [],
       })
-    const t = validOutput("totals", totalsAt(f.db, NOW, "UTC")) as ReturnType<typeof totalsAt>
+    const t = validOutput("totals", await totalsAt(f.db, NOW, "UTC")) as Awaited<
+      ReturnType<typeof totalsAt>
+    >
     expect(t.models).toHaveLength(MODELS_MAX)
     expect(t.models[0]?.key).toBe("p/m229")
   })
@@ -81,10 +84,5 @@ describe("session models bound", () => {
     expect(s.models.slice(0, 2).map((m) => m.key)).toEqual(["p/m5", "p/m0"])
     expect(s.models.at(-1)?.key).toBe("other/other")
     expect(s.detail?.model).toBeLessThan(MODELS_MAX)
-  })
-
-  test("the corpus still answers with its own models untouched", () => {
-    const t = totalsAt(corpus(), NOW, "UTC")
-    expect(t.models.every((m) => m.key !== "other/other")).toBe(true)
   })
 })
