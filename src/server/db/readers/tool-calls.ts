@@ -1,6 +1,7 @@
 import type { Database } from "bun:sqlite"
 import { breakdownOf } from "../../../model/tools/breakdown.ts"
-import { buildCalls, type UnitFacts } from "../../../model/tools/build.ts"
+import { buildCalls } from "../../../model/tools/build.ts"
+import type { UnitFacts } from "../../../model/tools/build.ts"
 import { pageOf } from "../../../model/tools/rank.ts"
 import type { Call } from "../../../wire/tools.ts"
 import type {
@@ -9,7 +10,8 @@ import type {
   ToolBreakdown,
   ToolCallsRequest,
 } from "../../../wire/tools.ts"
-import { readMeta, type SessionMeta } from "./meta.ts"
+import { readMeta } from "./meta.ts"
+import type { SessionMeta } from "./meta.ts"
 import { createCallCache } from "./tools/cache.ts"
 import { readToolRows } from "./tools/raw.ts"
 import { readStamp, readUsage } from "./tools/usage.ts"

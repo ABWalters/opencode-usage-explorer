@@ -1,12 +1,6 @@
 import type { LimitWindow, WindowKind } from "../../wire/capacity.ts"
-import {
-  type Credential,
-  finite,
-  httpReason,
-  oauthAccess,
-  type Provider,
-  record,
-} from "./shared.ts"
+import { finite, httpReason, oauthAccess, record } from "./shared.ts"
+import type { Credential, Provider } from "./shared.ts"
 
 const CODEX_USAGE_URL = "https://chatgpt.com/backend-api/wham/usage"
 const METHODS = ["chatgpt-browser", "chatgpt-headless"]

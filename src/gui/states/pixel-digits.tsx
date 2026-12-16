@@ -1,4 +1,5 @@
-import { createMemo, For, type JSX } from "solid-js"
+import { createMemo, For } from "solid-js"
+import type { JSX } from "solid-js"
 
 const GLYPHS: Record<string, Array<string>> = {
   "0": ["111", "101", "101", "101", "111"],

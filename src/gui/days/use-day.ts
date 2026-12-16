@@ -1,5 +1,7 @@
-import { type Accessor, createSignal } from "solid-js"
-import { activeNear, type Day, latestActive } from "../../model/days.ts"
+import { createSignal } from "solid-js"
+import type { Accessor } from "solid-js"
+import { activeNear, latestActive } from "../../model/days.ts"
+import type { Day } from "../../model/days.ts"
 
 /**
  * Which day of the session is on screen. Until one is picked, and again when another session

@@ -1,4 +1,5 @@
-import { For, type JSX } from "solid-js"
+import { For } from "solid-js"
+import type { JSX } from "solid-js"
 
 /** A grid of cells lighting up in a diagonal wave. The one loading placeholder every view uses. */
 export function RippleGrid(props: { cols: number; rows: number; label: string; class?: string }) {

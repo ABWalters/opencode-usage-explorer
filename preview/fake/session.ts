@@ -7,7 +7,8 @@ import type {
   SessionRequest,
   SessionSummary,
 } from "../../src/wire/session.ts"
-import { CATALOG, type Fixture, type StoredRow, type StoredSession } from "../fixtures/model.ts"
+import { CATALOG } from "../fixtures/model.ts"
+import type { Fixture, StoredRow, StoredSession } from "../fixtures/model.ts"
 import { modelInfo } from "./model.ts"
 import { titleOf } from "../../src/model/session-title.ts"
 

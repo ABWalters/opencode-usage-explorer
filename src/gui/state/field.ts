@@ -1,4 +1,5 @@
-import { type Accessor, createMemo, createSignal } from "solid-js"
+import { createMemo, createSignal } from "solid-js"
+import type { Accessor } from "solid-js"
 import { packRows } from "../../model/pack.ts"
 import type { Metric } from "../../model/unit.ts"
 import type { SessionListItem } from "../../wire/sessions.ts"

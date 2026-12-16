@@ -1,6 +1,7 @@
 import type { Database } from "bun:sqlite"
 import { QUARTER } from "../../../shared/time.ts"
-import { type Range, rangeParams, USAGE } from "../usage-sql.ts"
+import { rangeParams, USAGE } from "../usage-sql.ts"
+import type { Range } from "../usage-sql.ts"
 
 /** Usage of one model in one quarter hour (`q` counts quarters from the epoch). `model` is "provider/id". */
 export type QuarterRow = {

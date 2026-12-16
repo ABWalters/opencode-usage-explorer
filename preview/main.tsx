@@ -2,7 +2,8 @@ import { render } from "solid-js/web"
 import type { UsageApi } from "../src/fleet/types.ts"
 import { UsageView } from "../src/gui/panel.tsx"
 import "../src/gui/styles/index.css"
-import { type CapacityScenario, createFakeApi } from "./fake.ts"
+import { createFakeApi } from "./fake.ts"
+import type { CapacityScenario } from "./fake.ts"
 import "./themes.css"
 
 // ?theme=dark|light|forest (default dark), ?width=<px> (default 760), ?height=<px> (default 900).

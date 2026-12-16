@@ -1,5 +1,6 @@
 import { For } from "solid-js"
-import { type Period, periodSpans, samePeriod } from "../../model/period.ts"
+import { periodSpans, samePeriod } from "../../model/period.ts"
+import type { Period } from "../../model/period.ts"
 import { PERIOD_GROUPS, periodLabel } from "../copy/period.ts"
 import { Check } from "./glyphs.tsx"
 

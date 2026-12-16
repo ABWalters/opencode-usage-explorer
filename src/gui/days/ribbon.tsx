@@ -1,6 +1,7 @@
 import { createEffect, For } from "solid-js"
 import { dayName, shortDate, WEEKDAYS, weekday } from "../../model/dates.ts"
-import { type Day, weeksOf } from "../../model/days.ts"
+import { weeksOf } from "../../model/days.ts"
+import type { Day } from "../../model/days.ts"
 import { compact, usd } from "../../model/format.ts"
 import type { Metric } from "../../model/unit.ts"
 import { NO_ACTIVITY } from "../copy/activity.ts"

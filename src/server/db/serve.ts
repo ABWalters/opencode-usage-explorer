@@ -1,6 +1,7 @@
 import type { Database } from "bun:sqlite"
 import { parentPort } from "node:worker_threads"
-import { toWire, type WireError } from "./errors.ts"
+import { toWire } from "./errors.ts"
+import type { WireError } from "./errors.ts"
 import { openReadonly } from "./open.ts"
 import { assertSupported } from "./probe.ts"
 

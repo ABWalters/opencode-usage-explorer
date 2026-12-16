@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test"
 import { createFleet } from "../src/fleet/fleet.ts"
 import type { Capacity, ProviderCapacity } from "../src/wire/capacity.ts"
-import { type Fake, fakeSource, unavailable } from "./fleet-kit.ts"
+import { fakeSource, unavailable } from "./fleet-kit.ts"
+import type { Fake } from "./fleet-kit.ts"
 
 const win = { kind: "week", used: 40, resetsAt: 9_000 } as const
 const claudeOk: ProviderCapacity = { id: "claude", state: "ok", windows: [win] }

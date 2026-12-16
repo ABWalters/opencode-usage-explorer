@@ -1,4 +1,5 @@
-import { type JSX, Show } from "solid-js"
+import { Show } from "solid-js"
+import type { JSX } from "solid-js"
 import { stamp } from "../../model/dates.ts"
 import { elapsed } from "../../model/duration.ts"
 import { percent, valueText } from "../../model/format.ts"

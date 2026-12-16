@@ -1,4 +1,5 @@
-import { For, type JSX, Show } from "solid-js"
+import { For, Show } from "solid-js"
+import type { JSX } from "solid-js"
 import { modelColor } from "../ui/model-color.ts"
 import { fmtDay } from "../../model/dates.ts"
 import { valueText } from "../../model/format.ts"

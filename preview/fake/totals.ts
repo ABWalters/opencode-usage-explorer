@@ -1,6 +1,7 @@
 import { zoneOf } from "../../src/model/zone.ts"
 import type { Slice, Totals, TotalsRequest } from "../../src/wire/totals.ts"
-import { CATALOG, type Fixture } from "../fixtures/model.ts"
+import { CATALOG } from "../fixtures/model.ts"
+import type { Fixture } from "../fixtures/model.ts"
 import { rowTokens } from "../../src/model/rows.ts"
 import { modelInfo } from "./model.ts"
 import { HOUR } from "../../src/shared/time.ts"

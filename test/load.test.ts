@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import { createGateCore, FIRST_LOAD, type Scheduler } from "../src/gui/state/load.ts"
+import { createGateCore, FIRST_LOAD } from "../src/gui/state/load.ts"
+import type { Scheduler } from "../src/gui/state/load.ts"
 
 /** A clock the test moves by hand. */
 function fake() {

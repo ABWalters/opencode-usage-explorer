@@ -1,6 +1,8 @@
 import type { Database } from "bun:sqlite"
-import { type Range, rangeParams, USAGE } from "../usage-sql.ts"
-import { readMeta, type SessionMeta } from "./meta.ts"
+import { rangeParams, USAGE } from "../usage-sql.ts"
+import type { Range } from "../usage-sql.ts"
+import { readMeta } from "./meta.ts"
+import type { SessionMeta } from "./meta.ts"
 
 /** One session's usage with one model, in some range. `first`/`last` are message times, ms. */
 type SessionModelRow = {

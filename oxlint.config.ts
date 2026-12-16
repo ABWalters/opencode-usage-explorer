@@ -27,7 +27,6 @@ export default defineConfig({
         "no-promise-executor-return": "off",
         "prefer-promise-reject-errors": "off",
         "preserve-caught-error": "off",
-        "import/consistent-type-specifier-style": "off",
         "import/no-namespace": "off",
         "quality/no-array-filter-map": "off",
         "quality/no-chained-type-assertions": "off",

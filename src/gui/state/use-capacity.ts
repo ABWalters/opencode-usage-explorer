@@ -2,7 +2,8 @@ import { createEffect, createSignal, onCleanup, untrack } from "solid-js"
 import { unreadable } from "../../model/capacity.ts"
 import type { ProviderCapacity } from "../../wire/capacity.ts"
 import type { UsageApi } from "../../fleet/types.ts"
-import { type CapacityState, createCapacityCore } from "./capacity-core.ts"
+import { createCapacityCore } from "./capacity-core.ts"
+import type { CapacityState } from "./capacity-core.ts"
 import type { ScheduleOptions } from "./refresh.ts"
 
 /**

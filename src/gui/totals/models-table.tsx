@@ -1,5 +1,6 @@
 import { valueOf } from "../../model/unit.ts"
-import { For, type JSX, Show } from "solid-js"
+import { For, Show } from "solid-js"
+import type { JSX } from "solid-js"
 import { modelColor } from "../ui/model-color.ts"
 import { compact, percent, usd } from "../../model/format.ts"
 import type { Metric } from "../../model/unit.ts"

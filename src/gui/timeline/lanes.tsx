@@ -1,4 +1,5 @@
-import { For, type JSX, Show } from "solid-js"
+import { For, Show } from "solid-js"
+import type { JSX } from "solid-js"
 import type { Lane } from "../../model/timeline.ts"
 import { CHIP, LANE } from "./constants.ts"
 import { laneColor, laneInitial, laneName } from "./labels.ts"

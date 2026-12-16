@@ -1,4 +1,5 @@
-import { type Accessor, createEffect, createSignal, on, onCleanup } from "solid-js"
+import { createEffect, createSignal, on, onCleanup } from "solid-js"
+import type { Accessor } from "solid-js"
 import { errorMessage } from "./error-message.ts"
 
 /**

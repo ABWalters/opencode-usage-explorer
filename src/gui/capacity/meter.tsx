@@ -1,4 +1,5 @@
-import { type PillTone, toneOf } from "../../model/capacity.ts"
+import { toneOf } from "../../model/capacity.ts"
+import type { PillTone } from "../../model/capacity.ts"
 
 /** A thin gauge of the share used. `neutral` greys it for old data. */
 export function Meter(props: { used: number; neutral?: boolean; label: string }) {

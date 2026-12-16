@@ -1,9 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import {
-  type CapacityState,
-  createCapacityCore,
-  RECHECK_MS,
-} from "../src/gui/state/capacity-core.ts"
+import { createCapacityCore, RECHECK_MS } from "../src/gui/state/capacity-core.ts"
+import type { CapacityState } from "../src/gui/state/capacity-core.ts"
 import type { Capacity } from "../src/wire/capacity.ts"
 
 const data: Capacity = { now: 0, providers: [] }

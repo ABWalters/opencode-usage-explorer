@@ -1,4 +1,5 @@
-import { Command, MenuItem, Panel, type PanelTab, Plugin, Style } from "@opencode/plugin/gui"
+import { Command, MenuItem, Panel, Plugin, Style } from "@opencode/plugin/gui"
+import type { PanelTab } from "@opencode/plugin/gui"
 import { createEffect, createSignal, onCleanup } from "solid-js"
 import { TokenUsageRPC } from "./src/wire/contract.ts"
 import { createFleet } from "./src/fleet/fleet.ts"

@@ -1,4 +1,5 @@
-import { type Accessor, createEffect, createSignal, on } from "solid-js"
+import { createEffect, createSignal, on } from "solid-js"
+import type { Accessor } from "solid-js"
 import type { Call, SortKey } from "../../wire/tools.ts"
 import type { CallsPage } from "../../wire/tools.ts"
 import { errorMessage } from "./error-message.ts"

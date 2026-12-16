@@ -1,6 +1,7 @@
 import { rowTokens } from "../../src/model/rows.ts"
 import { breakdownOf } from "../../src/model/tools/breakdown.ts"
-import { buildCalls, type WallSpend } from "../../src/model/tools/build.ts"
+import { buildCalls } from "../../src/model/tools/build.ts"
+import type { WallSpend } from "../../src/model/tools/build.ts"
 import { pageOf } from "../../src/model/tools/rank.ts"
 import { SHELL_TOOLS, SUBAGENT } from "../../src/model/tools/types.ts"
 import type { Call } from "../../src/wire/tools.ts"

@@ -1,6 +1,7 @@
 import type { Dataset } from "./dataset.ts"
 import type { SessionDetail } from "../wire/session.ts"
-import { agentRows, type Extent, NO_MODEL, topModel, type Spend } from "./agents.ts"
+import { agentRows, NO_MODEL, topModel } from "./agents.ts"
+import type { Extent, Spend } from "./agents.ts"
 import { driversOf } from "./drivers.ts"
 import { ACTIVITY_BINS } from "../wire/session.ts"
 import { idleGaps, warpTime } from "./idle.ts"

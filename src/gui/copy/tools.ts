@@ -3,7 +3,8 @@ import { fmtMs } from "../../model/duration.ts"
 import { compact } from "../../model/format.ts"
 import { metricValue, TOOL_METRICS } from "../../model/tools/aggregate.ts"
 import { SORT_KEYS, WORST_COUNT } from "../../model/tools/rank.ts"
-import { isSub, type ToolMetric } from "../../model/tools/types.ts"
+import { isSub } from "../../model/tools/types.ts"
+import type { ToolMetric } from "../../model/tools/types.ts"
 
 /** An estimate, so with a tilde: ~830, ~12K, ~2.1M. */
 const fmtEst = (n: number) => `~${compact(n)}`

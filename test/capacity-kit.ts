@@ -1,4 +1,5 @@
-import { type ConnectionApi, createCapacity } from "../src/server/capacity/read.ts"
+import { createCapacity } from "../src/server/capacity/read.ts"
+import type { ConnectionApi } from "../src/server/capacity/read.ts"
 import type { Capacity, ErrorReason, LimitWindow, ProviderCapacity } from "../src/wire/capacity.ts"
 import { HOUR } from "../src/shared/time.ts"
 

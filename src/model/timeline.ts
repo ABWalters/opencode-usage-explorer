@@ -1,6 +1,7 @@
 import type { AgentRow, SessionDetail } from "../wire/session.ts"
 import type { Metric } from "./unit.ts"
-import { type IdleGap, warpTime } from "./idle.ts"
+import { warpTime } from "./idle.ts"
+import type { IdleGap } from "./idle.ts"
 import { valueOf } from "./unit.ts"
 
 /** One lane of the timeline: the root session (lane 0) or a subagent. */

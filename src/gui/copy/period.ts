@@ -1,10 +1,5 @@
-import {
-  type Basis,
-  type Period,
-  PERIOD_BASES,
-  periodDates,
-  type Span,
-} from "../../model/period.ts"
+import { PERIOD_BASES, periodDates } from "../../model/period.ts"
+import type { Basis, Period, Span } from "../../model/period.ts"
 import type { Range } from "../../model/range.ts"
 
 const ROLLING: Record<Span, string> = {

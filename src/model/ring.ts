@@ -1,5 +1,6 @@
 import type { ProviderCapacity } from "../wire/capacity.ts"
-import { okWindows, overall, type PillTone, tightest } from "./capacity.ts"
+import { okWindows, overall, tightest } from "./capacity.ts"
+import type { PillTone } from "./capacity.ts"
 
 /** What the ring shows: its tone, and the share used by the tightest window across providers. */
 type RingTone = PillTone | "loading"

@@ -1,6 +1,7 @@
 import { readCapacity } from "./capacity.ts"
 import { reasonOf } from "./errors.ts"
-import { type Probe, probe } from "./probe.ts"
+import { probe } from "./probe.ts"
+import type { Probe } from "./probe.ts"
 import type { ServerSource, ServerView } from "./source.ts"
 import { CALL_TIMEOUT_MS, PROBE_TIMEOUT_MS, withTimeout } from "./timeout.ts"
 import type { Machine, UsageApi } from "./types.ts"

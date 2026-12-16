@@ -6,7 +6,8 @@ import type {
 } from "../../wire/capacity.ts"
 import { claudeProvider } from "./claude.ts"
 import { codexProvider } from "./codex.ts"
-import { type Provider, record } from "./shared.ts"
+import { record } from "./shared.ts"
+import type { Provider } from "./shared.ts"
 import { MINUTE } from "../../shared/time.ts"
 
 /** The host's `ctx.integration.connection`. */

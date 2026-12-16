@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import { registerUsage, type ServerContext } from "../src/server/rpc.ts"
+import { registerUsage } from "../src/server/rpc.ts"
+import type { ServerContext } from "../src/server/rpc.ts"
 import type { Capacity } from "../src/wire/capacity.ts"
 import {
   claude,

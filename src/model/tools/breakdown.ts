@@ -1,10 +1,5 @@
-import {
-  BREAKDOWN_TOOLS_MAX,
-  GROUPS_MAX,
-  type Agg,
-  type ToolAgg,
-  type ToolBreakdown,
-} from "../../wire/tools.ts"
+import { BREAKDOWN_TOOLS_MAX, GROUPS_MAX } from "../../wire/tools.ts"
+import type { Agg, ToolAgg, ToolBreakdown } from "../../wire/tools.ts"
 import { aggregate, byMetric, split } from "./aggregate.ts"
 import { shellHint } from "./hint.ts"
 import type { Call } from "../../wire/tools.ts"

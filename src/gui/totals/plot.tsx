@@ -1,4 +1,5 @@
-import { For, type JSX } from "solid-js"
+import { For } from "solid-js"
+import type { JSX } from "solid-js"
 import type { BucketTotals } from "../../model/buckets.ts"
 import { modelColor } from "../ui/model-color.ts"
 import { costTick, format } from "../../model/format.ts"

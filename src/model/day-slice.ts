@@ -1,5 +1,6 @@
 import type { Dataset } from "./dataset.ts"
-import { type SessionDetail, sessionDetail } from "./session-detail.ts"
+import { sessionDetail } from "./session-detail.ts"
+import type { SessionDetail } from "./session-detail.ts"
 
 /**
  * The session tree restricted to [from, to): the messages that started in it, with each one's

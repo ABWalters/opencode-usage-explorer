@@ -1,5 +1,6 @@
 import { For } from "solid-js"
-import { type DetailTab, type TabState, tabAfterKey } from "../../model/detail-tabs.ts"
+import { tabAfterKey } from "../../model/detail-tabs.ts"
+import type { DetailTab, TabState } from "../../model/detail-tabs.ts"
 import { emptyTabTitle, TAB_LABEL } from "../copy/tabs.ts"
 
 type Props = {

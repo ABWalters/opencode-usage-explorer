@@ -1,5 +1,6 @@
 import type { LimitWindow, WindowKind } from "../../wire/capacity.ts"
-import { finite, httpReason, oauthAccess, type Provider, record } from "./shared.ts"
+import { finite, httpReason, oauthAccess, record } from "./shared.ts"
+import type { Provider } from "./shared.ts"
 import { MINUTE } from "../../shared/time.ts"
 
 const CLAUDE_USAGE_URL = "https://api.anthropic.com/api/oauth/usage"

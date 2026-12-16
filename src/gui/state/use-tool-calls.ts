@@ -1,4 +1,5 @@
-import { type Accessor, createMemo } from "solid-js"
+import { createMemo } from "solid-js"
+import type { Accessor } from "solid-js"
 import type { CallsPage, CallsRequest, ToolBreakdown, ToolCallsRequest } from "../../wire/tools.ts"
 import { createGate, createLoad, FIRST_LOAD } from "./load.ts"
 

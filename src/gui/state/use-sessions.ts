@@ -1,4 +1,5 @@
-import { type Accessor, createEffect, createMemo, createSignal, on } from "solid-js"
+import { createEffect, createMemo, createSignal, on } from "solid-js"
+import type { Accessor } from "solid-js"
 import type { DetailTab } from "../../model/detail-tabs.ts"
 import type { Range } from "../../model/range.ts"
 import type { CallsPage, CallsRequest, ToolBreakdown, ToolCallsRequest } from "../../wire/tools.ts"

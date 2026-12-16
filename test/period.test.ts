@@ -1,12 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { periodLabel } from "../src/gui/copy/period.ts"
-import {
-  canStepBack,
-  canStepForward,
-  DEFAULT_PERIOD,
-  type Period,
-  stepPeriod,
-} from "../src/model/period.ts"
+import { canStepBack, canStepForward, DEFAULT_PERIOD, stepPeriod } from "../src/model/period.ts"
+import type { Period } from "../src/model/period.ts"
 import { periodSpans } from "../src/model/period.ts"
 import { rangeFor } from "../src/model/range.ts"
 import { MAX_WINDOW_MS } from "../src/shared/time.ts"

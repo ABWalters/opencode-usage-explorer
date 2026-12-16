@@ -2,7 +2,7 @@
  * Generated usage for the preview's fake API. Pure data: seeded PRNG, no DOM, no timers, no side effects
  * on import. Shapes are in `fixtures/model.ts`; `makeFixture` builds the whole set once per `createFakeApi`.
  */
-import { type Fixture } from "./fixtures/model.ts"
+import type { Fixture } from "./fixtures/model.ts"
 import { HOUR, MINUTE, SECOND } from "../src/shared/time.ts"
 import { seededRandom } from "./fixtures/prng.ts"
 import { makeSession } from "./fixtures/session.ts"

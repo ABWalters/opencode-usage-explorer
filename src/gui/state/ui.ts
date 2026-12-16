@@ -1,5 +1,6 @@
 import { createSignal } from "solid-js"
-import { DEFAULT_PERIOD, type Period } from "../../model/period.ts"
+import { DEFAULT_PERIOD } from "../../model/period.ts"
+import type { Period } from "../../model/period.ts"
 import type { Metric } from "../../model/unit.ts"
 import { observeWidth } from "./resize.ts"
 
