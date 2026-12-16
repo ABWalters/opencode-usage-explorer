@@ -2,7 +2,7 @@
 
 ## Purpose
 
-How the Token usage GUI gets its data from a machine: the data calls, the limits on what a response holds, how history is read and cached, what the panel shows when the database does not match, and what counts as usage.
+How the Token usage GUI gets its data from a machine: the data calls, the limits on what a response holds, how reads are limited to 30 days, what the panel shows when the database does not match, and what counts as usage.
 
 ## Requirements
 
@@ -38,79 +38,51 @@ The system SHALL bound every list in a response: past 200 models in Totals or in
 
 ### Requirement: Live reads `usage.history-live-read`
 
-The system SHALL read the current UTC day and the two days before it from the database on every request, and SHALL run all database reads in a background Worker, so that a read does not block the OpenCode server.
+The system SHALL read every answer from the database on each request, keep no cache of usage on the server, and run all database reads in a background Worker, so that a read does not block the OpenCode server.
 
-#### Scenario: Slow read on a large history
+#### Scenario: Slow read
 
-- **GIVEN** a read of the whole history takes several seconds
+- **GIVEN** a read takes several seconds
 - **WHEN** Totals is requested
 - **THEN** the OpenCode server keeps answering other requests while the read runs
 
-### Requirement: Closed-day cache `usage.history-closed-cache`
+#### Scenario: Fresh numbers
 
-The system SHALL cache each finished UTC day that is older than the live window in one JSON file per day. It SHALL use a cached day only when the day's check value (message count and the sum of message times) matches a fresh read of the database.
+- **GIVEN** a message was recorded after the last request
+- **WHEN** the same period is requested again
+- **THEN** the message is counted
 
-#### Scenario: Cached day reused
+### Requirement: Window of at most 30 days `usage.window-max-30-days`
 
-- **GIVEN** a finished day is cached and its check value matches the database
-- **WHEN** Totals is requested
-- **THEN** that day is answered from the cache and its messages are not read again
+The system SHALL answer a data call that scans messages (`totals` and `sessions`) only for a time range of at most 30 days, and SHALL reject a larger range with one error that names the limit. A call that reads one session by id (`session`, `sessionDay`, `toolCalls`, `toolCallList`) is limited by the session, not by time.
 
-#### Scenario: Changed day read again
+#### Scenario: Range within the limit
 
-- **GIVEN** a cached day's check value differs from the database
-- **WHEN** that day is needed
-- **THEN** the day is read again and its file is replaced
+- **GIVEN** a request for exactly 30 days
+- **WHEN** Totals or Sessions is requested
+- **THEN** the usage in that range is answered
 
-#### Scenario: Live days never cached
+#### Scenario: Range over the limit
 
-- **GIVEN** a day is in the live window
-- **WHEN** its usage is read
-- **THEN** no cache file is written for it
+- **GIVEN** a request for 31 days, or 400 days
+- **WHEN** Totals or Sessions is requested
+- **THEN** the answer is one error that says the range is at most 30 days, and nothing is read
 
-#### Scenario: Damaged cache file
+### Requirement: Periods the GUI offers `usage.window-gui-periods`
 
-- **GIVEN** a cache file is unreadable or malformed
-- **WHEN** its day is needed
-- **THEN** the file counts as missing and the day is read again
+The system SHALL offer only periods of at most 30 days, and SHALL ask for exactly the period on screen: the data for a period is requested when it is chosen, stepped to, or refreshed. The panel SHALL NOT offer an "all" period, a long range, a calendar month or a heatmap of more than 30 days. It SHALL keep the data it fetched in memory only while the panel is open.
 
-#### Scenario: Two processes write one day
+#### Scenario: Period menu
 
-- **GIVEN** two OpenCode servers on one database write the same day
-- **WHEN** both finish
-- **THEN** the file is whole, because each write is a temporary file renamed into place
+- **GIVEN** the period menu is open
+- **WHEN** its rows are listed
+- **THEN** they are Last 24 hours, Last 7 days, Last 30 days, Today and This week
 
-#### Scenario: Cache turned off
+#### Scenario: Stepping back
 
-- **GIVEN** the `cache` option is `false`
-- **WHEN** Totals is requested
-- **THEN** every day is read from the database and no cache file is written
-
-### Requirement: Warming answer `usage.history-warming`
-
-While older days are not yet cached, the system SHALL fill them newest first in the background. If the days a request needs are not ready within about 15 seconds, the system SHALL answer with a `warming` error that gives the days done and the total. The GUI SHALL NOT ask again by itself; Retry and the regular refresh ask again.
-
-#### Scenario: First open on a large history
-
-- **GIVEN** a database with a year of usage and an empty cache
-- **WHEN** Totals is requested and its days are not ready within about 15 seconds
-- **THEN** the answer is a `warming` error with the days done out of the total, and filling continues
-
-#### Scenario: Retry after filling
-
-- **GIVEN** the `warming` error was shown and filling has finished
-- **WHEN** the user presses Retry
-- **THEN** the full answer is shown
-
-### Requirement: Recent hours read live `usage.history-recent`
-
-The system SHALL read the last 48 hours from the database on every request, by the server's clock, not the viewer's.
-
-#### Scenario: Recent messages
-
-- **GIVEN** messages were recorded within the last 48 hours
-- **WHEN** Totals is requested
-- **THEN** they are read from the database, with the last 48 hours measured by the server's clock
+- **GIVEN** the period is This week
+- **WHEN** the user steps back
+- **THEN** the previous week is requested as one range of at most 7 days
 
 ### Requirement: Unsupported schema `usage.schema-unsupported`
 
@@ -136,13 +108,13 @@ When the database lacks a table, column or message field that the plugin reads, 
 
 ### Requirement: Usage counting `usage.counting-rules`
 
-The system SHALL count each assistant and compaction message once. It SHALL skip the copies that a fork writes into its session, which are messages dated before the session's own start. It SHALL count a negative token field as zero.
+The system SHALL count each assistant message once, exactly as OpenCode's own stats do. It SHALL skip the copies that a fork writes into its session, which are messages dated before the session's own start. It SHALL count a negative token field as zero. It SHALL NOT count compaction messages.
 
 #### Scenario: Fork copies skipped
 
 - **GIVEN** a forked session holds copies of messages dated before the session started
 - **WHEN** usage is totalled
-- **THEN** those copies add nothing
+- **THEN** those copies add nothing, and each original message is counted once
 
 #### Scenario: Negative token field
 
@@ -150,8 +122,8 @@ The system SHALL count each assistant and compaction message once. It SHALL skip
 - **WHEN** its tokens are totalled
 - **THEN** the total is 100
 
-#### Scenario: Compaction counted
+#### Scenario: Compaction not counted
 
 - **GIVEN** a compaction message with recorded usage
 - **WHEN** usage is totalled
-- **THEN** its usage is counted
+- **THEN** its usage is not counted

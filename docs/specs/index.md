@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Token usage shows the user's real OpenCode token and cost usage over time, per model and per session, and how much of their Claude and Codex subscription limits is left. It is read in OpenCode Desktop's side panel. This file holds the panel's entry points, usage source and definitions, header and view state. Related specs: `machines.md` (machine selection and timeouts), `data.md` (data contract and incremental history), `loading.md` (loading, reloads, refresh and failures), `totals.md` (periods, chart, sessions), `session-detail.md` (session detail, cost drivers, timeline), `plan-limits.md` and `plan-limits-reading.md` (plan limits ring and how limits are read), and `tool-calls.md` and `tool-calls-grouping.md` (tool calls and how they are grouped).
+Token usage shows the user's real OpenCode token and cost usage over time, per model and per session, and how much of their Claude and Codex subscription limits is left. It is read in OpenCode Desktop's side panel. This file holds the panel's entry points, usage source and definitions, header and view state. Related specs: `machines.md` (machine selection and timeouts), `data.md` (data contract and the 30-day window), `loading.md` (loading, reloads, refresh and failures), `totals.md` (periods, chart, sessions), `session-detail.md` (session detail, cost drivers, timeline), `plan-limits.md` and `plan-limits-reading.md` (plan limits ring and how limits are read), and `tool-calls.md` and `tool-calls-grouping.md` (tool calls and how they are grouped).
 
 ## Requirements
 
@@ -54,19 +54,13 @@ The system SHALL read usage from OpenCode's database read-only, from the databas
 
 ### Requirement: Plugin options `usage.config-options`
 
-The system SHALL accept two options from the plugin's entry in the OpenCode config, and no other option and no environment variable of its own. `database` is the path of the OpenCode database to read; when it is not set, the system SHALL use the file OpenCode itself uses. `cache` is `false` to turn the closed-day cache off, or a folder path to keep it there; when it is not set or `true`, the system SHALL keep it in `$XDG_CACHE_HOME/opencode/usage-explorer` (`~/.cache/opencode/usage-explorer` when that is unset).
+The system SHALL accept one option from the plugin's entry in the OpenCode config, and no other option and no environment variable of its own. `database` is the path of the OpenCode database to read; when it is not set, the system SHALL use the file OpenCode itself uses.
 
 #### Scenario: No options
 
 - **GIVEN** the plugin entry has no options
 - **WHEN** the view requests data
-- **THEN** OpenCode's own database is read and the cache is kept in the default folder
-
-#### Scenario: Cache off
-
-- **GIVEN** the option `cache` is `false`
-- **WHEN** the view requests data
-- **THEN** every day is read from the database and no cache file is written
+- **THEN** OpenCode's own database is read
 
 ### Requirement: Invalid options `usage.config-invalid`
 
@@ -74,9 +68,9 @@ The system SHALL check the options once, at startup. For an unknown option or a 
 
 #### Scenario: Wrong kind of value
 
-- **GIVEN** the option `cache` is the number 5
+- **GIVEN** the option `database` is the number 5
 - **WHEN** a data view is opened
-- **THEN** the panel shows one message that names the option `cache` and says it expects `true`, `false` or a folder path
+- **THEN** the panel shows one message that names the option `database` and says it expects a file path
 
 ### Requirement: Database file missing `usage.database-missing`
 
@@ -90,13 +84,13 @@ The system SHALL answer every data call, when the database file it would read do
 
 ### Requirement: Usage counted from assistant messages `usage.counts-assistant`
 
-The system SHALL count usage from assistant and compaction messages only.
+The system SHALL count usage from assistant messages only.
 
 #### Scenario: Message types
 
 - **GIVEN** a session with user messages and assistant messages
 - **WHEN** usage is totalled
-- **THEN** only the assistant and compaction messages contribute
+- **THEN** only the assistant messages contribute
 
 ### Requirement: Token definition `usage.token-definition`
 
@@ -117,16 +111,6 @@ The system SHALL show cost as the cost OpenCode recorded for each message, not a
 - **GIVEN** messages recorded with a cost of zero
 - **WHEN** cost is shown
 - **THEN** those messages add $0 to the cost totals
-
-### Requirement: Totals window `usage.history-window`
-
-The system SHALL count usage in Totals only for the last 400 days.
-
-#### Scenario: Older usage
-
-- **GIVEN** usage recorded more than 400 days ago
-- **WHEN** a calendar or rolling period is shown in Totals
-- **THEN** that older usage is not counted
 
 ### Requirement: Header order `usage.header-order`
 

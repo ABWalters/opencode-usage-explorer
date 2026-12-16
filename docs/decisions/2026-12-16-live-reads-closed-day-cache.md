@@ -1,6 +1,6 @@
 # Live reads and a closed-day cache replace the rollup
 
-2026-12-16 · supersedes [token-usage reads a persistent rollup, and its RPC returns bounded, on-demand payloads](2026-12-03-token-usage-rollup.md) · spec [docs/specs/data.md](../specs/data.md)
+2026-12-16 · supersedes [token-usage reads a persistent rollup, and its RPC returns bounded, on-demand payloads](2026-12-03-token-usage-rollup.md) · superseded by [Every read is live and covers at most 30 days](2026-12-16-live-reads-capped-at-30-days.md) · spec [docs/specs/data.md](../specs/data.md)
 
 ## Decision
 

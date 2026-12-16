@@ -1,6 +1,6 @@
 # Usage skips fork copies and negative tokens as OpenCode does, and keeps compaction
 
-2026-12-16 · spec [docs/specs/data.md](../specs/data.md)
+2026-12-16 · amended by [Usage counts exactly what OpenCode's stats count](2026-12-16-usage-matches-opencode-stats.md) · spec [docs/specs/data.md](../specs/data.md)
 
 ## Decision
 

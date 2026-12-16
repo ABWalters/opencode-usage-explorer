@@ -48,7 +48,7 @@ While Totals reloads, the system SHALL keep its content visible without dimming.
 
 ### Requirement: Placeholders `usage.placeholder-totals`
 
-The system SHALL show the Totals placeholder as a scrambling hero and a rippling heatmap-shaped grid, and stop both animations when reduced motion is preferred.
+The system SHALL show the Totals placeholder as a scrambling hero and a rippling grid, and stop both animations when reduced motion is preferred.
 
 #### Scenario: Reduced motion
 

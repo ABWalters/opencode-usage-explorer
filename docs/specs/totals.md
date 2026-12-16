@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The Totals and Sessions views of Token usage: the usage total for a chosen period, the period choices and their bars, the year heatmap, and the list of top sessions drawn as blocks.
+The Totals and Sessions views of Token usage: the usage total for a chosen period, the period choices and their bars, and the list of top sessions drawn as blocks.
 
 ## Requirements
 
@@ -24,7 +24,7 @@ The system SHALL show a labelled toggle right of the period pill in the hero tha
 
 - **GIVEN** Totals shows tokens
 - **WHEN** the user clicks the unit toggle
-- **THEN** the hero, bars, stats, heatmap, models table and session blocks show dollars
+- **THEN** the hero, bars, stats, models table and session blocks show dollars
 
 #### Scenario: Label follows the unit
 
@@ -41,7 +41,7 @@ The system SHALL show a labelled toggle right of the period pill in the hero tha
 
 ### Requirement: Period menu `usage.totals-period-menu`
 
-The system SHALL offer a period menu with a Rolling group (Last 24 hours, Last 7 days, Last 30 days, ending now) and a Calendar group (Today, This week from Monday, This month), each row showing its real dates.
+The system SHALL offer a period menu with a Rolling group (Last 24 hours, Last 7 days, Last 30 days, ending now) and a Calendar group (Today, This week from Monday), each row showing its real dates. No period is longer than 30 days (see `usage.window-max-30-days`).
 
 #### Scenario: Default period
 
@@ -61,9 +61,9 @@ The system SHALL step calendar periods back and forward with the arrows beside t
 
 #### Scenario: Step back
 
-- **GIVEN** the period is This month
+- **GIVEN** the period is This week
 - **WHEN** the user presses the previous arrow
-- **THEN** the period becomes Last month, showing the month's name and year
+- **THEN** the period becomes the week before, showing its dates, and only that week is requested
 
 ### Requirement: Disabled period arrows `usage.totals-step-disabled`
 
@@ -83,7 +83,7 @@ The system SHALL disable the period arrows where stepping does not apply.
 
 ### Requirement: Bar granularity `usage.totals-granularity`
 
-The system SHALL draw hourly bars for a one-day period and daily bars for a week or month period.
+The system SHALL draw hourly bars for a one-day period and daily bars for a week or a 30-day period.
 
 #### Scenario: One-day period
 
@@ -132,26 +132,6 @@ When the user clicks a row in the models table, the system SHALL focus that mode
 - **GIVEN** a model is focused
 - **WHEN** the user clicks it again
 - **THEN** all models are shown normally
-
-### Requirement: Heatmap `usage.totals-heatmap`
-
-The system SHALL draw a heatmap of the last 46 weeks as Monday-first columns, or 16 weeks in a narrow panel, with days after today left blank.
-
-#### Scenario: Future days
-
-- **GIVEN** today is a Wednesday
-- **WHEN** the heatmap is drawn
-- **THEN** the days after that Wednesday in the last column are blank
-
-### Requirement: Heatmap period marking `usage.totals-heatmap-range`
-
-The system SHALL mark the heatmap days that are inside the chosen period.
-
-#### Scenario: Days inside the period
-
-- **GIVEN** the chosen period is Last 7 days
-- **WHEN** the heatmap is drawn
-- **THEN** the days of that period are marked as in range
 
 ### Requirement: Sessions list `usage.totals-sessions-list`
 
