@@ -26,9 +26,9 @@ export function serve(readers: Record<string, Reader>, port = parentPort) {
     const db = openReadonly(path)
     try {
       assertSupported(db)
-    } catch (e) {
+    } catch (error) {
       db.close()
-      throw e
+      throw error
     }
     open.set(path, db)
     return db
@@ -41,8 +41,8 @@ export function serve(readers: Record<string, Reader>, port = parentPort) {
         throw new Error(`Unknown reader ${req.name}`)
       }
       res = { id: req.id, value: await read(dbFor(req.path), req.input as never) }
-    } catch (e) {
-      res = { id: req.id, error: toWire(e) }
+    } catch (error) {
+      res = { id: req.id, error: toWire(error) }
     }
     port?.postMessage(res)
   })

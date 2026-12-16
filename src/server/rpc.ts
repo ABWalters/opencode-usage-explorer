@@ -28,8 +28,8 @@ export async function registerUsage(ctx: ServerContext) {
   let configError: Error | undefined
   try {
     config = resolveConfig(ctx.options, { channel: ctx.app?.channel })
-  } catch (e) {
-    configError = e as Error
+  } catch (error) {
+    configError = error as Error
   }
   const usage = createUsage({
     ...config,

@@ -105,8 +105,8 @@ describe("time range bounds", () => {
   const rejection = async (p: Promise<unknown>) => {
     try {
       await p
-    } catch (e) {
-      return e as DbError
+    } catch (error) {
+      return error as DbError
     }
     throw new Error("expected a rejection")
   }

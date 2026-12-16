@@ -28,11 +28,11 @@ export function createLoad<K, V>(key: Accessor<K | undefined>, fetch: (key: K) =
         setError(undefined)
         setLoading(false)
       },
-      (e: unknown) => {
+      (error_: unknown) => {
         if (id !== seq) {
           return
         }
-        setError(errorMessage(e))
+        setError(errorMessage(error_))
         setLoading(false)
       },
     )

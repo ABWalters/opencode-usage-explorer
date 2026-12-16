@@ -50,8 +50,8 @@ describe("invalid options", () => {
   const bad = (raw: unknown) => {
     try {
       resolveConfig(raw, host)
-    } catch (e) {
-      return e as Error & { code?: string }
+    } catch (error) {
+      return error as Error & { code?: string }
     }
     throw new Error("expected an error")
   }

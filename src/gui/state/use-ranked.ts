@@ -35,11 +35,11 @@ export function useRanked(list: ListFn, query: Accessor<Ranking>) {
         setError(undefined)
         setLoading(false)
       },
-      (e: unknown) => {
+      (error_: unknown) => {
         if (id !== seq) {
           return
         }
-        setError(errorMessage(e))
+        setError(errorMessage(error_))
         setLoading(false)
       },
     )

@@ -68,13 +68,13 @@ describe("the database Worker", () => {
     f.db.run("ALTER TABLE session_message DROP COLUMN time_updated")
     f.db.close()
     const c = client({ path: bad })
-    const err = (await c.call("count").catch((e) => e)) as DbError
+    const err = (await c.call("count").catch((error) => error)) as DbError
     expect(err.code).toBe("unsupported-schema")
     expect(err.message).toBe(
       "This OpenCode version is not supported: column session_message.time_updated missing. " +
         "Update OpenCode or the plugin.",
     )
-    const again = (await c.call("echo", 1).catch((e) => e)) as DbError
+    const again = (await c.call("echo", 1).catch((error) => error)) as DbError
     expect(again.code).toBe("unsupported-schema")
   })
 })

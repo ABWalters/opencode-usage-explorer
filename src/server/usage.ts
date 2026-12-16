@@ -57,8 +57,8 @@ export function createUsage(opts: UsageOptions) {
     if (!existsSync(path)) {
       return Promise.reject(missingDatabase(path))
     }
-    return client.call<T>(name, input).catch((e) => {
-      throw withVersions(e, opts.openCodeVersion)
+    return client.call<T>(name, input).catch((error) => {
+      throw withVersions(error, opts.openCodeVersion)
     })
   }
   const rates = async () => [...parseRates(await opts.listModels().catch(() => []))]

@@ -83,8 +83,8 @@ export function createDbClient(opts: DbClientOptions): DbClient {
         let w: Worker
         try {
           w = worker ??= start()
-        } catch (e) {
-          reject(new DbError("worker-crashed", `Could not start the reader: ${e}`))
+        } catch (error) {
+          reject(new DbError("worker-crashed", `Could not start the reader: ${error}`))
           return
         }
         const timer = setTimeout(() => {

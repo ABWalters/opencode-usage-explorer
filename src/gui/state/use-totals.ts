@@ -30,9 +30,9 @@ export function useTotals() {
         setData({ ...value, period, now })
         setError(undefined)
       },
-      (e: unknown) => {
+      (error_: unknown) => {
         if (id === seq) {
-          setError(errorMessage(e))
+          setError(errorMessage(error_))
         }
       },
     )

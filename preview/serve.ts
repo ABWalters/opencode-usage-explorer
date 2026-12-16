@@ -46,8 +46,8 @@ Bun.serve({
         `${pathname} ${Math.round(performance.now() - started)} ms ${(json.length / 1024).toFixed(1)} KB`,
       )
       return new Response(json, { headers: { ...cors, "content-type": "application/json" } })
-    } catch (e) {
-      return new Response(String(e instanceof Error ? e.message : e), {
+    } catch (error) {
+      return new Response(String(error instanceof Error ? error.message : error), {
         status: 500,
         headers: cors,
       })

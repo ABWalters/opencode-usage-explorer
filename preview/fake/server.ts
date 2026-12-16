@@ -28,8 +28,8 @@ function respond<T>(plan: Plan, spec: ServerSpec, work: () => T): Promise<T> {
     setTimeout(() => {
       try {
         resolve(work())
-      } catch (e) {
-        reject(e)
+      } catch (error) {
+        reject(error)
       }
     }, plan.delay),
   )
