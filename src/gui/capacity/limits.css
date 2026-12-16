@@ -1,4 +1,4 @@
-/* Plan limits: the popover's parts. The ring and its tooltip and popover card are in ring-card.css. */
+/* Plan limits: the rows and windows of the popover, their gauge and the refresh control. */
 .tu .cap-pct {
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -91,4 +91,69 @@
   .tu .cap-wins {
     grid-template-columns: 1fr;
   }
+}
+
+/* Plan limits: the gauge. */
+.tu .cap-meter {
+  position: relative;
+  display: block;
+  height: 6px;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--cap-track);
+}
+.tu .cap-meter i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: var(--cap-ok);
+}
+.tu .cap-meter[data-tone="near"] i {
+  background: var(--cap-fill-warn);
+}
+.tu .cap-meter[data-tone="reached"] i {
+  background: var(--cap-fill-bad);
+}
+.tu .cap-meter[data-tone="stale"] i {
+  background: var(--faint);
+}
+
+/* Plan limits: the refresh control and the age of the numbers. */
+.tu .cap-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.tu .cap-refresh[data-stale] {
+  color: var(--cap-warn);
+}
+.tu .cap-refresh button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.tu .cap-refresh button:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--cap-track);
+}
+.tu .cap-refresh button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* The popover's overrides of the rows above: a single column, flush with its card. */
+.tu .tu-pop .cap-head {
+  margin-top: 0;
+}
+.tu .tu-pop .cap-rows {
+  gap: 18px;
+}
+.tu .tu-pop .cap-wins {
+  grid-template-columns: 1fr;
+  padding-left: 0;
 }

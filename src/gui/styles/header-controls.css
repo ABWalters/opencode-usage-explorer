@@ -1,5 +1,6 @@
-/* Header controls: the unit toggle, the plan limits ring, and the one hover state that every control
-   shares. The ring's tooltip and popover are in ring-card.css. Scoped under .tu; colours are tokens. */
+/* Header controls: the unit toggle, and the one hover state that every control shares.
+   The plan limits ring, its tooltip and its popover are in capacity/ring.css. Scoped under .tu;
+   colours are tokens. */
 
 /* One hover for every control: a neutral fill and a strong border. The accent stays for what is
    selected, so a hovered control never looks selected and no arc loses contrast. */
@@ -63,74 +64,4 @@
   font-size: 14px;
   font-weight: 700;
   line-height: 1;
-}
-
-/* The ring. The button is 32 px with a 1 px border, so its 30 px svg fills the content. The arc's
-   outer edge sits 1.5 px inside the svg, so the top-right box is pulled 2.5 px past the column's edge. */
-.tu .tu-ringwrap {
-  position: relative;
-  flex: none;
-}
-.tu .tu-ring {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-}
-.tu .tu-ring svg {
-  display: block;
-  width: 30px;
-  height: 30px;
-}
-.tu .tu-track,
-.tu .tu-arc {
-  fill: none;
-  stroke-width: 3;
-}
-.tu .tu-track {
-  stroke: var(--cap-track);
-}
-.tu .tu-arc {
-  stroke: var(--text);
-  stroke-linecap: round;
-}
-.tu .tu-centre {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: 9px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-}
-.tu .tu-ring[data-tone="near"] .tu-arc {
-  stroke: var(--cap-fill-warn);
-}
-.tu .tu-ring[data-tone="near"] .tu-centre {
-  color: var(--cap-warn);
-}
-.tu .tu-ring[data-tone="reached"] .tu-arc {
-  stroke: var(--cap-fill-bad);
-  stroke-width: 4;
-}
-.tu .tu-ring[data-tone="reached"] .tu-centre {
-  color: var(--cap-bad);
-  font-size: 15px;
-  line-height: 1;
-}
-.tu .tu-ring[data-tone="stale"] .tu-track,
-.tu .tu-ring[data-tone="error"] .tu-track,
-.tu .tu-ring[data-tone="loading"] .tu-track {
-  stroke: var(--muted);
-  stroke-width: 2;
-  stroke-dasharray: 2.6 3;
-}
-.tu .tu-ring[data-tone="stale"] .tu-centre {
-  color: var(--cap-warn);
-}
-.tu .tu-ring[data-tone="error"] .tu-centre,
-.tu .tu-ring[data-tone="loading"] .tu-centre {
-  color: var(--muted);
 }

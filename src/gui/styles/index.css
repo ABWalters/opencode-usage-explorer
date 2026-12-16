@@ -6,7 +6,7 @@
 @import "./hero.css";
 @import "./period-pill.css";
 @import "./header-controls.css";
-@import "./ring-card.css";
+@import "../capacity/ring.css";
 @import "./heatmap.css";
 @import "./totals.css";
 @import "./model-bars.css";
@@ -22,6 +22,4 @@
 @import "./days.css";
 @import "./loading.css";
 @import "./machine.css";
-@import "./capacity.css";
-@import "./capacity-meter.css";
-@import "./capacity-refresh.css";
+@import "../capacity/limits.css";
