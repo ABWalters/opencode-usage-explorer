@@ -1,15 +1,10 @@
-/* The ring's tooltip and popover: floating cards under the ring, flush right with the column. */
+/* The ring's tooltip and popover: floating cards (ui/ui.css) under the ring, flush right with the column. */
 .tu .tu-card {
-  position: absolute;
   z-index: 6;
   top: calc(100% + 8px);
-  /* The ring's box reaches 2.5 px past the column: the card's edge meets the column's. */
-  right: 2.5px;
+  /* The ring's box reaches past the column by the overhang: the card's edge meets the column's. */
+  right: var(--ring-overhang);
   padding: 12px 14px;
-  background: var(--bg);
-  border: 1px solid var(--rule);
-  border-radius: 12px;
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 16%, transparent);
 }
 /* Tooltip: a small dark chip, two lines, no shadow: a hint, not a second card. */
 .tu .tu-tip {

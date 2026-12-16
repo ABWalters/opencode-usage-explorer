@@ -1,6 +1,6 @@
 import { For } from "solid-js"
 
-/** A two-way pill: the highlight slides to the selected side. Width comes from `--tu-pill`. */
+/** A two-way pill: the highlight slides to the selected side. Its width comes from `--tu-pill`. */
 export function Segmented<T extends string>(props: {
   label: string
   options: { id: T; label: string }[]
@@ -9,10 +9,13 @@ export function Segmented<T extends string>(props: {
 }) {
   return (
     <div
-      class="tu-mode"
+      class="tu-seg tu-mode"
       role="tablist"
       aria-label={props.label}
-      data-index={props.options.findIndex((x) => x.id === props.value)}
+      style={{
+        "--n": props.options.length,
+        "--i": props.options.findIndex((x) => x.id === props.value),
+      }}
     >
       <For each={props.options}>
         {(x) => (

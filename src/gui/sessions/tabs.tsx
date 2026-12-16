@@ -21,7 +21,7 @@ export function DetailTabs(props: Props) {
   }
   return (
     <div
-      class="tu-tabs"
+      class="tu-seg tu-tabs"
       role="tablist"
       aria-label="Session detail"
       style={{

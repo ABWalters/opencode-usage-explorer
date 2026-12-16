@@ -1,24 +1,8 @@
 /* Tables and the models breakdown. */
-.tu .tu-tabs {
-  display: flex;
-  gap: 4px;
-}
 .tu .tu-head-left {
   display: flex;
   align-items: baseline;
   gap: 16px;
-}
-.tu .tu-tabs button {
-  padding: 3px 10px;
-  color: var(--muted);
-}
-.tu .tu-tabs button:not([aria-selected="true"]):hover {
-  color: var(--ink);
-}
-.tu .tu-tabs [aria-selected="true"] {
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-  color: var(--accent-text);
-  font-weight: 700;
 }
 
 .tu table {

@@ -4,9 +4,9 @@
   /* Text: ink (strongest) > text > muted. */
   --ink: var(--v2-text-text-base, CanvasText);
   --text: var(--v2-text-text-muted, color-mix(in srgb, CanvasText 70%, transparent));
+  --faint: var(--v2-text-text-faint, color-mix(in srgb, CanvasText 50%, Canvas));
   /* The host's faint grey measures 3.8-4.0:1 on the panel surfaces, under WCAG AA. Pulling it a fifth
      of the way to ink gives 5.0+ in the stand-in light and dark themes and keeps it below --text. */
-  --faint: var(--v2-text-text-faint, color-mix(in srgb, CanvasText 50%, Canvas));
   --muted: color-mix(in srgb, var(--faint) 80%, var(--ink));
   /* Surfaces: the real background (only for blending colours), a raised row, and hairlines. */
   --bg: var(--v2-background-bg-base, Canvas);
@@ -16,6 +16,9 @@
   --accent: var(--v2-background-bg-accent, #5b8def);
   /* The selected pills put accent text on an 18% accent tint: 4.0:1 in the light theme. Toward ink. */
   --accent-text: color-mix(in srgb, var(--v2-text-text-accent, var(--accent)) 82%, var(--ink));
+  /* The selected pill's fill, and the stronger fill of a selection under the pointer. */
+  --accent-tint: color-mix(in srgb, var(--accent) 18%, transparent);
+  --accent-tint-strong: color-mix(in srgb, var(--accent) 22%, transparent);
   --focus: var(--v2-border-border-focus, var(--accent));
   --l0: color-mix(in srgb, var(--ink) 12%, transparent);
   --l1: color-mix(in srgb, var(--accent) 28%, transparent);
@@ -34,10 +37,14 @@
   --tu-m7: light-dark(#e0653a, #ff9e7a);
   --tu-pill: 156px;
   /* One column rule for the whole panel (base.css): children cap at --tu-max and centre; detail
-     text and tables cap at the narrower --tu-measure. Keep --tu-max + 48px in header.css. */
+     text and tables cap at the narrower --tu-measure. The panel's 24px side padding (base.css) sits
+     outside --tu-max, so the column is 48px narrower than the panel. */
   --tu-max: 1000px;
   --tu-measure: 760px;
   --tu-gap: 3px;
+  --tu-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* The plan limits arc sits 2.5px inside its 32px box, so the column's edge is the arc's edge. */
+  --ring-overhang: 2.5px;
 
   /* Plan limits: ok is the ring's neutral text colour (the arc under 80%); near and reached darken
      in the light theme so that text on the pill's tint keeps 4.5:1 (near 5.2, reached 5.2 light; 9.0

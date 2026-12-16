@@ -26,7 +26,7 @@
   padding: 20px 24px 32px;
   background: transparent;
   color: var(--text);
-  font: 400 12px / 1.5 var(--tu-font, ui-monospace, monospace);
+  font: 400 12px / 1.5 var(--tu-font, var(--tu-mono));
 }
 /* The column rule: every section caps at --tu-max and centres when the panel is wider. */
 .tu > * {

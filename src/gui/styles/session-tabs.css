@@ -1,58 +1,10 @@
-/* Session detail tabs: the header's pill, with one slot per tab. */
+/* Session detail tabs: the segmented pill (ui/ui.css) sized to its content, one slot per tab. */
 .tu .tu-tabs {
-  position: relative;
-  box-sizing: border-box;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
   justify-self: start;
   max-width: 100%;
-  padding: 2px;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-}
-.tu .tu-tabs::before {
-  content: "";
-  position: absolute;
-  top: 2px;
-  bottom: 2px;
-  left: 2px;
-  width: calc((100% - 4px) / var(--n));
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-  transform: translateX(calc(var(--i) * 100%));
-  transition: transform 0.25s cubic-bezier(0.3, 0.8, 0.3, 1);
-}
-.tu .tu-tabs button {
-  position: relative;
-  min-width: 0;
-  padding: 2px 12px;
-  border-radius: 999px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--muted);
-  transition: color 0.2s ease;
-}
-.tu .tu-tabs button:not([aria-selected="true"]):not(:disabled):hover {
-  color: var(--ink);
-}
-.tu .tu-tabs [aria-selected="true"] {
-  color: var(--accent-text);
-  font-weight: 700;
-}
-.tu .tu-tabs button:disabled {
-  opacity: 0.45;
-  cursor: default;
 }
 .tu .tu-panel {
   display: grid;
   gap: 12px;
   min-width: 0;
-}
-@media (prefers-reduced-motion: reduce) {
-  .tu .tu-tabs::before,
-  .tu .tu-tabs button {
-    transition: none;
-  }
 }

@@ -1,5 +1,5 @@
-/* Header controls: the unit toggle, the plan limits ring with its tooltip and popover, and one hover
-   state that every control shares. Scoped under .tu; colours are the plugin's own tokens. */
+/* Header controls: the unit toggle, the plan limits ring, and the one hover state that every control
+   shares. The ring's tooltip and popover are in ring-card.css. Scoped under .tu; colours are tokens. */
 
 /* One hover for every control: a neutral fill and a strong border. The accent stays for what is
    selected, so a hovered control never looks selected and no arc loses contrast. */
@@ -33,7 +33,7 @@
    text and adds a deeper tint and a strong border, so it never reads less active than at rest. */
 .tu .tu-unit:hover {
   color: var(--accent-text);
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  background: var(--accent-tint-strong);
   border-color: color-mix(in srgb, var(--ink) 60%, transparent);
 }
 @media (prefers-reduced-motion: reduce) {

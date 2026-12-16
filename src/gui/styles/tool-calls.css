@@ -11,7 +11,7 @@
   list-style: none;
 }
 .tu .tc-mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--tu-mono);
   font-size: 11px;
 }
 .tu .tc-name {
@@ -39,7 +39,7 @@
   color: var(--muted);
 }
 .tu .tc-seg button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  background: var(--accent-tint);
   color: var(--accent-text);
   font-weight: 700;
 }

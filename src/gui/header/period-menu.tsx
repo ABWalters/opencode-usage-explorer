@@ -23,7 +23,7 @@ function moveFocus(e: KeyboardEvent) {
 /** The open menu: Rolling then Calendar, each with a day, a week and a month and their dates. */
 export function PeriodMenu(props: { period: Period; now: number; onPick: (p: Period) => void }) {
   return (
-    <div class="tu-pp-panel" role="menu" aria-label="Period" onKeyDown={moveFocus}>
+    <div class="tu-float tu-pp-panel" role="menu" aria-label="Period" onKeyDown={moveFocus}>
       <For each={PERIOD_GROUPS}>
         {(group) => (
           // A group inside role=menu, not a form fieldset.

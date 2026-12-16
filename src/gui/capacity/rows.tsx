@@ -25,7 +25,7 @@ function WindowCell(props: { p: ProviderCapacity; w: LimitWindow } & Reading) {
       data-tone={props.neutral ? "stale" : toneOf(props.w.used)}
       title={`${NAMES[props.p.id]} ${LONG[props.w.kind]} window resets ${clock(props.w.resetsAt, props.now)}`}
     >
-      <span class="cap-dim">{LABEL[props.w.kind]}</span>
+      <span class="tu-dim">{LABEL[props.w.kind]}</span>
       <Meter
         used={props.w.used}
         neutral={props.neutral}
@@ -33,7 +33,7 @@ function WindowCell(props: { p: ProviderCapacity; w: LimitWindow } & Reading) {
       />
       <span class="cap-val">
         <b class="cap-pct">{Math.round(props.w.used)}% used</b>
-        <span class="cap-dim">resets in {span(reset())}</span>
+        <span class="tu-dim">resets in {span(reset())}</span>
       </span>
     </span>
   )

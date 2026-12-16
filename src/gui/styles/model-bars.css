@@ -27,16 +27,19 @@
   flex: none;
 }
 
+/* --plot-h is the bar area's height. The axis, grid and bars all use it. */
 .tu .tu-plot {
+  --plot-h: 200px;
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr);
   gap: 8px;
 }
+/* Each label is one 18px line centred on its grid line: the axis starts half a line above the plot. */
 .tu .tu-axis {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  height: 218px;
+  height: calc(var(--plot-h) + 18px);
   margin-top: -9px;
   line-height: 18px;
   text-align: right;
@@ -49,7 +52,7 @@
 .tu .tu-grid {
   position: absolute;
   inset: 0 0 auto;
-  height: 200px;
+  height: var(--plot-h);
   background:
     linear-gradient(var(--rule), var(--rule)) 0 0 / 100% 1px no-repeat,
     linear-gradient(var(--rule), var(--rule)) 0 50% / 100% 1px no-repeat,
@@ -62,7 +65,7 @@
   grid-template-columns: repeat(var(--n), minmax(0, 1fr));
 }
 .tu .tu-bars {
-  height: 200px;
+  height: var(--plot-h);
 }
 .tu .tu-col {
   display: flex;

@@ -8,3 +8,71 @@
 .tu .tu-refresh-error {
   margin: 0;
 }
+
+/*
+ * A segmented pill: one slot per option, with a highlight that slides under the selected one. The
+ * component sets the slot count as --n and the selected index as --i. Feature modifiers (their
+ * width, padding and placement) sit in their own feature stylesheets.
+ */
+.tu .tu-seg {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: 2px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+}
+.tu .tu-seg::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc((100% - 4px) / var(--n));
+  border-radius: 999px;
+  background: var(--accent-tint);
+  transform: translateX(calc(var(--i) * 100%));
+  transition: transform 0.25s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.tu .tu-seg > button {
+  position: relative;
+  min-width: 0;
+  padding: 2px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  transition: color 0.2s ease;
+}
+.tu .tu-seg > button:not([aria-selected="true"]):not(:disabled):hover {
+  color: var(--ink);
+}
+.tu .tu-seg > [aria-selected="true"] {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+.tu .tu-seg > button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tu .tu-seg::before,
+  .tu .tu-seg > button {
+    transition: none;
+  }
+}
+
+/*
+ * A floating card: a panel laid over the content, raised by a shadow. Its place and size come from
+ * the rule of the component that opens it, and a variant overrides the chrome it needs.
+ */
+.tu .tu-float {
+  position: absolute;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--ink) 16%, transparent);
+}

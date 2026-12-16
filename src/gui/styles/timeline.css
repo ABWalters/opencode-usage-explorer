@@ -16,15 +16,13 @@
 }
 .tu .tu-tl-axis {
   grid-area: axis;
+  position: relative;
   display: flex;
   justify-content: space-between;
   gap: 8px;
+  margin-right: 8px;
   font-size: 11px;
   white-space: nowrap;
-}
-.tu .tu-tl-axis {
-  position: relative;
-  margin-right: 8px;
 }
 .tu .tu-idle-tag {
   position: absolute;
