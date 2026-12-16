@@ -35,6 +35,16 @@ export type Timeline = {
   total: number
 }
 
+/**
+ * When a lane's own activity started and ended, ms; undefined when it sent nothing in range (the
+ * lane then only has its dispatch point).
+ */
+export function runSpan(lane: Lane): { first: number; last: number } | undefined {
+  return lane.first !== null && lane.last !== null
+    ? { first: lane.first, last: lane.last }
+    : undefined
+}
+
 /** The session as lanes over time: when each subagent ran, where it was dispatched from, and what it used. */
 export function timeline(d: SessionDetail, metric: Metric): Timeline {
   const value = (a: AgentRow) => valueOf(a, metric)

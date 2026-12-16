@@ -1,18 +1,28 @@
 import type { ServerSource, ServerView } from "../fleet/source.ts"
 import type { UsageRpc } from "../wire/contract.ts"
 
-/** The part of the host's `ServerRef` the fleet reads. `client` is read on every call: a reconnect replaces it. */
-type HostServer<Def> = Pick<ServerView, "id" | "name" | "local" | "compatible"> & {
-  client: { rpc: (def: Def) => unknown }
+/**
+ * The part of the host's `ServerRef` the fleet reads. `client` is read on every call: a reconnect
+ * replaces it. `Rpc` is the handle the host's client returns for a definition.
+ */
+type HostServer<Def, Rpc> = Pick<ServerView, "id" | "name" | "local" | "compatible"> & {
+  client: { rpc: (def: Def) => Rpc }
 }
 
-type HostServers<Def> = {
+type HostServers<Def, Rpc> = {
   list(): ReadonlyArray<string>
-  get(id: string): (HostServer<Def> & { connected: boolean }) | undefined
+  get(id: string): (HostServer<Def, Rpc> & { connected: boolean }) | undefined
 }
 
-/** Adapts the host's `ctx.servers` to what the fleet needs; `def` is the RPC definition to call. */
-export function fromHost<Def>(servers: HostServers<Def>, def: Def): ServerSource {
+/**
+ * Adapts the host's `ctx.servers` to what the fleet needs; `def` is the RPC definition to call. The
+ * caller names `Rpc` (the host types its client loosely): the wire schemas in `wire/contract.ts` are
+ * what the server answers, so that type argument is the one trust point.
+ */
+export function fromHost<Def, Rpc extends UsageRpc>(
+  servers: HostServers<Def, Rpc>,
+  def: Def,
+): ServerSource {
   return {
     list: () => servers.list(),
     get(id) {
@@ -25,16 +35,14 @@ export function fromHost<Def>(servers: HostServers<Def>, def: Def): ServerSource
         name: ref.name,
         local: ref.local,
         compatible: ref.compatible,
-        // The host types the handle from the definition's schemas loosely (any `Rpc.Definition`); the
-        // wire schemas in `wire/contract.ts` are what the server answers, so this is the one trust point.
-        rpc: ref.client.rpc(def) as UsageRpc,
+        rpc: ref.client.rpc(def),
       }
     },
   }
 }
 
 /** Changes when a server is listed, unlisted, connects or disconnects: a trigger to reload. */
-export function serversKey<Def>(servers: HostServers<Def>): string {
+export function serversKey<Def, Rpc>(servers: HostServers<Def, Rpc>): string {
   return servers
     .list()
     .map((id) => `${id}:${servers.get(id)?.connected ? 1 : 0}`)

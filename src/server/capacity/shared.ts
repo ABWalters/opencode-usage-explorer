@@ -1,4 +1,5 @@
 import type { ErrorReason, LimitWindow, ProviderId } from "../../wire/capacity.ts"
+import { isRecord } from "../../shared/record.ts"
 
 export type Credential = Record<string, unknown> | undefined
 
@@ -18,9 +19,7 @@ export type Provider = {
 }
 
 export function record(value: unknown): Record<string, unknown> | undefined {
-  return value !== null && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : undefined
+  return isRecord(value) ? value : undefined
 }
 
 /** A finite number, or undefined for anything else (strings, NaN, infinities). */

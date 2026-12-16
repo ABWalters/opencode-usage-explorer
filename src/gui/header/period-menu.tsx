@@ -5,15 +5,13 @@ import { PERIOD_GROUPS, periodLabel } from "../copy/period.ts"
 import { Check } from "./glyphs.tsx"
 
 /** Move focus between the menu's rows with the arrow keys. */
-function moveFocus(e: KeyboardEvent) {
+function moveFocus(e: KeyboardEvent & { currentTarget: HTMLElement }) {
   const key = { ArrowDown: 1, ArrowUp: -1 }[e.key]
   if (!key) {
     return
   }
-  const rows = [
-    ...(e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>("[role^=menuitem]"),
-  ]
-  const at = rows.indexOf(document.activeElement as HTMLElement)
+  const rows = [...e.currentTarget.querySelectorAll<HTMLElement>("[role^=menuitem]")]
+  const at = rows.findIndex((row) => row.matches(":focus"))
   rows[(at + key + rows.length) % rows.length]?.focus()
   e.preventDefault()
 }

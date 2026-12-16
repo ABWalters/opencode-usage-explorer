@@ -12,7 +12,7 @@ export function PlanRing(props: { limits: Limits }) {
   const [tip, setTip] = createSignal(false)
   const [menu, setMenu] = createSignal(false)
   let root: HTMLDivElement | undefined
-  const away = (e: Event) => root && !root.contains(e.target as Node) && setMenu(false)
+  const away = (e: Event) => root && !e.composedPath().includes(root) && setMenu(false)
   const key = (e: KeyboardEvent) => {
     if (e.key !== "Escape" || !menu()) {
       return

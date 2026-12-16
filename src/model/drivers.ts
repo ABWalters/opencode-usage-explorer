@@ -33,13 +33,14 @@ export function driversOf(
   }
   const weightTotal = weighted.output + weighted.cacheWrite + weighted.cacheRead + weighted.input
   const scale = weightTotal > 0 ? cost / weightTotal : 0
-  const label = {
+  const label: Record<Driver["key"], string> = {
     output: "Output",
     cacheWrite: "Cache write",
     cacheRead: "Cache read",
     input: "Input",
-  } as const
-  const drivers = (Object.keys(label) as Array<Driver["key"]>)
+  }
+  const keys: Array<Driver["key"]> = ["output", "cacheWrite", "cacheRead", "input"]
+  const drivers = keys
     .map((key) => ({ key, label: label[key], tokens: tokens[key], cost: weighted[key] * scale }))
     .sort((a, b) => b.cost - a.cost || b.tokens - a.tokens)
   return { drivers, tokens }

@@ -1,4 +1,5 @@
 import * as z from "zod/mini"
+import { isRecord } from "../shared/record.ts"
 import { windowProblem } from "../shared/time.ts"
 
 /** An array with an explicit upper bound: no RPC returns an unbounded list. */
@@ -33,7 +34,14 @@ type Window = { from: number; to: number }
 /** A check for a request with `from` and `to`: the range must be at most `MAX_WINDOW_DAYS`. */
 export const withinWindow = z.refine<Window>((r) => windowProblem(r.from, r.to) === undefined, {
   error: (issue) => {
-    const r = issue.input as Window
-    return windowProblem(r.from, r.to) ?? "Invalid time range."
+    const r = windowOf(issue.input)
+    return (r && windowProblem(r.from, r.to)) ?? "Invalid time range."
   },
 })
+
+/** The window in a request body, or undefined when it has no numeric `from` and `to`. */
+function windowOf(value: unknown): Window | undefined {
+  return isRecord(value) && typeof value.from === "number" && typeof value.to === "number"
+    ? { from: value.from, to: value.to }
+    : undefined
+}

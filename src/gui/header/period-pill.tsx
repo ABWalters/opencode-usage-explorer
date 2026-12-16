@@ -31,7 +31,7 @@ export function PeriodPill(props: { period: Period; now: number; onChange: (p: P
       trigger?.focus()
     }
   }
-  const away = (e: Event) => root && !root.contains(e.target as Node) && close()
+  const away = (e: Event) => root && !e.composedPath().includes(root) && close()
   const key = (e: KeyboardEvent) => e.key === "Escape" && open() && close(true)
   document.addEventListener("pointerdown", away)
   document.addEventListener("keydown", key)

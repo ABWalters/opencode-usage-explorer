@@ -151,8 +151,10 @@ function classify(seg: string): string | null {
 
 const isSetup = (seg: string) => {
   const t = words(seg.replace(/^[({\s]+/, ""))
-  const head = t[0] as string
-  return t.length > 0 && (t.every((w) => ASSIGN.test(w)) || SETUP.has(head) || NOISE.has(head))
+  const head = t[0]
+  return (
+    head !== undefined && (t.every((w) => ASSIGN.test(w)) || SETUP.has(head) || NOISE.has(head))
+  )
 }
 
 /** The first line with a real command in it, else the first line. */

@@ -37,7 +37,6 @@ export default defineConfig({
       files: ["**/*"],
       rules: {
         // Migration baseline: each rule below is enabled again in its own commit.
-        "typescript/no-unsafe-type-assertion": "off",
         "unicorn/consistent-function-scoping": "off",
       },
     },
@@ -45,6 +44,12 @@ export default defineConfig({
       // bun's `expect(promise).rejects` is typed as a plain object but must be awaited.
       files: ["test/**"],
       rules: { "typescript/await-thenable": "off" },
+    },
+    {
+      // SQLite rows arrive untyped, so the database layer asserts their shape in one place;
+      // tests and the preview build fakes and fixtures.
+      files: ["src/server/db/**", "test/**", "preview/**"],
+      rules: { "typescript/no-unsafe-type-assertion": "off" },
     },
     {
       // Tests fake large host objects with `as unknown as`.

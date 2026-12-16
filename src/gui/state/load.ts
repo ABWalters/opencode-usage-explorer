@@ -61,10 +61,11 @@ export const FIRST_LOAD: GateTiming = { delay: 150, min: 400 }
 /** For dimming old content while a reload runs: a delay, but no hold, since brief dimming is not a flicker. */
 export const RELOAD: GateTiming = { delay: 150, min: 0 }
 
-export type Scheduler = {
+/** Timers as the host provides them; `Timer` is whatever `set` returns and `clear` takes. */
+export type Scheduler<Timer = unknown> = {
   now: () => number
-  set: (fn: () => void, ms: number) => unknown
-  clear: (id: unknown) => void
+  set: (fn: () => void, ms: number) => Timer
+  clear: (timer: Timer) => void
 }
 
 /**
@@ -72,14 +73,14 @@ export type Scheduler = {
  * `set(false)` when it ends; `onChange(shown)` says whether the loader should be on screen. It appears
  * after `delay` if the work is still running, and once on screen it stays until `min` has passed.
  */
-export function createGateCore(
+export function createGateCore<Timer>(
   timing: GateTiming,
   onChange: (shown: boolean) => void,
-  clock: Scheduler,
+  clock: Scheduler<Timer>,
 ) {
   let shown = false
   let shownAt = 0
-  let timer: unknown
+  let timer: Timer | undefined
   const show = (value: boolean) => {
     if (value === shown) {
       return
@@ -126,7 +127,7 @@ export function createGate(active: Accessor<boolean>, timing: GateTiming): Acces
   const core = createGateCore(timing, setShown, {
     now: () => Date.now(),
     set: (fn, ms) => setTimeout(fn, ms),
-    clear: (id) => clearTimeout(id as ReturnType<typeof setTimeout>),
+    clear: (id) => clearTimeout(id),
   })
   createEffect(on(active, (value) => core.set(value)))
   onCleanup(core.dispose)

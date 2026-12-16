@@ -1,5 +1,6 @@
 import { For, Show } from "solid-js"
 import type { Lane } from "../../model/timeline.ts"
+import { runSpan } from "../../model/timeline.ts"
 import { CHIP, LANE } from "./constants.ts"
 import { laneColor, laneInitial, laneName } from "./labels.ts"
 import type { ShownLane } from "./rows.ts"
@@ -65,11 +66,12 @@ function Strip(props: { lane: Lane; view: LanesProps }) {
 function Bar(props: { lane: Lane; view: LanesProps }) {
   const v = () => props.view
   const l = () => props.lane
-  const left = () => v().pct(l().ran ? (l().first as number) : l().dispatched)
-  const width = () =>
-    l().ran
-      ? `max(${CHIP}px, ${v().pct(l().last as number) - v().pct(l().first as number)}%)`
-      : `${CHIP}px`
+  const span = () => runSpan(l())
+  const left = () => v().pct(span()?.first ?? l().dispatched)
+  const width = () => {
+    const s = span()
+    return s ? `max(${CHIP}px, ${v().pct(s.last) - v().pct(s.first)}%)` : `${CHIP}px`
+  }
   return (
     <button
       type="button"

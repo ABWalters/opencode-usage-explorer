@@ -1,6 +1,7 @@
 import { homedir } from "node:os"
 import { isAbsolute, join } from "node:path"
 import * as z from "zod/mini"
+import { isRecord } from "../shared/record.ts"
 import { DbError } from "./db/errors.ts"
 
 /**
@@ -29,7 +30,7 @@ function invalid(raw: unknown, error: z.core.$ZodError): DbError {
   const issue = error.issues[0]
   const unknown = issue?.code === "unrecognized_keys" ? String(issue.keys[0]) : undefined
   const name = unknown ?? (issue?.path[0] !== undefined ? String(issue.path[0]) : undefined)
-  const got = name && !unknown ? shape((raw as Record<string, unknown>)[name]) : undefined
+  const got = name && !unknown && isRecord(raw) ? shape(raw[name]) : undefined
   const why = unknown
     ? "there is no such option. The only option is `database`."
     : name
