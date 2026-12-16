@@ -1,6 +1,7 @@
 import { createSignal, Show } from "solid-js"
 import { metricValue } from "../../model/tools/aggregate.ts"
-import { fmtCalls, fmtCount, fmtMs, fmtValue } from "../../model/tools/format.ts"
+import { fmtMs } from "../../model/duration.ts"
+import { fmtCalls, fmtCount, fmtValue } from "../../model/tools/format.ts"
 import { isSub, type ToolMetric } from "../../model/tools/types.ts"
 import type { Agg } from "../../tool-types.ts"
 import type { ListFn } from "../state/use-tool-calls.ts"

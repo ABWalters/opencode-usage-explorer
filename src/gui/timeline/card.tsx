@@ -1,6 +1,7 @@
 import { type JSX, Show } from "solid-js"
 import { stamp } from "../../model/dates.ts"
-import { elapsed, valueText } from "../../model/format.ts"
+import { elapsed } from "../../model/duration.ts"
+import { valueText } from "../../model/format.ts"
 import type { Lane } from "../../model/timeline.ts"
 import type { Metric, ModelInfo } from "../../types.ts"
 import { laneColor, laneInitial, laneName, unitOf } from "./labels.ts"

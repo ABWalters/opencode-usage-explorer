@@ -1,6 +1,7 @@
 import { createMemo, createSignal, For, Show } from "solid-js"
 import { fmtDayTime } from "../../model/dates.ts"
-import { callsHead, fmtCallTokens, fmtMs } from "../../model/tools/format.ts"
+import { fmtMs } from "../../model/duration.ts"
+import { callsHead, fmtCallTokens } from "../../model/tools/format.ts"
 import { SORTS } from "../../model/tools/rank.ts"
 import { type Call, isSub, type SortKey } from "../../model/tools/types.ts"
 import type { ToolAgg } from "../../tool-types.ts"

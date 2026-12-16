@@ -2,7 +2,8 @@ import { createUniqueId, Show } from "solid-js"
 import { modelColor } from "../../model/colors.ts"
 import { fmtDayTime } from "../../model/dates.ts"
 import { type DetailTab, detailTabs, resolveTab } from "../../model/detail-tabs.ts"
-import { compact, duration, usd } from "../../model/format.ts"
+import { duration } from "../../model/duration.ts"
+import { compact, usd } from "../../model/format.ts"
 import type { Range } from "../../model/range.ts"
 import type {
   Metric,

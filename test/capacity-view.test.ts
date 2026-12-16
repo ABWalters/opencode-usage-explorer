@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
-import { overall, problem, span, unavailable } from "../src/model/capacity.ts"
+import { overall, problem, unavailable } from "../src/model/capacity.ts"
 import type { ProviderCapacity } from "../src/types.ts"
+import { span } from "../src/model/duration.ts"
 import { DAY, HOUR, MINUTE } from "../src/shared/time.ts"
 
 describe("the ring's urgency", () => {

@@ -1,4 +1,5 @@
 import { For, Show } from "solid-js"
+import { span } from "../../model/duration.ts"
 import {
   clock,
   LABEL,
@@ -6,7 +7,6 @@ import {
   NAMES,
   okWindows,
   problem,
-  span,
   toneOf,
   unavailable,
 } from "../../model/capacity.ts"

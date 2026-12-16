@@ -1,13 +1,6 @@
 import { For, Show } from "solid-js"
-import {
-  NAMES,
-  okWindows,
-  SHORT,
-  span,
-  tightest,
-  toneOf,
-  unavailable,
-} from "../../model/capacity.ts"
+import { span } from "../../model/duration.ts"
+import { NAMES, okWindows, SHORT, tightest, toneOf, unavailable } from "../../model/capacity.ts"
 import { staleNote } from "../../model/ring.ts"
 import type { ProviderCapacity } from "../../types.ts"
 import type { Limits } from "../state/use-capacity.ts"

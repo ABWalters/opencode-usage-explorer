@@ -1,7 +1,8 @@
 import { Show } from "solid-js"
 import { dayName } from "../../model/dates.ts"
 import { dayValue } from "../../model/days.ts"
-import { compact, duration, usd } from "../../model/format.ts"
+import { duration } from "../../model/duration.ts"
+import { compact, usd } from "../../model/format.ts"
 import type {
   Day,
   Metric,

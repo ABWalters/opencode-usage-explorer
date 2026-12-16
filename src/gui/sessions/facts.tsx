@@ -1,4 +1,5 @@
-import { compact, duration, usd } from "../../model/format.ts"
+import { duration } from "../../model/duration.ts"
+import { compact, usd } from "../../model/format.ts"
 import type { SessionDetail } from "../../model/session-detail.ts"
 
 /** The session's numbers at a glance, as a grid of fact cells. */

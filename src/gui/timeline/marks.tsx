@@ -1,6 +1,6 @@
 import { For, Show } from "solid-js"
 import { stamp } from "../../model/dates.ts"
-import { elapsed } from "../../model/format.ts"
+import { elapsed } from "../../model/duration.ts"
 import type { IdleGap } from "../../model/idle.ts"
 import { LANE } from "./constants.ts"
 import type { ShownLane } from "./rows.ts"

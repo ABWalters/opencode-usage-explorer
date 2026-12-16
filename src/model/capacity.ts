@@ -6,7 +6,8 @@ import type {
   ProviderId,
   WindowKind,
 } from "../types.ts"
-import { DAY, HOUR, MINUTE } from "../shared/time.ts"
+import { span } from "./duration.ts"
+import { DAY, MINUTE } from "../shared/time.ts"
 
 /** From this share of a window used, the limit counts as near. */
 export const NEAR = 80
@@ -21,15 +22,6 @@ export const NAMES: Record<ProviderId, string> = { claude: "Claude", codex: "Cod
 export const SHORT: Record<WindowKind, string> = { "5h": "5h", week: "Wk" }
 export const LABEL: Record<WindowKind, string> = { "5h": "5h", week: "Week" }
 export const LONG: Record<WindowKind, string> = { "5h": "5-hour", week: "Weekly" }
-
-/** A span in ms as `47m`, `3h 12m` or `3d 4h`; under a minute is `<1m`. */
-export function span(ms: number): string {
-  const min = Math.round(ms / MINUTE)
-  if (ms < MINUTE / 2) return "<1m"
-  if (min < 60) return `${min}m`
-  if (ms < DAY) return min % 60 ? `${Math.floor(min / 60)}h ${min % 60}m` : `${min / 60}h`
-  return `${Math.floor(ms / DAY)}d ${Math.round((ms % DAY) / HOUR)}h`
-}
 
 /** Local clock time of a reset, with the weekday when it is a day or more away. */
 export function clock(at: number, now: number): string {

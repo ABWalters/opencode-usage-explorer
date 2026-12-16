@@ -1,22 +1,35 @@
 import type { Metric } from "../types.ts"
 
+/** Fewer digits as the number grows: `1.2K`-style tiers, each with its decimals under 100. */
+const TIERS = [
+  { size: 1e3, symbol: "K", decimals: 0 },
+  { size: 1e6, symbol: "M", decimals: 1 },
+  { size: 1e9, symbol: "B", decimals: 1 },
+] as const
+
+/** A count as `830`, `12K`, `4.2M`, `1.3B`. It rounds first, so 999,600 is `1.0M`, not `1000K`. */
 export function compact(n: number) {
-  if (n >= 1e9) return `${(n / 1e9).toFixed(n >= 1e10 ? 0 : 1)}B`
-  if (n >= 1e6) return `${(n / 1e6).toFixed(n >= 1e8 ? 0 : 1)}M`
-  if (n >= 1e3) return `${Math.round(n / 1e3)}K`
-  return String(Math.round(n))
+  if (Math.round(n) < 1000) return String(Math.round(n))
+  for (const [i, { size, symbol, decimals }] of TIERS.entries()) {
+    const digits = n >= size * 100 ? 0 : decimals
+    const text = (n / size).toFixed(digits)
+    if (Number(text) < 1000 || i === TIERS.length - 1) return `${text}${symbol}`
+  }
+  return String(n)
 }
 
 export const usd = (n: number) =>
   `$${n >= 1000 ? Math.round(n).toLocaleString("en-US") : n.toFixed(2)}`
 
-/** Short money for the hero, axis and stats. */
+/** Short money for the hero, axis and stats. It rounds first, so $999.60 is `$1.0K`, not `$1000`. */
 export function money(n: number) {
-  if (n >= 1e4) return `$${Math.round(n / 1e3)}K`
-  if (n >= 1e3) return `$${(n / 1e3).toFixed(1)}K`
-  if (n >= 100) return `$${Math.round(n)}`
-  if (n >= 10) return `$${n.toFixed(1)}`
-  return n === 0 ? "$0" : `$${n.toFixed(2)}`
+  const to = (digits: number) => Number(n.toFixed(digits))
+  if (n === 0) return "$0"
+  if (n < 10 && to(2) < 10) return `$${n.toFixed(2)}`
+  if (n < 100 && to(1) < 100) return `$${n.toFixed(1)}`
+  if (n < 1e3 && Math.round(n) < 1e3) return `$${Math.round(n)}`
+  if (n < 1e4 && Number((n / 1e3).toFixed(1)) < 10) return `$${(n / 1e3).toFixed(1)}K`
+  return `$${Math.round(n / 1e3)}K`
 }
 
 export const format = (n: number, metric: Metric) => (metric === "cost" ? money(n) : compact(n))
@@ -28,17 +41,6 @@ export const valueText = (n: number, metric: Metric) => (metric === "cost" ? usd
 export function costTick(n: number, top: number) {
   if (top >= 1000) return `$${(n / 1000).toFixed(1)}K`
   return `$${n.toFixed(top >= 10 ? 0 : 2)}`
-}
-
-export function duration(minutes: number) {
-  return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`
-}
-
-/** A span in ms as `42s`, `12m` or `1h 5m`. */
-export function elapsed(ms: number) {
-  const seconds = Math.round(ms / 1000)
-  if (seconds < 60) return `${seconds}s`
-  return duration(Math.round(seconds / 60))
 }
 
 /** A round axis maximum at or above `value`. */

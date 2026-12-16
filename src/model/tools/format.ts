@@ -1,18 +1,8 @@
 import type { Agg } from "../../tool-types.ts"
+import { fmtMs } from "../duration.ts"
 import { compact } from "../format.ts"
 import { metricValue } from "./aggregate.ts"
 import { type Call, isSub, type ToolMetric } from "./types.ts"
-
-/** Run time: 18ms, 4.3s, 2m 05s, 3h 12m. */
-export function fmtMs(ms: number): string {
-  if (ms < 1000) return `${Math.round(ms)}ms`
-  const s = ms / 1000
-  if (s < 10) return `${s.toFixed(1)}s`
-  if (s < 60) return `${Math.round(s)}s`
-  const m = Math.floor(s / 60)
-  if (m < 60) return `${m}m ${String(Math.round(s % 60)).padStart(2, "0")}s`
-  return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`
-}
 
 /** An estimate, so with a tilde: ~830, ~12K, ~2.1M. */
 export const fmtEst = (n: number) => `~${compact(n)}`

@@ -1,6 +1,6 @@
 import { For } from "solid-js"
 import { stamp } from "../../model/dates.ts"
-import { elapsed } from "../../model/format.ts"
+import { elapsed } from "../../model/duration.ts"
 import type { Timeline } from "../../model/timeline.ts"
 
 /** Start and end times along the top of the timeline, with each idle gap tagged in the middle. */
