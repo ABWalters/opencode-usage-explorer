@@ -1,5 +1,5 @@
 import type { Dataset, SessionDetail } from "../types.ts"
-import { agentRows, type Extent, topModel, type Spend } from "./agents.ts"
+import { agentRows, type Extent, NO_MODEL, topModel, type Spend } from "./agents.ts"
 import { driversOf } from "./drivers.ts"
 import { ACTIVITY_BINS } from "../wire/session.ts"
 import { idleGaps, warpTime } from "./idle.ts"
@@ -20,10 +20,14 @@ export function sessionDetail(ds: Dataset, session: number): SessionDetail | nul
   let cost = 0
   let total = 0
   let peak = 0
+  let first = Infinity
+  let last = -Infinity
   const perModel = new Map<number, Spend>()
   const perUnit = new Map<number, Map<number, Spend>>()
   const span = new Map<number, Extent>()
   for (const r of rows) {
+    first = Math.min(first, r.t)
+    last = Math.max(last, r.e)
     cost += r.cost
     total += rowTokens(r)
     peak = Math.max(peak, r.input + r.cacheRead + r.cacheWrite)
@@ -45,10 +49,8 @@ export function sessionDetail(ds: Dataset, session: number): SessionDetail | nul
     } else span.set(r.u, { messages: 1, first: r.t, last: r.e })
   }
   const { drivers, tokens } = driversOf(rows, ds.models, cost)
-  const cached = tokens.cacheRead + tokens.cacheWrite + tokens.input
+  const inputSide = tokens.cacheRead + tokens.cacheWrite + tokens.input
   const agents = agentRows(ds, session, perUnit, span)
-  const first = Math.min(...rows.map((r) => r.t))
-  const last = Math.max(...rows.map((r) => r.e))
   const rootUnit = agents.find((a) => a.depth === 0)?.unit
   const idle = idleGaps(rows.map((r) => [r.t, r.e]))
   const warp = warpTime(first, last, idle)
@@ -64,10 +66,11 @@ export function sessionDetail(ds: Dataset, session: number): SessionDetail | nul
     minutes: Math.round((last - first) / MINUTE),
     tokens: total,
     cost,
-    model: topModel(perModel) ?? 0,
+    model: topModel(perModel) ?? NO_MODEL,
+    // A compaction writes a summary row that is not a message the user sent.
     messages: rows.length - info.compactions,
     drivers,
-    hitRate: cached > 0 ? tokens.cacheRead / cached : 0,
+    hitRate: inputSide > 0 ? tokens.cacheRead / inputSide : 0,
     peakContext: peak,
     activity,
     idle,

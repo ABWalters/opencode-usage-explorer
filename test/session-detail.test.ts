@@ -124,3 +124,17 @@ describe("timeline", () => {
     expect(t.own).toBe(t.total)
   })
 })
+
+describe("sessionDetail at scale", () => {
+  test("a session with 2 million messages does not overflow the call stack", () => {
+    const big: Dataset = {
+      now: NOW,
+      models: [{ key: "p/a", provider: "p", id: "a" }],
+      sessions: [{ id: "s", title: "Big", tools: {}, compactions: 0 }],
+      units: [{ s: 0, id: "s", title: "Big", agent: "build", depth: 0, parent: -1, created: 0 }],
+      rows: Array.from({ length: 2_000_000 }, (_, i) => row({ t: 1_000 + i, e: 1_500 + i })),
+    }
+    const d = sessionDetail(big, 0)
+    expect([d?.first, d?.last, d?.messages]).toEqual([1_000, 1_500 + 1_999_999, 2_000_000])
+  })
+})

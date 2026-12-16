@@ -3,6 +3,9 @@ import type { AgentRow, Dataset } from "../types.ts"
 export type Spend = { tokens: number; cost: number }
 export type Extent = { messages: number; first: number; last: number }
 
+/** The model index of a lane or session that sent nothing; `modelColor` paints it muted. */
+export const NO_MODEL = -1
+
 /** The key of the entry that cost the most, then used the most. */
 export const topModel = (m: Map<number, Spend>) =>
   [...m.entries()].sort((a, b) => b[1].cost - a[1].cost || b[1].tokens - a[1].tokens)[0]?.[0]
@@ -28,7 +31,7 @@ export function agentRows(
       depth: u.depth,
       agent: u.agent,
       title: u.title,
-      model: models ? (topModel(models) ?? -1) : -1,
+      model: models ? (topModel(models) ?? NO_MODEL) : NO_MODEL,
       ...own,
       messages: sp?.messages ?? 0,
       first: sp?.first ?? null,
