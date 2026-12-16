@@ -2,9 +2,10 @@ import { describe, expect, test } from "bun:test"
 import { totalsAt } from "./usage-kit.ts"
 import { fixture, opus, small, tokens } from "./server-fixture.ts"
 
+const at = (month: number, day: number, hour: number, minute = 0) =>
+  Date.UTC(2026, month, day, hour, minute)
+
 describe("readTotals", () => {
-  const at = (month: number, day: number, hour: number, minute = 0) =>
-    Date.UTC(2026, month, day, hour, minute)
   // The whole fixture: 31 Oct to 10 Nov 2026, well inside 30 days.
   const FROM = at(9, 31, 0)
   const TO = at(10, 10, 23, 59)

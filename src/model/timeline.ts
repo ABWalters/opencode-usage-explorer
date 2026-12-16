@@ -45,6 +45,9 @@ export function runSpan(lane: Lane): { first: number; last: number } | undefined
     : undefined
 }
 
+/** When a subagent started: its first message, else when its session was created. */
+const startOf = (a: AgentRow) => a.first ?? a.created
+
 /** The session as lanes over time: when each subagent ran, where it was dispatched from, and what it used. */
 export function timeline(d: SessionDetail, metric: Metric): Timeline {
   const value = (a: AgentRow) => valueOf(a, metric)
@@ -55,7 +58,6 @@ export function timeline(d: SessionDetail, metric: Metric): Timeline {
       kidsOf.set(a.parent, [...(kidsOf.get(a.parent) ?? []), a])
     }
   }
-  const startOf = (a: AgentRow) => a.first ?? a.created
   const lanes: Array<Lane> = []
   const add = (a: AgentRow, parentLane: number) => {
     const kids = (kidsOf.get(a.unit) ?? []).sort(

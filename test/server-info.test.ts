@@ -24,6 +24,10 @@ function dbAt(name: string, times: Array<number>): string {
 
 const hostname = () => "box"
 
+const costs = (t: { rows: Array<{ cost: number }> }) => t.rows.reduce((n, r) => n + r.cost, 0)
+
+const range = (from: number, to: number) => ({ tz: "UTC", from, to, bar: "day" as const })
+
 describe("info", () => {
   test("reports the host and a dbKey with the real database path", async () => {
     const path = dbAt("a.db", [])
@@ -71,8 +75,6 @@ describe("totals honours the range", () => {
   // Messages at CLOCK-2000, CLOCK-500 and CLOCK+500: the range decides which of them count.
   const path = dbAt("clock.db", [CLOCK - 2000, CLOCK - 500, CLOCK + 500])
   const usage = createUsage({ path, listModels: async () => [], now: () => CLOCK })
-  const costs = (t: { rows: Array<{ cost: number }> }) => t.rows.reduce((n, r) => n + r.cost, 0)
-  const range = (from: number, to: number) => ({ tz: "UTC", from, to, bar: "day" as const })
 
   test("a message after the range end is excluded, even when it is before the real clock", async () => {
     expect(costs(await usage.totals(range(CLOCK - 1000, CLOCK - 100)))).toBe(1)

@@ -5,12 +5,13 @@ import type { ProviderCapacity } from "../src/wire/capacity.ts"
 import { span } from "../src/model/duration.ts"
 import { DAY, HOUR, MINUTE } from "../src/shared/time.ts"
 
+const ok = (used: number): ProviderCapacity => ({
+  id: "claude",
+  state: "ok",
+  windows: [{ kind: "5h", used, resetsAt: 1 }],
+})
+
 describe("the ring's urgency", () => {
-  const ok = (used: number): ProviderCapacity => ({
-    id: "claude",
-    state: "ok",
-    windows: [{ kind: "5h", used, resetsAt: 1 }],
-  })
   const out: ProviderCapacity = { id: "codex", state: "signed-out" }
 
   test.each([

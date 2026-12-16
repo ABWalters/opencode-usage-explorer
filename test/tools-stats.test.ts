@@ -42,6 +42,9 @@ const calls = buildCalls(
   usage,
 )
 
+const many = (names: Array<string>) =>
+  shellHint(buildCalls(data(names.map((n, at) => call({ at, label: `${n} x` }))), units, usage))
+
 describe("buildCalls", () => {
   test("groups, estimates tokens and names the agent", () => {
     expect(calls.map((c) => c.group)).toEqual([
@@ -124,8 +127,6 @@ describe("ranking", () => {
 })
 
 describe("shellHint", () => {
-  const many = (names: Array<string>) =>
-    shellHint(buildCalls(data(names.map((n, at) => call({ at, label: `${n} x` }))), units, usage))
   test("fires when enough shell calls are cat, sed, grep, ls…", () => {
     const hint = many([..."1234567".split(""), ...Array(8).fill("cat"), "ls", "ls"])
     expect(hint).toMatchObject({ n: 10, of: 17, names: ["cat", "ls"] })

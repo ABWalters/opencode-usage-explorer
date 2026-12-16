@@ -6,6 +6,15 @@ import type { ServerSource, ServerView } from "./source.ts"
 import { CALL_TIMEOUT_MS, PROBE_TIMEOUT_MS, withTimeout } from "./timeout.ts"
 import type { Machine, UsageApi } from "./types.ts"
 
+/** Runs `run`; a rejection becomes an Error carrying the text the GUI shows. */
+async function settle<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run()
+  } catch (error) {
+    throw new Error(reasonOf(error), { cause: error })
+  }
+}
+
 /** Keeps the first online machine of each database; offline machines are always kept. */
 function dedupe(probes: Array<Probe>): Array<Machine> {
   const seen = new Set<string>()
@@ -60,15 +69,6 @@ export function createFleet(
       throw new Error("That machine has an incompatible version")
     }
     return view
-  }
-
-  /** Runs `run`; a rejection becomes an Error carrying the text the GUI shows. */
-  const settle = async <T>(run: () => Promise<T>): Promise<T> => {
-    try {
-      return await run()
-    } catch (error) {
-      throw new Error(reasonOf(error), { cause: error })
-    }
   }
 
   /** One call on a machine; no answer within the timeout is a failure, not an endless wait. */

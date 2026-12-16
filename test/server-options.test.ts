@@ -11,6 +11,27 @@ afterAll(cleanup)
 const env = { XDG_DATA_HOME: "/data", XDG_CACHE_HOME: "/cache" }
 const host = { env, home: "/home/u" }
 
+const at = (e: object, channel?: string) =>
+  resolveConfig({}, { env: { XDG_DATA_HOME: "/d", ...e }, home: "/h", channel }).path
+
+const bad = (raw: unknown) => {
+  try {
+    resolveConfig(raw, host)
+  } catch (error) {
+    return error as Error & { code?: string }
+  }
+  throw new Error("expected an error")
+}
+
+const db = (name: string) => {
+  const path = join(dir, name)
+  const f = fixture([["s", "", "S", "build", "0"]], path)
+  const day = Date.UTC(2026, 0, 5, 12)
+  f.msg("s", "assistant", day, { model: opus, cost: 1, tokens: tokens(1, 1), content: [] })
+  f.db.close()
+  return path
+}
+
 describe("defaults", () => {
   test("OpenCode's own database", () => {
     expect(resolveConfig(undefined, host)).toEqual({ path: "/data/opencode/opencode.db" })
@@ -23,8 +44,6 @@ describe("defaults", () => {
   })
 
   test("the database follows OpenCode: OPENCODE_DB, then the release channel", () => {
-    const at = (e: object, channel?: string) =>
-      resolveConfig({}, { env: { XDG_DATA_HOME: "/d", ...e }, home: "/h", channel }).path
     expect(at({ OPENCODE_DB: "/x/o.db" })).toBe("/x/o.db")
     expect(at({ OPENCODE_DB: "o.db" })).toBe("/d/opencode/o.db")
     expect(at({}, "latest")).toBe("/d/opencode/opencode.db")
@@ -47,15 +66,6 @@ describe("options", () => {
 })
 
 describe("invalid options", () => {
-  const bad = (raw: unknown) => {
-    try {
-      resolveConfig(raw, host)
-    } catch (error) {
-      return error as Error & { code?: string }
-    }
-    throw new Error("expected an error")
-  }
-
   test("each names the option and the shape of the value, not the value", () => {
     expect(bad({ database: 7 }).message).toContain("option `database`: expected a file path")
     expect(bad({ database: ["x"] }).message).toContain("got an array")
@@ -69,14 +79,6 @@ describe("invalid options", () => {
 })
 
 describe("through registerUsage", () => {
-  const db = (name: string) => {
-    const path = join(dir, name)
-    const f = fixture([["s", "", "S", "build", "0"]], path)
-    const day = Date.UTC(2026, 0, 5, 12)
-    f.msg("s", "assistant", day, { model: opus, cost: 1, tokens: tokens(1, 1), content: [] })
-    f.db.close()
-    return path
-  }
   const RANGE = { tz: "UTC", from: Date.UTC(2026, 0, 1), to: Date.UTC(2026, 0, 20), bar: "day" }
 
   test("a bad option fails every data read with one message; info still answers", async () => {

@@ -34,13 +34,6 @@ export default defineConfig({
   },
   overrides: [
     {
-      files: ["**/*"],
-      rules: {
-        // Migration baseline: each rule below is enabled again in its own commit.
-        "unicorn/consistent-function-scoping": "off",
-      },
-    },
-    {
       // bun's `expect(promise).rejects` is typed as a plain object but must be awaited.
       files: ["test/**"],
       rules: { "typescript/await-thenable": "off" },

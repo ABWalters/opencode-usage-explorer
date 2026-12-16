@@ -47,6 +47,21 @@ function bigTree() {
   return { db: f.db, totals }
 }
 
+const row = (unit: number, parent: number, depth: number, cost: number): AgentRow => ({
+  unit,
+  depth,
+  agent: "",
+  title: "",
+  model: 0,
+  tokens: cost,
+  cost,
+  messages: 1,
+  first: 0,
+  last: 0,
+  parent,
+  created: 0,
+})
+
 describe("the bounds of a session that is larger than the lists", () => {
   const { db, totals } = bigTree()
   const summary = readSession(db, { id: "root", ...MODELS }, new Map(), 1)
@@ -106,21 +121,6 @@ describe("the bounds of a session that is larger than the lists", () => {
 })
 
 describe("keptAgents", () => {
-  const row = (unit: number, parent: number, depth: number, cost: number): AgentRow => ({
-    unit,
-    depth,
-    agent: "",
-    title: "",
-    model: 0,
-    tokens: cost,
-    cost,
-    messages: 1,
-    first: 0,
-    last: 0,
-    parent,
-    created: 0,
-  })
-
   test("a costly grandchild brings its parent and root, though they cost nothing", () => {
     const agents = [
       row(0, -1, 0, 0),

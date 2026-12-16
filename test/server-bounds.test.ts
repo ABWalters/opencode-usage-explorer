@@ -27,6 +27,17 @@ const slice = (m: number, t: number, input = 1): Slice => ({
   cost: input / 10,
 })
 
+const sum = (rs: Array<Slice>) => rs.reduce((n, r) => n + r.input, 0)
+
+const rejection = async (p: Promise<unknown>) => {
+  try {
+    await p
+  } catch (error) {
+    return error as DbError
+  }
+  throw new Error("expected a rejection")
+}
+
 describe("totals bounds", () => {
   test("models past the limit fold into one 'other', keeping every total", () => {
     const rows = models(260).flatMap((_, m) => [slice(m, 1000, m + 1), slice(m, 2000, 2)])
@@ -35,7 +46,6 @@ describe("totals bounds", () => {
     expect(out.models.slice(0, MODELS_MAX - 1)).toEqual(models(260).slice(0, MODELS_MAX - 1))
     expect(out.models.at(-1)?.key).toBe("other/other")
     expect(out.rows.every((r) => r.m < MODELS_MAX)).toBe(true)
-    const sum = (rs: Array<Slice>) => rs.reduce((n, r) => n + r.input, 0)
     expect(sum(out.rows)).toBe(sum(rows))
     // One other-bucket per time, summing the folded models.
     const other = out.rows.filter((r) => r.m === MODELS_MAX - 1)
@@ -101,15 +111,6 @@ describe("time range bounds", () => {
   const db = fixture([["s", "", "S", "", "0"]]).db
   const req = (to: number) => ({ tz: "UTC", from: FROM, to, bar: "day" as const })
   const sessionReq = (to: number) => ({ from: FROM, to, models: [], limit: 5 })
-
-  const rejection = async (p: Promise<unknown>) => {
-    try {
-      await p
-    } catch (error) {
-      return error as DbError
-    }
-    throw new Error("expected a rejection")
-  }
 
   test("totals and sessions accept exactly 30 days", async () => {
     await expect(totalsAt(db, req(FROM + MONTH))).resolves.toMatchObject({ rows: [] })

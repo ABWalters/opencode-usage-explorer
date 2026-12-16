@@ -62,6 +62,8 @@ function bigTree() {
   return f.db
 }
 
+const names = (t: ToolAgg | undefined) => new Set(t?.groups.map((g) => g.group))
+
 describe("bounds", () => {
   const db = bigTree()
   const tools = createToolCalls()
@@ -82,7 +84,6 @@ describe("bounds", () => {
     const b = tools.breakdown(db, { id: "big" })
     const shell = b.tools.find((t) => t.tool === "shell")
     const read = b.tools.find((t) => t.tool === "read")
-    const names = (t: ToolAgg | undefined) => new Set(t?.groups.map((g) => g.group))
     expect(names(shell).has("git status")).toBe(true)
     expect(names(shell).has("slowone")).toBe(true)
     expect(names(read).has(".huge")).toBe(true)

@@ -35,18 +35,18 @@ type Slot = {
   pending?: { id: string; promise: Promise<ProviderCapacity> }
 }
 
+const failed = (provider: Provider, reason: ErrorReason): ProviderCapacity => ({
+  id: provider.id,
+  state: "error",
+  reason,
+})
+
 /** Reads both providers' limits. Each provider is independent: one failing never blanks the other. */
 export function createCapacity(opts: CapacityOptions) {
   const now = opts.now ?? Date.now
   const fetcher = opts.fetch ?? fetch
   const api = opts.connection
   const slots: Array<Slot> = [claudeProvider, codexProvider].map((provider) => ({ provider }))
-
-  const failed = (provider: Provider, reason: ErrorReason): ProviderCapacity => ({
-    id: provider.id,
-    state: "error",
-    reason,
-  })
 
   async function load(provider: Provider, connection: unknown): Promise<ProviderCapacity> {
     let credential: unknown

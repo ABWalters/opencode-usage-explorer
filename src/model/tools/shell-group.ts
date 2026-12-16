@@ -110,9 +110,10 @@ function unwrap(tokens: Array<string>): Array<string> {
   }
 }
 
+const flagValue = (f: string) => FLAG_VALUE.has(f) || FLAG_VALUE_MORE.has(f)
+
 /** The subcommand words after `bin`, skipping global flags such as `git -C dir`. */
 function sub(bin: string, rest: Array<string>): Array<string> {
-  const flagValue = (f: string) => FLAG_VALUE.has(f) || FLAG_VALUE_MORE.has(f)
   let i = 0
   while (i < rest.length && (rest[i].startsWith("-") || rest[i][0] === "+")) {
     i += flagValue(rest[i]) ? 2 : 1
