@@ -63,7 +63,7 @@ page and in the **+** menu.
 </p>
 <p align="center">
   <img src="docs/images/tool-calls.png" alt="Tool calls by time with webfetch grouped by host and the slowest calls" width="420">
-  <img src="docs/images/subagent-timeline.png" alt="Subagent timeline with lanes over one time axis" width="420">
+  <img src="docs/images/subagent-timeline.png" alt="Subagent timeline with two subagent lanes over one time axis, and an idle gap" width="420">
 </p>
 
 ## Supported OpenCode
