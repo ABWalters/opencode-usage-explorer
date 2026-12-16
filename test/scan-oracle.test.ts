@@ -20,7 +20,10 @@ const NOW = utc(11, 3)
 function scan() {
   const db = new Database(path, { readonly: true })
   const parent = new Map(
-    (db.query("SELECT id, parent_id FROM session_v2").all() as any[]).map((s) => [s.id, s.parent_id]),
+    (db.query("SELECT id, parent_id FROM session_v2").all() as any[]).map((s) => [
+      s.id,
+      s.parent_id,
+    ]),
   )
   const root = (id: string): string => (parent.get(id) ? root(parent.get(id)) : id)
   const perModel = new Map<string, number>()

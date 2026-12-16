@@ -75,7 +75,14 @@ export function useUsage(
         toolCalls: (req) => api.toolCalls(server, req),
         toolCallList: (req) => api.toolCallList(server, req),
       },
-      { models, range, metric: ui.metric, model: ui.model, narrow: ui.narrow },
+      {
+        models,
+        range,
+        metric: ui.metric,
+        model: ui.model,
+        narrow: ui.narrow,
+        refreshed: () => totals.data()?.now,
+      },
     )
   }
   return {

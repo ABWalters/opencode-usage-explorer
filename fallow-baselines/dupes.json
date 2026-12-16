@@ -2,7 +2,7 @@
   "kind": "dupes",
   "clone_groups": [
     "src/gui/capacity/plan-ring.tsx:19-27|src/gui/header/period-pill.tsx:37-44",
-    "src/gui/state/load.ts:28-39|src/gui/state/use-ranked.ts:31-44"
+    "src/gui/state/load.ts:22-33|src/gui/state/use-ranked.ts:31-44"
   ],
   "clone_fingerprints": [
     "dup:d0a97be7:2",

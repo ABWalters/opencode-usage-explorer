@@ -32,10 +32,6 @@
     "unused-export:src/server/capacity/claude.ts:parseClaudeWindows",
     "unused-export:src/server/capacity/codex.ts:CODEX_USAGE_URL",
     "unused-export:src/server/capacity/codex.ts:parseCodexWindows",
-    "unused-export:src/server/rollup/profile.ts:COLD_MS",
-    "unused-export:src/server/rollup/store.ts:VERSION",
-    "unused-export:src/server/rollup/window.ts:HOT_MS",
-    "unused-export:src/server/rollup/window.ts:quarterUp",
     "unused-export:src/server/db/readers/tools/cache.ts:CACHE_TREES"
   ],
   "unused_types": [
@@ -44,7 +40,6 @@
     "unused-type:src/gui/panel.tsx:UsageViewProps",
     "unused-type:src/gui/sessions/detail.tsx:SessionDetailProps",
     "unused-type:src/gui/state/load.ts:GateTiming",
-    "unused-type:src/gui/state/until-complete.ts:RetryOptions",
     "unused-type:src/gui/state/use-sessions.ts:SessionsInput",
     "unused-type:src/gui/state/use-sessions.ts:SessionsSource",
     "unused-type:src/gui/state/use-tool-calls.ts:ListQuery",
@@ -61,13 +56,6 @@
     "unused-type:src/model/zone.ts:Zone",
     "unused-type:src/server/capacity/read.ts:CapacityOptions",
     "unused-type:src/server/capacity/shared.ts:Fetched",
-    "unused-type:src/server/rollup/index.ts:QuarterRow",
-    "unused-type:src/server/rollup/index.ts:RollupOptions",
-    "unused-type:src/server/rollup/index.ts:SessionModelRow",
-    "unused-type:src/server/rollup/indexer.ts:IndexJob",
-    "unused-type:src/server/rollup/profile.ts:RunSummary",
-    "unused-type:src/server/rollup/sync.ts:SyncOptions",
-    "unused-type:src/server/rollup/window.ts:Plan",
     "unused-type:src/server/db/readers/session-rows.ts:RawRow",
     "unused-type:src/server/usage.ts:UsageOptions"
   ],

@@ -1,4 +1,4 @@
-import { type Accessor, createMemo, createSignal } from "solid-js"
+import { type Accessor, createEffect, createMemo, createSignal, on } from "solid-js"
 import type { DetailTab } from "../../model/detail-tabs.ts"
 import type { Range } from "../../model/range.ts"
 import type {
@@ -18,7 +18,6 @@ import type {
 } from "../../types.ts"
 import { createField } from "./field.ts"
 import { createGate, createLoad, FIRST_LOAD, RELOAD } from "./load.ts"
-import { createCompleteLoad } from "./load-complete.ts"
 import { TOP_ROWS } from "./ui.ts"
 import { useToolCalls } from "./use-tool-calls.ts"
 
@@ -44,6 +43,8 @@ export type SessionsInput = {
   metric: Accessor<Metric>
   model: Accessor<number | null>
   narrow: Accessor<boolean>
+  /** Changes on every periodic refresh: a list that failed (say, `warming`) is asked for again. */
+  refreshed: Accessor<unknown>
 }
 
 /**
@@ -66,12 +67,12 @@ export function useSessions(source: SessionsSource, input: SessionsInput) {
     undefined,
     { equals: sameJson },
   )
-  // A partial list (older days still indexing) is asked for again until it is whole.
-  const list = createCompleteLoad(request, (req) => source.list(req))
+  const list = createLoad(request, (req) => source.list(req))
+  createEffect(on(input.refreshed, list.refresh, { defer: true }))
   // First load: nothing for 150 ms, then the skeleton, held for 400 ms. A reload over data on
-  // screen only dims it, after 150 ms. A background re-poll for the rest of a partial list never dims.
+  // screen only dims it, after 150 ms.
   const listSkeleton = createGate(() => !list.data() && !list.error(), FIRST_LOAD)
-  const listDim = createGate(() => list.loading() && !list.quiet() && !!list.data(), RELOAD)
+  const listDim = createGate(() => list.loading() && !!list.data(), RELOAD)
 
   const top = createMemo(() => {
     const data = list.data()
@@ -121,7 +122,6 @@ export function useSessions(source: SessionsSource, input: SessionsInput) {
     listError: list.error,
     listDim,
     listLoading: list.loading,
-    listIndexing: () => list.data()?.complete === false,
     retryList: list.retry,
     total: () => top().total,
     shown: field.shown,

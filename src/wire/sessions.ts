@@ -31,6 +31,4 @@ export const SessionsData = z.object({
   sessions: list(SessionListItem, SESSIONS_MAX * 2),
   /** How many sessions had any usage in range, per metric. */
   total: z.object({ tokens: num, cost: num }),
-  /** False while older history in the range is still being indexed (see `Totals.complete`). */
-  complete: z.boolean(),
 })

@@ -5,9 +5,6 @@ import { join } from "node:path"
 import { createUsage } from "../src/server/usage.ts"
 import type { SessionsRequest } from "../src/types.ts"
 
-export const HOUR = 3_600_000
-export const DAY = 24 * HOUR
-
 /**
  * The readers as the RPC exposes them, on an in-memory fixture: it is written to a temporary file
  * (the Worker opens files), read once with the cache off, and the file is removed.

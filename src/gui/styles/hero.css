@@ -52,16 +52,3 @@
     display: none;
   }
 }
-
-/* The indexing notice hangs in the gap under the caption: out of the flow, so the caption never moves. */
-.tu .tu-caption {
-  position: relative;
-}
-.tu .tu-caption > .tu-indexing {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  margin-top: 4px;
-  transform: translateX(-50%);
-  line-height: 18px;
-}

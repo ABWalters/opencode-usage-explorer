@@ -67,5 +67,5 @@ export function foldTotals(groups: QuarterRow[], tz: string | undefined, now: nu
   const rows: Slice[] = [...folded.values()]
     .map(({ key, ...r }) => ({ m: index.get(key) as number, ...r }))
     .sort((a, b) => a.t - b.t || a.m - b.m)
-  return { now, ...boundTotals(models, rows), complete: true }
+  return { now, ...boundTotals(models, rows) }
 }

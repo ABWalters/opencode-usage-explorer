@@ -849,8 +849,7 @@
         "cacheWrite": 1,
         "cost": 0.3
       }
-    ],
-    "complete": true
+    ]
   },
   "totals Europe/Berlin 2026-03-29T14:20:00.000Z": {
     "now": 1774794000000,
@@ -1752,8 +1751,7 @@
         "cacheWrite": 1,
         "cost": 0.3
       }
-    ],
-    "complete": true
+    ]
   },
   "totals Asia/Kolkata 2026-03-29T14:20:00.000Z": {
     "now": 1774794000000,
@@ -2146,7 +2144,6 @@
         "cost": 4.2
       }
     ],
-    "complete": true,
     "hourlySum": [24280, 718, 142, 72840, 212, 42.4]
   },
   "totals Asia/Kathmandu 2026-03-29T14:20:00.000Z": {
@@ -2540,7 +2537,6 @@
         "cost": 3.9
       }
     ],
-    "complete": true,
     "hourlySum": [24469, 731, 145, 73407, 217, 43.1]
   },
   "totals America/New_York 2026-03-08T20:20:00.000Z": {
@@ -3023,8 +3019,7 @@
         "cacheWrite": 4,
         "cost": 0.9
       }
-    ],
-    "complete": true
+    ]
   },
   "totals America/New_York 2026-11-01T15:10:00.000Z": {
     "now": 1793545800000,
@@ -4106,8 +4101,7 @@
         "cacheWrite": 4,
         "cost": 0.7
       }
-    ],
-    "complete": true
+    ]
   },
   "totals Europe/Berlin 2026-10-25T13:00:00.000Z": {
     "now": 1792933200000,
@@ -5129,8 +5123,7 @@
         "cacheWrite": 4,
         "cost": 0.5
       }
-    ],
-    "complete": true
+    ]
   },
   "sessions march": {
     "sessions": [
@@ -5156,8 +5149,7 @@
     "total": {
       "tokens": 2,
       "cost": 2
-    },
-    "complete": true
+    }
   },
   "sessions cut": {
     "sessions": [
@@ -5183,8 +5175,7 @@
     "total": {
       "tokens": 2,
       "cost": 2
-    },
-    "complete": true
+    }
   },
   "sessions model": {
     "sessions": [
@@ -5219,8 +5210,7 @@
     "total": {
       "tokens": 3,
       "cost": 3
-    },
-    "complete": true
+    }
   },
   "sessions autumn": {
     "sessions": [
@@ -5237,8 +5227,7 @@
     "total": {
       "tokens": 1,
       "cost": 1
-    },
-    "complete": true
+    }
   },
   "session r1": {
     "id": "r1",

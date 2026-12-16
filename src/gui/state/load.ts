@@ -5,23 +5,17 @@ import { errorMessage } from "./error-message.ts"
  * Loads on mount and whenever `key` changes (an `undefined` key loads nothing). A load that finishes
  * after a newer one started is dropped. The previous data stays in `data` while the next loads, so the
  * view can dim it instead of blanking; an error leaves it in place too.
- *
- * `retry` is a user-triggered reload (a Retry button): `loading` is true and `quiet` is false. `repoll`
- * is the background re-ask for a partial answer: `loading` is true and `quiet` is true, so the view
- * keeps its look, with no dimming, while the server catches up.
  */
 export function createLoad<K, V>(key: Accessor<K | undefined>, fetch: (key: K) => Promise<V>) {
   const [data, setData] = createSignal<V>()
   const [error, setError] = createSignal<string>()
   const [loading, setLoading] = createSignal(false)
-  const [quiet, setQuiet] = createSignal(false)
   let seq = 0
-  const run = (background: boolean) => {
+  const run = () => {
     const k = key()
     const id = ++seq
     if (k === undefined) return setLoading(false)
     setLoading(true)
-    setQuiet(background)
     fetch(k).then(
       (value) => {
         if (id !== seq) return
@@ -36,16 +30,15 @@ export function createLoad<K, V>(key: Accessor<K | undefined>, fetch: (key: K) =
       },
     )
   }
-  createEffect(on(key, () => run(false)))
+  createEffect(on(key, () => run()))
   onCleanup(() => seq++)
   return {
     data,
     error,
     loading,
-    /** True while a background re-poll is the load in flight (not a change or a Retry). */
-    quiet,
-    retry: () => run(false),
-    repoll: () => run(true),
+    retry: run,
+    /** The periodic refresh: asks again only after a failure (say `warming`), else leaves it be. */
+    refresh: () => void (error() && run()),
   }
 }
 

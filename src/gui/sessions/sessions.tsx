@@ -3,7 +3,6 @@ import type { Range } from "../../model/range.ts"
 import type { Metric, ModelInfo } from "../../types.ts"
 import type { SessionsState } from "../state/use-sessions.ts"
 import { heatWeeks } from "../state/ui.ts"
-import { Indexing } from "../states/notices.tsx"
 import { Async } from "../ui/async.tsx"
 import { FailedNotice } from "../ui/failed.tsx"
 import { SessionDetailPanel } from "./detail.tsx"
@@ -45,9 +44,6 @@ export function Sessions(props: {
             <span class="tu-field-note-text">
               {`${count()} sessions · ${props.range.name} · block area = ${props.metric}`}
             </span>
-            <Show when={s.listIndexing()}>
-              <Indexing />
-            </Show>
           </p>
           <Grid
             boxes={s.boxes()}

@@ -48,9 +48,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.tu .tu-field-note .tu-indexing {
-  flex: none;
-}
 .tu .tu-block-date {
   font-size: 11px;
   /* Blocks are tinted with the model colour, so their text leans on ink, not the grey tokens. */

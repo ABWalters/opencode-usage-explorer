@@ -33,9 +33,8 @@ describe("contract", () => {
       now: 0,
       models: [],
       rows,
-      complete: true,
     }) as { issues?: unknown[] }
     expect(result.issues?.length).toBeGreaterThan(0)
-    validOutput("totals", { now: 0, models: [], rows: rows.slice(0, 10), complete: true })
+    validOutput("totals", { now: 0, models: [], rows: rows.slice(0, 10) })
   })
 })

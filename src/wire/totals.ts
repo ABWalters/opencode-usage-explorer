@@ -37,9 +37,4 @@ export const Totals = z.object({
   /** Ordered by total tokens, largest first. */
   models: list(ModelInfo, MODELS_MAX),
   rows: list(Slice, SLICES_MAX),
-  /**
-   * False while the server is still indexing older history: the rows hold the newest usage first
-   * and more arrives on the next request. True once every day in the lookback is in.
-   */
-  complete: z.boolean(),
 })

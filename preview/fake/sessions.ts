@@ -36,5 +36,5 @@ export function sessionsOf(fx: Fixture, req: SessionsRequest): SessionsData {
     if (t.tokens > 0) byRoot.push(t)
   }
   const top = topSessions(byRoot, req.models, Math.min(req.limit, PER_METRIC))
-  return { ...top, complete: true }
+  return top
 }

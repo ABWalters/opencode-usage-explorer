@@ -49,6 +49,5 @@ export function totalsOf(fx: Fixture, tz: string): Totals {
     now: fx.now,
     models: order.map((k) => modelInfo(CATALOG[k]?.key ?? "")),
     rows,
-    complete: true,
   }
 }

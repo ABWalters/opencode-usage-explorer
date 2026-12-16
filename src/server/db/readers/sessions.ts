@@ -3,7 +3,7 @@ import { type Range, usageSlices } from "../usage-days.ts"
 import { readMeta, type SessionMeta } from "./meta.ts"
 
 /** One session's usage with one model, in some range. `first`/`last` are message times, ms. */
-export type SessionModelRow = {
+type SessionModelRow = {
   sid: string
   model: string
   tokens: number

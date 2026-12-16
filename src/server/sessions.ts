@@ -38,5 +38,5 @@ export function rankSessions({ rows, meta }: SessionUsage, req: SessionsRequest)
     byRoot.set(root, t)
   }
 
-  return { ...topSessions([...byRoot.values()], req.models, limit), complete: true }
+  return topSessions([...byRoot.values()], req.models, limit)
 }

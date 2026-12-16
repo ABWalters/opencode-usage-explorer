@@ -21,8 +21,8 @@ export const TokenUsageRPC = {
     info: { input: InfoRequest, output: Info },
     /**
      * Pre-bucketed usage for the Totals view. `tz` is the viewer's IANA time zone; `now` is the
-     * viewer's clock (ms), so every machine buckets on the same boundaries. Reads the server's
-     * rollup, so it costs the same on a large history; `complete` is false while that indexes.
+     * viewer's clock (ms), so every machine buckets on the same boundaries. While older days are
+     * read for the first time, it answers a `warming` error with progress; ask again.
      */
     totals: { input: TotalsRequest, output: Totals },
     /**

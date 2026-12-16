@@ -2,15 +2,13 @@ import { Show } from "solid-js"
 import { format } from "../../model/format.ts"
 import type { Period } from "../../model/period.ts"
 import type { Metric, ModelInfo } from "../../types.ts"
-import { Indexing } from "../states/notices.tsx"
 import { PixelDigits } from "../states/pixel-digits.tsx"
 import { PeriodPill } from "./period-pill.tsx"
 import { UnitToggle } from "./unit-toggle.tsx"
 
 /**
  * The hero: the total as pixels, then the caption. The period pill sits centred under the number;
- * the unit toggle and the focused model hang to its right, so they never move the pill. The
- * indexing notice hangs under the caption.
+ * the unit toggle and the focused model hang to its right, so they never move the pill.
  */
 export function Hero(props: {
   total: number
@@ -18,8 +16,6 @@ export function Hero(props: {
   period: Period
   now: number
   selected?: ModelInfo
-  /** The shown totals are partial: the notice sits in the caption row. */
-  indexing?: boolean
   onPeriod: (p: Period) => void
   onMetric: (m: Metric) => void
 }) {
@@ -34,9 +30,6 @@ export function Hero(props: {
           <UnitToggle metric={props.metric} onToggle={props.onMetric} />
           <Show when={props.selected}>{(m) => <span>· {m().id}</span>}</Show>
         </span>
-        <Show when={props.indexing}>
-          <Indexing />
-        </Show>
       </div>
     </section>
   )

@@ -16,18 +16,6 @@ export function EmptyRange(props: { name: string }) {
   return <p class="tu-dim tu-empty">No usage · {props.name}</p>
 }
 
-/**
- * The shown data is partial: older days are still being indexed, so totals can still rise. It is out
- * of the flow (its place is reserved by CSS in the row it sits on), so showing it never moves content.
- */
-export function Indexing() {
-  return (
-    <span class="tu-indexing" role="status" title="Older days may be missing">
-      Indexing older days…
-    </span>
-  )
-}
-
 /** The selected machine is offline: nothing is loaded from it until it answers again. */
 export function OfflineNotice(props: { machine: Machine; retry: () => void }) {
   const reason = () => (props.machine.reason ? `: ${props.machine.reason}` : "")

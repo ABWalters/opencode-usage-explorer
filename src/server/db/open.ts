@@ -24,8 +24,8 @@ export function resolvedPath(path: string): string {
 }
 
 /**
- * Memory-maps the file for reads, which speeds up a cold scan of the rollup source. Read-only, so
- * it cannot change the file.
+ * Memory-maps the file for reads, which speeds up a cold scan of a long history. Read-only, so it
+ * cannot change the file.
  */
 const MMAP_BYTES = 256 * 1024 * 1024
 

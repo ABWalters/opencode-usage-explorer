@@ -33,7 +33,6 @@ export const totalsOf = (models: string[], rows: Slice[], now = 0): Totals => ({
   now,
   models: models.map(model),
   rows,
-  complete: true,
 })
 
 export const unavailable = { type: "rpc.unavailable", message: "no usage rpc" }

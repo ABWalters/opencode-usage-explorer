@@ -85,18 +85,10 @@ function Body(props: { data: Accessor<Totals>; usage: Usage }) {
         period={ui.period()}
         now={props.data().now}
         selected={model.selected()}
-        indexing={totals.indexing() && (ui.view() !== "sessions" || !model.hasUsage())}
         onPeriod={ui.setPeriod}
         onMetric={ui.setMetric}
       />
-      <Show
-        when={model.hasUsage()}
-        fallback={
-          <Show when={!totals.indexing()}>
-            <EmptyRange name={model.rng().name} />
-          </Show>
-        }
-      >
+      <Show when={model.hasUsage()} fallback={<EmptyRange name={model.rng().name} />}>
         <Show
           when={ui.view() === "sessions"}
           fallback={

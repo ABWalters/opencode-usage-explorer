@@ -6,7 +6,6 @@ import { type Fake, fakeSource, hostA, hostB, hostBTotals, unavailable } from ".
 const hostBSessions: SessionsData = {
   sessions: [],
   total: { tokens: 0, cost: 0 },
-  complete: true,
 }
 const hostBSession: SessionSummary = {
   id: "ses_1",

@@ -5,9 +5,10 @@ import type { ModelInfo, Slice } from "../src/types.ts"
 import { MODELS_MAX } from "../src/wire/shared.ts"
 import { SLICES_MAX } from "../src/wire/totals.ts"
 import { validOutput } from "./contract-kit.ts"
-import { DAY, totalsAt } from "./usage-kit.ts"
+import { totalsAt } from "./usage-kit.ts"
 import { fixture, tokens } from "./server-fixture.ts"
 
+const DAY = 24 * 60 * 60 * 1000
 const NOW = Date.UTC(2026, 10, 10, 15, 30)
 const models = (n: number): ModelInfo[] =>
   Array.from({ length: n }, (_, i) => ({ key: `p/m${i}`, provider: "p", id: `m${i}` }))
