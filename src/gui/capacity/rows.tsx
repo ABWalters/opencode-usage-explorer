@@ -1,16 +1,8 @@
 import { For, Show } from "solid-js"
 import { span } from "../../model/duration.ts"
-import {
-  clock,
-  LABEL,
-  LONG,
-  NAMES,
-  okWindows,
-  problem,
-  toneOf,
-  unavailable,
-} from "../../model/capacity.ts"
+import { clock, okWindows, toneOf } from "../../model/capacity.ts"
 import type { LimitWindow, ProviderCapacity } from "../../wire/capacity.ts"
+import { LABEL, LONG, NAMES, problemText, unavailableText } from "../copy/capacity.ts"
 import { RetryButton } from "../ui/retry.tsx"
 import { Meter } from "./meter.tsx"
 
@@ -51,7 +43,7 @@ function Reached(props: { w: LimitWindow; now: number }) {
 
 /** A provider whose read failed: why, with a retry where trying again can help. */
 function Problem(props: { p: Extract<ProviderCapacity, { state: "error" }>; retry: () => void }) {
-  const why = () => problem(props.p)
+  const why = () => problemText(props.p)
   return (
     <span class="cap-problem">
       <span>{why().text}</span>
@@ -67,7 +59,7 @@ const failed = (p: ProviderCapacity) => (p.state === "error" ? p : undefined)
 /** One provider: its windows, or why it has none. A provider with no limits at all is disabled. */
 export function ProviderRow(props: { p: ProviderCapacity; retry: () => void } & Reading) {
   const windows = () => okWindows(props.p)
-  const off = () => unavailable(props.p)
+  const off = () => unavailableText(props.p)
   return (
     <div
       class="cap-row"

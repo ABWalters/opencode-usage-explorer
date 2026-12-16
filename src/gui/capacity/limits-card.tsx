@@ -1,8 +1,9 @@
 import { For, Show } from "solid-js"
 import { span } from "../../model/duration.ts"
-import { NAMES, okWindows, SHORT, tightest, toneOf, unavailable } from "../../model/capacity.ts"
-import { staleNote } from "../../model/ring.ts"
+import { okWindows, tightest, toneOf } from "../../model/capacity.ts"
 import type { ProviderCapacity } from "../../wire/capacity.ts"
+import { NAMES, SHORT, unavailableText } from "../copy/capacity.ts"
+import { staleNote } from "../copy/ring.ts"
 import type { Limits } from "../state/use-capacity.ts"
 import { Refresh } from "./refresh.tsx"
 import { ProviderRow } from "./rows.tsx"
@@ -10,7 +11,7 @@ import { ProviderRow } from "./rows.tsx"
 /** One provider, one line: a tone dot, its tightest window and when it resets. */
 function Line(props: { p: ProviderCapacity; now: number; stale: boolean }) {
   const w = () => tightest(okWindows(props.p))
-  const off = () => unavailable(props.p)
+  const off = () => unavailableText(props.p)
   const tone = () => (props.stale ? "stale" : toneOf(w()?.used ?? 0))
   return (
     <div class="tu-tip-line" data-provider={props.p.id} data-tone={w() ? tone() : "off"}>

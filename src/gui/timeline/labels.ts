@@ -1,4 +1,4 @@
-import { modelColor } from "../../model/colors.ts"
+import { modelColor } from "../ui/model-color.ts"
 import type { Lane } from "../../model/timeline.ts"
 import type { Metric } from "../../model/unit.ts"
 

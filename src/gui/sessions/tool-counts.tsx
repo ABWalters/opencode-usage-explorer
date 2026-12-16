@@ -1,5 +1,5 @@
 import { For, Show } from "solid-js"
-import { modelColor } from "../../model/colors.ts"
+import { modelColor } from "../ui/model-color.ts"
 import type { SessionDetail } from "../../model/session-detail.ts"
 
 /** The session's most-used tools, as share bars (top five): what shows without per-call data. */

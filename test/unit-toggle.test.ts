@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { createRoot } from "solid-js"
 import { createUi } from "../src/gui/state/ui.ts"
-import { unitToggle } from "../src/model/unit.ts"
+import { unitToggle } from "../src/gui/copy/unit.ts"
 
 describe("the unit toggle", () => {
   test("a click names the other unit, and switching twice returns", () => {

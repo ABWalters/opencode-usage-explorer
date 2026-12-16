@@ -1,6 +1,7 @@
 import { Show } from "solid-js"
 import type { Range } from "../../model/range.ts"
 import type { Metric } from "../../model/unit.ts"
+import { rangeName } from "../copy/period.ts"
 import type { ModelInfo } from "../../wire/shared.ts"
 import type { SessionsState } from "../state/use-sessions.ts"
 import { heatWeeks } from "../state/ui.ts"
@@ -43,7 +44,7 @@ export function Sessions(props: {
           </Show>
           <p class="tu-field-note tu-dim">
             <span class="tu-field-note-text">
-              {`${count()} sessions · ${props.range.name} · block area = ${props.metric}`}
+              {`${count()} sessions · ${rangeName(props.range)} · block area = ${props.metric}`}
             </span>
           </p>
           <Grid

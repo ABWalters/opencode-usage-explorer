@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { rangeName } from "../src/gui/copy/period.ts"
 import { rangeFor } from "../src/model/range.ts"
 import { zoneOf } from "../src/model/zone.ts"
 import { NOW } from "./fixtures.ts"
@@ -16,7 +17,7 @@ describe("rangeFor", () => {
   for (const [basis, span, name, bar, count, start] of cases) {
     test(`${basis} ${span}`, () => {
       const r = rangeFor(basis, span, NOW)
-      expect(r.name).toBe(name)
+      expect(rangeName(r)).toBe(name)
       expect(r.bar).toBe(bar)
       expect(r.buckets).toHaveLength(count)
       expect(r.start).toBe(start)

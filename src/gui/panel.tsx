@@ -1,34 +1,24 @@
 import { type Accessor, type JSX, Show } from "solid-js"
 import type { Totals } from "../wire/totals.ts"
-import type { UsageApi } from "../fleet/types.ts"
 import { Header } from "./header/header.tsx"
 import { Hero } from "./header/hero.tsx"
 import { Sessions } from "./sessions/sessions.tsx"
 import { createTotalsModel, type TotalsModel } from "./state/totals-model.ts"
-import { type Usage, useUsage } from "./state/use-usage.ts"
+import { type Usage, type UsageOptions, useUsage } from "./state/use-usage.ts"
+import { rangeName } from "./copy/period.ts"
 import { EmptyRange, LoadError, OfflineNotice } from "./states/notices.tsx"
 import { TotalsSkeleton } from "./states/skeleton.tsx"
 import { FailedNotice } from "./ui/failed.tsx"
 import { TotalsSections } from "./totals/totals.tsx"
 
-type UsageViewProps = {
-  api: UsageApi
+type UsageViewProps = UsageOptions & {
   /** CSS font family for the view. Falls back to the system monospace. */
   font?: string
-  /** While this returns false, nothing is loaded and timers stop. Defaults to always visible. */
-  visible?: () => boolean
-  refreshMs?: number
-  /** A change in this value reloads the totals at once (e.g. a machine came or went). */
-  refreshOn?: () => unknown
-  /** The view on first mount; the header switches it afterwards. Defaults to Totals. */
-  view?: "totals" | "sessions"
-  /** The machine (server id) on first mount; the selector switches it afterwards. Defaults to local. */
-  machine?: string
 }
 
 /** A self-contained token usage view. Takes no host context, so it also mounts in a plain browser page. */
 export function UsageView(props: UsageViewProps) {
-  const usage = useUsage(props.api, props, props.view, props.machine)
+  const usage = useUsage(props)
   const { ui, totals } = usage
   return (
     <div
@@ -88,7 +78,7 @@ function Body(props: { data: Accessor<Totals>; usage: Usage }) {
         onPeriod={ui.setPeriod}
         onMetric={ui.setMetric}
       />
-      <Show when={model.hasUsage()} fallback={<EmptyRange name={model.rng().name} />}>
+      <Show when={model.hasUsage()} fallback={<EmptyRange name={rangeName(model.rng())} />}>
         <Show
           when={ui.view() === "sessions"}
           fallback={

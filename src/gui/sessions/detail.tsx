@@ -1,8 +1,9 @@
 import { createUniqueId, Show } from "solid-js"
-import { modelColor } from "../../model/colors.ts"
+import { modelColor } from "../ui/model-color.ts"
 import { fmtDayTime } from "../../model/dates.ts"
 import { type DetailTab, detailTabs, resolveTab } from "../../model/detail-tabs.ts"
 import { duration } from "../../model/duration.ts"
+import { rangeName } from "../copy/period.ts"
 import { compact, usd, valueText } from "../../model/format.ts"
 import type { Range } from "../../model/range.ts"
 import type { Metric } from "../../model/unit.ts"
@@ -85,7 +86,7 @@ function DetailBody(props: BodyProps) {
         </span>
         <Show when={partial()}>
           <span class="tu-dim">
-            {inRangeText()} of this · {props.range.name}
+            {inRangeText()} of this · {rangeName(props.range)}
           </span>
         </Show>
       </div>

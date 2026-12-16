@@ -12,11 +12,9 @@ export type Period = { basis: Basis; span: Span; offset: number }
 /** Rolling week: the last 7 days, ending now. */
 export const DEFAULT_PERIOD: Period = { basis: "relative", span: "week", offset: 0 }
 
-/** The pill's two menu groups, in order, each with its three spans (short to long). */
-export const PERIOD_GROUPS: { basis: Basis; title: string; label: string }[] = [
-  { basis: "relative", title: "Rolling · ends now", label: "Rolling" },
-  { basis: "calendar", title: "Calendar · fixed dates", label: "Calendar" },
-]
+/** The pill's two menu groups, in order. */
+export const PERIOD_BASES: Basis[] = ["relative", "calendar"]
+/** The spans of each group, short to long. */
 export const PERIOD_SPANS: Span[] = ["day", "week", "month"]
 
 /** Rolling ranges end now and do not step; calendar ranges step one span at a time. */
@@ -33,26 +31,18 @@ export function stepPeriod(p: Period, dir: -1 | 1): Period {
 export const samePeriod = (a: Period, b: Period) =>
   a.basis === b.basis && a.span === b.span && a.offset === b.offset
 
-type PeriodLabel = { name: string; dates: string; text: string }
-
-/** "Last 7 days · 20 – 26 Nov": the name and the real dates behind it. */
-export function periodLabel(p: Period, now: number): PeriodLabel {
+/** The real dates a period covers: "20 – 26 Nov", "9 Nov 16:00 – 10 Nov 15:30", "Oct 2026". */
+export function periodDates(p: Period, now: number): string {
   const r = rangeFor(p.basis, p.span, now, p.offset)
-  const name = r.name.charAt(0).toUpperCase() + r.name.slice(1)
   const a = new Date(r.start)
   const b = new Date(r.end)
-  let dates: string
   if (p.span === "day") {
-    dates = p.basis === "relative" ? `${stamp(r.start)} – ${stamp(r.end)}` : shortDate(r.start)
-  } else if (p.span === "month" && p.basis === "calendar" && p.offset < 0) {
-    dates = `${MONTHS[a.getMonth()]} ${a.getFullYear()}`
-  } else if (a.getDate() === b.getDate() && a.getMonth() === b.getMonth()) {
-    dates = shortDate(r.end)
-  } else {
-    dates =
-      a.getMonth() === b.getMonth()
-        ? `${a.getDate()} – ${shortDate(r.end)}`
-        : `${shortDate(r.start)} – ${shortDate(r.end)}`
+    return p.basis === "relative" ? `${stamp(r.start)} – ${stamp(r.end)}` : shortDate(r.start)
   }
-  return { name, dates, text: `${name} · ${dates}` }
+  if (p.span === "month" && p.basis === "calendar" && p.offset < 0) {
+    return `${MONTHS[a.getMonth()]} ${a.getFullYear()}`
+  }
+  if (a.getDate() === b.getDate() && a.getMonth() === b.getMonth()) return shortDate(r.end)
+  if (a.getMonth() === b.getMonth()) return `${a.getDate()} – ${shortDate(r.end)}`
+  return `${shortDate(r.start)} – ${shortDate(r.end)}`
 }

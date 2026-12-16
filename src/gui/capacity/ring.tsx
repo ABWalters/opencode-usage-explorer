@@ -1,5 +1,6 @@
 import { type JSX, Match, Show, Switch, splitProps } from "solid-js"
-import { arcShare, describeRing, hasArc, type RingReading } from "../../model/ring.ts"
+import { arcShare, hasArc, type RingReading } from "../../model/ring.ts"
+import { describeRing } from "../copy/ring.ts"
 import { ToneIcon } from "./icons.tsx"
 
 const R = 12

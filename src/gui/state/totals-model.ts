@@ -5,8 +5,9 @@ import { heatmap } from "../../model/heatmap.ts"
 import { type Range, rangeFor } from "../../model/range.ts"
 import { rowsIn, rowValue } from "../../model/rows.ts"
 import type { Totals } from "../../wire/totals.ts"
+import { unitToggle } from "../copy/unit.ts"
 import { heatWeeks, type Ui } from "./ui.ts"
-import { unitToggle, valueOf } from "../../model/unit.ts"
+import { valueOf } from "../../model/unit.ts"
 
 /** Everything the Totals view draws, derived from one Totals load and the picks in `ui`. */
 export function createTotalsModel(data: Accessor<Totals>, ui: Ui) {

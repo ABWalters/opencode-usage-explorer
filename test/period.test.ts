@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test"
+import { periodLabel } from "../src/gui/copy/period.ts"
 import {
   canStepBack,
   canStepForward,
   DEFAULT_PERIOD,
   type Period,
-  periodLabel,
   stepPeriod,
 } from "../src/model/period.ts"
 import { rangeFor } from "../src/model/range.ts"

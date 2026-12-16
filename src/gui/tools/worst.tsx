@@ -1,7 +1,7 @@
 import { For, Show } from "solid-js"
-import { fmtCount } from "../../model/tools/format.ts"
-import { WORST } from "../../model/tools/rank.ts"
+import { WORST, WORST_COUNT } from "../../model/tools/rank.ts"
 import type { ToolMetric } from "../../model/tools/types.ts"
+import { fmtCount, worstHead } from "../copy/tools.ts"
 import { createLoad } from "../state/load.ts"
 import type { ListFn } from "../state/use-tool-calls.ts"
 import { RetryButton } from "../ui/retry.tsx"
@@ -27,13 +27,13 @@ export function Worst(props: {
       tool: props.tool,
       group: props.group,
       offset: 0,
-      limit: 3,
+      limit: WORST_COUNT,
     }),
     (query) => props.list(query),
   )
   return (
     <li class="tc-worst">
-      <span class="tu-dim">{WORST[props.m].head}</span>
+      <span class="tu-dim">{worstHead(props.m)}</span>
       <Show
         when={page.data()}
         fallback={
@@ -60,7 +60,7 @@ export function Worst(props: {
           </ul>
         )}
       </Show>
-      <Show when={props.n > 3}>
+      <Show when={props.n > WORST_COUNT}>
         <button type="button" class="tc-link" onClick={props.onSeeAll}>
           See all {fmtCount(props.n)} →
         </button>

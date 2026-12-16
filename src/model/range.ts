@@ -17,20 +17,10 @@ export type Range = {
   end: number
   bar: "day" | "hour"
   buckets: Bucket[]
-  /** What the range is called in copy, lower case. */
-  name: string
-}
-
-const NAMES: Record<Basis, Record<Span, string>> = {
-  relative: { month: "last 30 days", week: "last 7 days", day: "last 24 hours" },
-  calendar: { month: "this month", week: "this week", day: "today" },
-}
-const UNIT: Record<Span, string> = { month: "month", week: "week", day: "day" }
-
-/** A calendar period that is over: "yesterday", "last week", "3 months ago". */
-function pastName(span: Span, offset: number): string {
-  if (offset === -1) return span === "day" ? "yesterday" : `last ${UNIT[span]}`
-  return `${-offset} ${UNIT[span]}s ago`
+  basis: Basis
+  span: Span
+  /** Calendar periods back from the current one (-1 = the one before); 0 for rolling ranges. */
+  offset: number
 }
 
 /** Where the range starts and ends (ms, inclusive). Only calendar ranges can lie in the past. */
@@ -93,12 +83,13 @@ export function rangeFor(basis: Basis, span: Span, now: number, offset = 0): Ran
       })
     }
   }
-  const past = basis === "calendar" && offset < 0
   return {
     start,
     end,
     bar: span === "day" ? "hour" : "day",
     buckets,
-    name: past ? pastName(span, offset) : NAMES[basis][span],
+    basis,
+    span,
+    offset: basis === "calendar" ? offset : 0,
   }
 }

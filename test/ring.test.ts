@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { toneOf } from "../src/model/capacity.ts"
-import { arcShare, describeRing, hasArc, readingOf, staleNote } from "../src/model/ring.ts"
+import { arcShare, hasArc, readingOf } from "../src/model/ring.ts"
+import { describeRing, staleNote } from "../src/gui/copy/ring.ts"
 import type { ProviderCapacity } from "../src/wire/capacity.ts"
 
 const ok = (used: number, id: "claude" | "codex" = "claude"): ProviderCapacity => ({

@@ -1,11 +1,10 @@
 import { createMemo, createSignal, For, Show } from "solid-js"
 import { fmtDayTime } from "../../model/dates.ts"
 import { fmtMs } from "../../model/duration.ts"
-import { callsHead, fmtCallTokens } from "../../model/tools/format.ts"
-import { SORTS } from "../../model/tools/rank.ts"
 import { isSub } from "../../model/tools/types.ts"
 import type { Call, SortKey } from "../../wire/tools.ts"
 import type { ToolAgg } from "../../wire/tools.ts"
+import { callsHead, fmtCallTokens, SORT_ITEMS } from "../copy/tools.ts"
 import { RANK_PAGE, type Ranking, useRanked } from "../state/use-ranked.ts"
 import type { ListFn } from "../state/use-tool-calls.ts"
 import { FailedNotice } from "../ui/failed.tsx"
@@ -63,7 +62,7 @@ export function Ranked(props: {
           {(head) => <span class="tu-dim">{head()}</span>}
         </Show>
       </div>
-      <Seg label="Rank by" items={SORTS} value={sort()} onPick={pickSort} />
+      <Seg label="Rank by" items={SORT_ITEMS} value={sort()} onPick={pickSort} />
       <div class="tc-filters">
         <select aria-label="Tool" value={tool()} onChange={(e) => pickTool(e.currentTarget.value)}>
           <option value="">All tools</option>

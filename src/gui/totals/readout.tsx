@@ -1,6 +1,6 @@
 import { For } from "solid-js"
 import type { BucketTotals } from "../../model/buckets.ts"
-import { modelColor } from "../../model/colors.ts"
+import { modelColor } from "../ui/model-color.ts"
 import { format } from "../../model/format.ts"
 import type { Metric } from "../../model/unit.ts"
 import type { ModelInfo } from "../../wire/shared.ts"

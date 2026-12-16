@@ -5,6 +5,7 @@ import { percent, valueText } from "../../model/format.ts"
 import type { Lane } from "../../model/timeline.ts"
 import type { Metric } from "../../model/unit.ts"
 import type { ModelInfo } from "../../wire/shared.ts"
+import { NO_ACTIVITY_IN_RANGE } from "../copy/activity.ts"
 import { laneColor, laneInitial, laneName, unitOf } from "./labels.ts"
 
 /** The hovered (or pinned) lane's details, under the timeline. */
@@ -45,7 +46,7 @@ export function Card(props: { lane: Lane | undefined; models: ModelInfo[]; metri
               {" · "}
               {l().ran
                 ? `ran ${elapsed((l().last as number) - (l().first as number))}`
-                : "sent nothing in range"}
+                : NO_ACTIVITY_IN_RANGE}
               <Show when={l().ran && l().depth > 0}>{` · ${stamp(l().first as number)}`}</Show>
             </p>
           </div>

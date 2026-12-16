@@ -1,7 +1,8 @@
 import { createMemo, createSignal, For, Show } from "solid-js"
-import { byMetric, METRICS, peakOf } from "../../model/tools/aggregate.ts"
+import { byMetric, peakOf } from "../../model/tools/aggregate.ts"
 import { isShell, SUBAGENT, type ToolMetric } from "../../model/tools/types.ts"
 import type { ToolBreakdown } from "../../wire/tools.ts"
+import { METRIC_ITEMS } from "../copy/tools.ts"
 import { TOP_ROWS } from "../state/ui.ts"
 import type { ListFn } from "../state/use-tool-calls.ts"
 import { Groups } from "./groups.tsx"
@@ -33,7 +34,7 @@ export function Breakdown(props: {
   return (
     <div class="tc-stack">
       <div class="tc-bar-row">
-        <Seg label="Metric" items={METRICS} value={metric()} onPick={setMetric} />
+        <Seg label="Metric" items={METRIC_ITEMS} value={metric()} onPick={setMetric} />
         <button type="button" class="tc-link" onClick={() => props.onSeeAll()}>
           Ranked calls →
         </button>

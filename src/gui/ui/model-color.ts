@@ -1,3 +1,8 @@
+/**
+ * Model colours as CSS custom-property strings. GUI presentation only: the model never names
+ * colours, so nothing under src/model or src/server imports this file.
+ */
+
 /** The fallback colour of a session or lane with no model. A defined token, never `var(--tu-m-1)`. */
 const NO_MODEL = "var(--muted)"
 

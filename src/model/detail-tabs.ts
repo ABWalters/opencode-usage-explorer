@@ -2,14 +2,14 @@ import type { SessionDetail } from "./session-detail.ts"
 
 export type DetailTab = "drivers" | "timeline" | "tools"
 
-export type TabState = { id: DetailTab; label: string; enabled: boolean }
+export type TabState = { id: DetailTab; enabled: boolean }
 
 /** Which tabs the session detail offers, and whether each has anything to show. */
 export function detailTabs(d: SessionDetail, dayCount: number): TabState[] {
   return [
-    { id: "drivers", label: "Cost drivers", enabled: d.tokens > 0 || d.cost > 0 },
-    { id: "timeline", label: "Timeline", enabled: dayCount > 1 || d.agents.length > 1 },
-    { id: "tools", label: "Tool calls", enabled: d.tools.length > 0 },
+    { id: "drivers", enabled: d.tokens > 0 || d.cost > 0 },
+    { id: "timeline", enabled: dayCount > 1 || d.agents.length > 1 },
+    { id: "tools", enabled: d.tools.length > 0 },
   ]
 }
 

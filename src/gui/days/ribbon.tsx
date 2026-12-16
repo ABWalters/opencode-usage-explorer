@@ -3,6 +3,7 @@ import { dayName, shortDate, WEEKDAYS, weekday } from "../../model/dates.ts"
 import { type Day, weeksOf } from "../../model/days.ts"
 import { compact, usd } from "../../model/format.ts"
 import type { Metric } from "../../model/unit.ts"
+import { NO_ACTIVITY } from "../copy/activity.ts"
 import type { DayPicker } from "./use-day.ts"
 import { valueOf } from "../../model/unit.ts"
 
@@ -22,7 +23,7 @@ export function Ribbon(props: Props) {
   let scroller: HTMLDivElement | undefined
   const max = () => Math.max(1e-12, ...props.days.map((d) => valueOf(d, props.metric)))
   const label = (d: Day) =>
-    `${dayName(d.start)}, ${d.active ? (props.metric === "cost" ? usd(d.cost) : `${compact(d.tokens)} tokens`) : "no activity"}`
+    `${dayName(d.start)}, ${d.active ? (props.metric === "cost" ? usd(d.cost) : `${compact(d.tokens)} tokens`) : NO_ACTIVITY}`
 
   createEffect(() => {
     props.pick.current()

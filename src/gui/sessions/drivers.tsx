@@ -1,5 +1,5 @@
 import { For } from "solid-js"
-import { modelColor } from "../../model/colors.ts"
+import { modelColor } from "../ui/model-color.ts"
 import { compact, percent, usd } from "../../model/format.ts"
 import type { SessionDetail } from "../../model/session-detail.ts"
 

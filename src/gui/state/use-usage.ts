@@ -10,20 +10,24 @@ import { useMachines } from "./use-machines.ts"
 import { useSessions } from "./use-sessions.ts"
 import { useTotals } from "./use-totals.ts"
 
+export type UsageOptions = ScheduleOptions & {
+  api: UsageApi
+  /** The view on first mount; the header switches it afterwards. Defaults to Totals. */
+  view?: View
+  /** The machine (server id) on first mount; the selector switches it afterwards. Defaults to local. */
+  machine?: string
+}
+
 /**
  * Composes the usage state. The only module handed a `UsageApi`: it passes each request on to the
- * state that needs it, and nothing else reads the API. `initialView` and `initialMachine` are read
+ * state that needs it, and nothing else reads the API. `view` and `machine` are read
  * once, at mount. Plan limits load on their own schedule: the machine does not matter to them.
  * Every refresh probes the machines, then loads the selected one's Totals.
  */
-export function useUsage(
-  api: UsageApi,
-  options: ScheduleOptions,
-  initialView?: View,
-  initialMachine?: string,
-) {
-  const ui = createUi(initialView)
-  const [chosen, setChosen] = createSignal<string | undefined>(initialMachine)
+export function useUsage(options: UsageOptions) {
+  const { api } = options
+  const ui = createUi(options.view)
+  const [chosen, setChosen] = createSignal<string | undefined>(options.machine)
   const fleet = useMachines(() => api.machines())
   const selected = createMemo(() => pickServer(chosen(), fleet.machines(), api.defaultServer()))
   const machine = createMemo(() => fleet.machines().find((m) => m.server === selected()))

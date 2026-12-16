@@ -1,5 +1,4 @@
 import type { ProviderCapacity } from "../wire/capacity.ts"
-import { pad } from "./dates.ts"
 import { okWindows, overall, type PillTone, tightest } from "./capacity.ts"
 
 /** What the ring shows: its tone, and the share used by the tightest window across providers. */
@@ -22,20 +21,3 @@ export const hasArc = (r: RingReading): boolean =>
 
 /** The arc's share of the ring, capped at the whole ring. */
 export const arcShare = (r: RingReading): number => Math.min(100, Math.max(0, r.used ?? 0))
-
-/** The tooltip's note when the numbers are old: the failed refresh, and the local time of the last
- * good read (omitted when there was none). */
-export function staleNote(readAt: number | undefined): string {
-  if (readAt === undefined) return "Couldn't refresh"
-  const at = new Date(readAt)
-  return `Couldn't refresh · last updated ${pad(at.getHours())}:${pad(at.getMinutes())}`
-}
-
-/** The ring's accessible name. */
-export function describeRing(r: RingReading): string {
-  if (r.tone === "loading") return "Plan limits, loading"
-  if (r.tone === "stale") return "Plan limits, refresh failed"
-  if (r.tone === "error" || r.used === undefined) return "Plan limits, unavailable"
-  if (r.tone === "reached") return "Plan limits, limit reached"
-  return `Plan limits, ${Math.round(r.used)}% used in the tightest window`
-}

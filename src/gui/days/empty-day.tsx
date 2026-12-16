@@ -1,6 +1,7 @@
 import { Show } from "solid-js"
 import { dayName } from "../../model/dates.ts"
 import type { Day } from "../../model/days.ts"
+import { noActivityOn } from "../copy/activity.ts"
 
 type Props = {
   /** Start of the empty day, ms. */
@@ -14,7 +15,7 @@ type Props = {
 export function EmptyDay(props: Props) {
   return (
     <div class="tu-day-empty">
-      <b>Nothing ran on {dayName(props.day)}</b>
+      <b>{noActivityOn(dayName(props.day))}</b>
       <span class="tu-dim">No messages that day.</span>
       <div class="tu-day-go">
         <Show when={props.before}>

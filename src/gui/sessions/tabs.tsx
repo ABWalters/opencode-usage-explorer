@@ -1,5 +1,6 @@
 import { For } from "solid-js"
 import { type DetailTab, type TabState, tabAfterKey } from "../../model/detail-tabs.ts"
+import { emptyTabTitle, TAB_LABEL } from "../copy/tabs.ts"
 
 type Props = {
   tabs: TabState[]
@@ -40,10 +41,10 @@ export function DetailTabs(props: Props) {
             aria-controls={`${props.idBase}-panel`}
             tabindex={t.id === props.active ? 0 : -1}
             disabled={!t.enabled}
-            title={t.enabled ? undefined : `No ${t.label.toLowerCase()} in this session`}
+            title={t.enabled ? undefined : emptyTabTitle(t.id)}
             onClick={() => props.onPick(t.id)}
           >
-            {t.label}
+            {TAB_LABEL[t.id]}
           </button>
         )}
       </For>

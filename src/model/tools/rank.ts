@@ -8,18 +8,17 @@ const KEY: Record<SortKey, (c: Call) => number> = {
   newest: (c) => c.at,
 }
 
-export const SORTS: { id: SortKey; label: string }[] = [
-  { id: "slowest", label: "Slowest" },
-  { id: "largest", label: "Largest" },
-  { id: "newest", label: "Newest" },
-]
+/** The ways a call list can be ranked, in menu order. */
+export const SORT_KEYS: SortKey[] = ["slowest", "largest", "newest"]
 
 /** What a metric calls "worst": the latest calls, the slowest, the largest. */
-export const WORST: Record<ToolMetric, { sort: SortKey; head: string }> = {
-  calls: { sort: "newest", head: "Latest 3" },
-  time: { sort: "slowest", head: "Slowest 3" },
-  tokens: { sort: "largest", head: "Largest 3" },
+export const WORST: Record<ToolMetric, { sort: SortKey }> = {
+  calls: { sort: "newest" },
+  time: { sort: "slowest" },
+  tokens: { sort: "largest" },
 }
+/** How many calls a "worst" list shows. */
+export const WORST_COUNT = 3
 
 type Filter = {
   /** Only this tool. Without one, subagents stay out. */

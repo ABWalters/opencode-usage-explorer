@@ -1,11 +1,6 @@
 import { createSignal, onCleanup, Show } from "solid-js"
-import {
-  canStepBack,
-  canStepForward,
-  type Period,
-  periodLabel,
-  stepPeriod,
-} from "../../model/period.ts"
+import { canStepBack, canStepForward, type Period, stepPeriod } from "../../model/period.ts"
+import { periodLabel } from "../copy/period.ts"
 import { Caret } from "./glyphs.tsx"
 import { PeriodMenu } from "./period-menu.tsx"
 

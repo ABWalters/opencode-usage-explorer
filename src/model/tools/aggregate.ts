@@ -2,11 +2,8 @@ import type { Agg } from "../../wire/tools.ts"
 import type { ToolMetric } from "./types.ts"
 import type { Call } from "../../wire/tools.ts"
 
-export const METRICS: { id: ToolMetric; label: string }[] = [
-  { id: "calls", label: "Calls" },
-  { id: "time", label: "Time" },
-  { id: "tokens", label: "Est. tokens" },
-]
+/** The metrics a breakdown ranks by, in menu order. */
+export const TOOL_METRICS: ToolMetric[] = ["calls", "time", "tokens"]
 
 const percentile = (sorted: number[], p: number) =>
   sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] ?? 0

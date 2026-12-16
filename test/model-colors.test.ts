@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { modelColor } from "../src/model/colors.ts"
+import { modelColor } from "../src/gui/ui/model-color.ts"
 
 describe("modelColor", () => {
   test("cycles through the eight model shades by index", () => {

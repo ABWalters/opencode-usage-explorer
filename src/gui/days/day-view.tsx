@@ -10,6 +10,7 @@ import type {
   SessionSummary,
 } from "../../wire/session.ts"
 import type { Metric } from "../../model/unit.ts"
+import { NO_ACTIVITY } from "../copy/activity.ts"
 import { heatWeeks } from "../state/ui.ts"
 import { Async } from "../ui/async.tsx"
 import { SubagentTimeline } from "../timeline/timeline.tsx"
@@ -117,7 +118,7 @@ function ReadOut(props: { day: Day; d: SessionDetail; metric: Metric }) {
   }
   return (
     <p class="tu-day-read">
-      <Show when={props.day.active} fallback={<span class="tu-dim">No activity</span>}>
+      <Show when={props.day.active} fallback={<span class="tu-dim">{NO_ACTIVITY}</span>}>
         <b>{usd(props.day.cost)}</b>
         <span class="tu-dim">
           {" "}

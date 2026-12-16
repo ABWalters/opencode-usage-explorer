@@ -1,11 +1,6 @@
 import { For } from "solid-js"
-import {
-  PERIOD_GROUPS,
-  PERIOD_SPANS,
-  type Period,
-  periodLabel,
-  samePeriod,
-} from "../../model/period.ts"
+import { PERIOD_SPANS, type Period, samePeriod } from "../../model/period.ts"
+import { PERIOD_GROUPS, periodLabel } from "../copy/period.ts"
 import { Check } from "./glyphs.tsx"
 
 /** Move focus between the menu's rows with the arrow keys. */

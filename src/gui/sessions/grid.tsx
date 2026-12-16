@@ -1,5 +1,5 @@
 import { For, type JSX, Show } from "solid-js"
-import { modelColor } from "../../model/colors.ts"
+import { modelColor } from "../ui/model-color.ts"
 import { fmtDay } from "../../model/dates.ts"
 import { valueText } from "../../model/format.ts"
 import type { Metric } from "../../model/unit.ts"

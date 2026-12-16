@@ -1,5 +1,5 @@
-import { unitToggle } from "../../model/unit.ts"
 import type { Metric } from "../../model/unit.ts"
+import { unitToggle } from "../copy/unit.ts"
 import { DollarGlyph, TokenGlyph } from "./glyphs.tsx"
 
 /**

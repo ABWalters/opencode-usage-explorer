@@ -1,4 +1,5 @@
 import type { Metric } from "../../model/unit.ts"
+import { rangeName } from "../copy/period.ts"
 import type { TotalsModel } from "../state/totals-model.ts"
 import { Plot } from "./plot.tsx"
 import { Readout } from "./readout.tsx"
@@ -14,7 +15,7 @@ export function ModelBars(props: {
     <section class="tu-chart" aria-label={`${props.model.unit()} by model over time`}>
       <div class="tu-section-head">
         <h2>
-          {props.model.unit()} per {props.model.bar()} · {props.model.rng().name}
+          {props.model.unit()} per {props.model.bar()} · {rangeName(props.model.rng())}
           {selected() ? ` · ${selected()?.id}` : ""}
         </h2>
       </div>

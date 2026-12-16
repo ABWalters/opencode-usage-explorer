@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { callsHead, fmtCalls } from "../src/model/tools/format.ts"
+import { callsHead, fmtCalls } from "../src/gui/copy/tools.ts"
 
 describe("call counts", () => {
   test("the noun agrees with the count", () => {
