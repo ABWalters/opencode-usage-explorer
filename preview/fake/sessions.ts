@@ -2,6 +2,7 @@ import { type SessionTally, topSessions } from "../../src/model/top-sessions.ts"
 import type { SessionsData, SessionsRequest } from "../../src/types.ts"
 import { CATALOG, type Fixture } from "../fixtures/model.ts"
 import { tokensOf } from "./model.ts"
+import { titleOf } from "../../src/model/session-title.ts"
 
 /** The fixture lists this many sessions per metric at most, so the grid stays readable in the preview. */
 const PER_METRIC = 8
@@ -12,7 +13,7 @@ export function sessionsOf(fx: Fixture, req: SessionsRequest): SessionsData {
   for (const s of fx.sessions) {
     const t: SessionTally = {
       id: s.id,
-      title: s.units[0]?.title || "Untitled session",
+      title: titleOf(s.units[0]?.title),
       tokens: 0,
       cost: 0,
       first: Infinity,

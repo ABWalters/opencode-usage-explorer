@@ -1,6 +1,7 @@
 import type { UnitInfo } from "../../../types.ts"
 import type { SessionMeta } from "./meta.ts"
 import { sessionTree } from "./tree.ts"
+import { titleOf } from "../../../model/session-title.ts"
 
 /**
  * The root's tree as units, root first, parents before children, each one's depth its parent's
@@ -21,7 +22,7 @@ export function treeUnits(
     return {
       s: 0,
       id,
-      title: s.title || "Untitled session",
+      title: titleOf(s.title),
       agent: s.agent || "",
       depth: depth.get(id) as number,
       parent: unitOf.get(s.parent_id ?? "") ?? -1,

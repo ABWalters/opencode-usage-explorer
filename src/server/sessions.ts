@@ -3,6 +3,7 @@ import type { SessionsData, SessionsRequest } from "../types.ts"
 import { SESSIONS_MAX } from "../wire/sessions.ts"
 import type { SessionUsage } from "./db/readers/sessions.ts"
 import { rootOf } from "./db/readers/meta.ts"
+import { titleOf } from "../model/session-title.ts"
 
 /**
  * The root sessions with the most usage, by tokens and by cost. Each session's usage rolls up to
@@ -20,7 +21,7 @@ export function rankSessions({ rows, meta }: SessionUsage, req: SessionsRequest)
     const root = rootOf(g.sid, parents)
     const t = byRoot.get(root) ?? {
       id: root,
-      title: titles.get(root) || "Untitled session",
+      title: titleOf(titles.get(root)),
       tokens: 0,
       cost: 0,
       first: g.first,

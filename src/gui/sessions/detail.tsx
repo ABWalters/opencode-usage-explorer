@@ -18,6 +18,7 @@ import { Drivers } from "./drivers.tsx"
 import { Facts } from "./facts.tsx"
 import { DetailTabs } from "./tabs.tsx"
 import { ToolCalls } from "./tool-calls.tsx"
+import { titleOf } from "../../model/session-title.ts"
 
 export type SessionDetailProps = {
   /** The list entry the detail belongs to: its in-range usage. */
@@ -68,7 +69,7 @@ function DetailBody(props: BodyProps) {
     <aside class="tu-detail" aria-label="Session detail">
       <DetailTabs tabs={tabs()} active={active()} idBase={idBase} onPick={props.onTab} />
       <div>
-        <h3>{props.summary.title || "Untitled session"}</h3>
+        <h3>{titleOf(props.summary.title)}</h3>
         <p class="tu-dim">
           <i style={{ background: color() }} />
           {model()?.id ?? "unknown model"} · {fmtDayTime(props.d.first)}

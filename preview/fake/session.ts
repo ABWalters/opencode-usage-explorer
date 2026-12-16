@@ -11,6 +11,7 @@ import type {
 } from "../../src/types.ts"
 import { CATALOG, type Fixture, type StoredRow, type StoredSession } from "../fixtures/model.ts"
 import { modelInfo } from "./model.ts"
+import { titleOf } from "../../src/model/session-title.ts"
 
 /** The Session call: one root session's summary, as the server builds it from the same rows. */
 export function sessionOf(fx: Fixture, req: SessionRequest): SessionSummary {
@@ -52,7 +53,7 @@ function datasetOf(fx: Fixture, req: SessionRequest): Dataset {
     }))
   const info: SessionInfo = {
     id: s.id,
-    title: s.units[0]?.title || "Untitled session",
+    title: titleOf(s.units[0]?.title),
     tools: s.tools,
     compactions: s.compactions,
   }

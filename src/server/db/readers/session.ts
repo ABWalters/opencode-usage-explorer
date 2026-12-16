@@ -4,6 +4,7 @@ import { readMeta, type SessionMeta } from "./meta.ts"
 import { createModelIndex } from "../../model-index.ts"
 import { readCompactions, readSessionRows, readToolCounts } from "./session-rows.ts"
 import { treeUnits } from "./session-units.ts"
+import { titleOf } from "../../../model/session-title.ts"
 
 type Window = { from: number; to: number }
 
@@ -50,7 +51,7 @@ export function sessionDataset(
   // counts the compactions among its own rows.
   const info: SessionInfo = {
     id: req.id,
-    title: (byId.get(req.id) as SessionMeta).title || "Untitled session",
+    title: titleOf((byId.get(req.id) as SessionMeta).title),
     tools: window ? {} : readToolCounts(db, ids),
     compactions: window ? inWindow : readCompactions(db, ids),
   }
