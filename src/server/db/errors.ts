@@ -4,6 +4,7 @@ const TESTED_OPENCODE = "2.4.2"
 type DbErrorCode =
   | "unsupported-schema"
   | "invalid-config"
+  | "database-missing"
   | "warming"
   | "query"
   | "timeout"
@@ -25,11 +26,20 @@ export class DbError extends Error {
 const CODES: readonly string[] = [
   "unsupported-schema",
   "invalid-config",
+  "database-missing",
   "warming",
   "query",
   "timeout",
   "worker-crashed",
 ]
+
+/** The one message for a database file that is not there; see `docs/configuration.md`. */
+export function missingDatabase(path: string): DbError {
+  return new DbError(
+    "database-missing",
+    `No OpenCode database at ${path}. Set the \`database\` option or start OpenCode once.`,
+  )
+}
 
 /** What crosses the Worker boundary for a failure: an `Error` itself does not survive it. */
 export type WireError = { code: string; message: string }

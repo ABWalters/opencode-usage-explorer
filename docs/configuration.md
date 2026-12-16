@@ -91,6 +91,7 @@ data. See "Supported OpenCode" in the README.
 | Message                                                             | Cause                                                | Fix                                          |
 | ------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------- |
 | "Invalid Usage Explorer option `<name>`: …"                         | An unknown option name, or a value of the wrong kind | Fix the plugin entry in your OpenCode config |
+| "No OpenCode database at `<path>`. Set the `database` option or …"  | The database file does not exist yet                 | Start OpenCode once, or set `database`       |
 | "This OpenCode version is not supported: `<item>` missing. …"       | OpenCode changed its database                        | Update Usage Explorer or OpenCode            |
 | "Reading usage history for the first time: `<n>` of `<total>` days" | The first fill of the cache is still running         | Wait. The next refresh or Retry asks again   |
 

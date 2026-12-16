@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs"
 import { hostname as osHostname } from "node:os"
 import { CONTRACT_VERSION } from "../wire/info.ts"
 import { summarize, summarizeDay } from "../model/summary.ts"
@@ -5,7 +6,7 @@ import type { CallsRequest, ToolCallsRequest } from "../tool-types.ts"
 import type { Dataset, Info, SessionDayRequest, SessionRequest, SessionsRequest } from "../types.ts"
 import { createDbClient } from "./db/client.ts"
 import type { CacheConfig } from "./db/day-cache.ts"
-import { withVersions } from "./db/errors.ts"
+import { missingDatabase, withVersions } from "./db/errors.ts"
 import { resolvedPath } from "./db/open.ts"
 import type { SessionUsage } from "./db/readers/sessions.ts"
 import type { QuarterRow } from "./db/readers/totals.ts"
@@ -39,12 +40,14 @@ export function createUsage(opts: UsageOptions) {
   const hostname = opts.hostname ?? osHostname
   const { path, cache } = opts
   const client = createDbClient({ path: () => path })
-  const read = <T>(name: string, input?: unknown): Promise<T> =>
-    opts.configError
-      ? Promise.reject(opts.configError)
-      : client.call<T>(name, input).catch((e) => {
-          throw withVersions(e, opts.openCodeVersion)
-        })
+  const read = <T>(name: string, input?: unknown): Promise<T> => {
+    if (opts.configError) return Promise.reject(opts.configError)
+    // Checked here, not in the Worker, so a missing file never reaches SQLite's own error.
+    if (!existsSync(path)) return Promise.reject(missingDatabase(path))
+    return client.call<T>(name, input).catch((e) => {
+      throw withVersions(e, opts.openCodeVersion)
+    })
+  }
   const rates = async () => [...parseRates(await opts.listModels().catch(() => []))]
   const dataset = async (req: SessionRequest, window?: SessionInput["window"]) =>
     read<Dataset>("session", {

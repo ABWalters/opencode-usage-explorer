@@ -78,6 +78,16 @@ The system SHALL check the options once, at startup. For an unknown option or a 
 - **WHEN** a data view is opened
 - **THEN** the panel shows one message that names the option `cache` and says it expects `true`, `false` or a folder path
 
+### Requirement: Database file missing `usage.database-missing`
+
+The system SHALL answer every data call, when the database file it would read does not exist, with one `database-missing` error whose message is `No OpenCode database at <path>. Set the \`database\` option or start OpenCode once.`It SHALL NOT pass on a raw SQLite error. It SHALL keep answering`info`.
+
+#### Scenario: Database file not there
+
+- **GIVEN** the database file at the resolved path does not exist
+- **WHEN** a data view is opened
+- **THEN** the panel shows that one message with the path, and no SQLite error text
+
 ### Requirement: Usage counted from assistant messages `usage.counts-assistant`
 
 The system SHALL count usage from assistant and compaction messages only.
