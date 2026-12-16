@@ -71,7 +71,7 @@ function segments(line: string): Array<string> {
 }
 
 const words = (seg: string) => seg.match(/"[^"]*"?|'[^']*'?|\S+/g) ?? []
-const unquote = (t: string) => t.replace(/^["']|["']$/g, "")
+const unquote = (t: string) => t.replaceAll(/^["']|["']$/g, "")
 const base = (t: string) =>
   unquote(t)
     .replace(/[)};]+$/, "")

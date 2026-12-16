@@ -65,7 +65,7 @@ export function resolveConfig(raw: unknown, host: HostFacts = {}): Config {
     !channel ||
     SHARED_DB_CHANNELS.includes(channel) ||
     ["1", "true"].includes(env.OPENCODE_DISABLE_CHANNEL_DB ?? "")
-  const file = shared ? "opencode.db" : `opencode-${channel.replace(/[^a-zA-Z0-9._-]/g, "-")}.db`
+  const file = shared ? "opencode.db" : `opencode-${channel.replaceAll(/[^a-zA-Z0-9._-]/g, "-")}.db`
   const path = place(parsed.data.database ?? env.OPENCODE_DB ?? file, home, dataDir)
 
   return { path }
