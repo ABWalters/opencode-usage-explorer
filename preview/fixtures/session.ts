@@ -94,7 +94,7 @@ export function makeSession(
         cacheRead: ctx,
         cacheWrite: i === 0 || rng() < 0.15 ? int(2000, 18_000) : 0,
       }
-      rows.push({ ...row, cost: costOf(row, (CATALOG[k] as Catalog).price) })
+      rows.push({ ...row, cost: costOf(row, CATALOG[k].price) })
       if (compaction) {
         compactions++
       }

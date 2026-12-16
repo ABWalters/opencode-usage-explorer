@@ -32,7 +32,7 @@ function bigTree() {
       const cost = (n * 7) % 53 || 1
       const model = n % 3 === 0 ? small : opus
       const usage = tokens((n % 11) + 1, (n % 5) + 1)
-      f.msg(id as string, "assistant", START + day + j * 3 * HOUR, {
+      f.msg(id, "assistant", START + day + j * 3 * HOUR, {
         model,
         cost,
         tokens: usage,

@@ -66,7 +66,7 @@ export function sessionDetail(ds: Dataset, session: number): SessionDetail | nul
       continue
     }
     const bin = Math.min(ACTIVITY_BINS - 1, Math.floor(warp(r.t) * ACTIVITY_BINS))
-    activity[bin] = (activity[bin] as number) + 1
+    activity[bin] = activity[bin] + 1
   }
   return {
     first,

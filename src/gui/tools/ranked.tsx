@@ -106,7 +106,7 @@ export function Ranked(props: {
                   <Show when={sort() !== "newest" && top()}>
                     <Bar
                       part={v().n}
-                      whole={valueFor(top() as Call, sort()).n}
+                      whole={valueFor(top(), sort()).n}
                       warn={sort() === "slowest" && c.status === "timeout"}
                       wall={isSub(c)}
                     />

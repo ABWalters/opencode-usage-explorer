@@ -49,7 +49,7 @@ describe("totals bounds", () => {
     expect(rows.length).toBeGreaterThan(SLICES_MAX)
     const out = boundTotals(ms, rows)
     expect(out.rows.length).toBeLessThanOrEqual(SLICES_MAX)
-    const first = out.rows[0]?.t as number
+    const first = out.rows[0]?.t
     expect(out.rows.filter((r) => r.t === first)).toHaveLength(ms.length)
     expect(out.rows.at(-1)?.t).toBe(199 * DAY)
   })

@@ -50,7 +50,7 @@ export function Ribbon(props: Props) {
         <For each={weeksOf(props.days)}>
           {(week) => (
             <div class="tu-week" style={{ "--n": week.length }}>
-              <span class="tu-week-label tu-dim">{shortDate((week[0] as Day).start)}</span>
+              <span class="tu-week-label tu-dim">{shortDate(week[0].start)}</span>
               <div class="tu-dcells">
                 <For each={week}>
                   {(d) => (

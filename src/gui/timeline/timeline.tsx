@@ -1,5 +1,4 @@
 import { createMemo, createSignal, Show } from "solid-js"
-import type { JSX } from "solid-js"
 import type { SessionDetail } from "../../model/session-detail.ts"
 import { valueText } from "../../model/format.ts"
 import { timeline } from "../../model/timeline.ts"
@@ -57,10 +56,7 @@ export function SubagentTimeline(props: Props) {
   const card = (): Lane | undefined => hot() ?? pinnedLane(tl().lanes, shown().rowOf, pinned())
 
   return (
-    <div
-      class="tu-tl"
-      style={{ "--lane": `${LANE}px`, "--chip": `${CHIP}px` } as JSX.CSSProperties}
-    >
+    <div class="tu-tl" style={{ "--lane": `${LANE}px`, "--chip": `${CHIP}px` }}>
       <h4>
         Subagents
         <span class="tu-dim"> · {count() === 0 ? "none dispatched" : `${count()} dispatched`}</span>

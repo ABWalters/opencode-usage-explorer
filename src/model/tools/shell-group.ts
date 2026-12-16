@@ -35,7 +35,7 @@ function segments(line: string): Array<string> {
   let cur = ""
   let quote = ""
   for (let i = 0; i < line.length; i++) {
-    const ch = line[i] as string
+    const ch = line[i]
     if (quote) {
       cur += ch
       if (ch === quote) {
@@ -88,8 +88,8 @@ function unwrap(tokens: Array<string>): Array<string> {
       t = t.slice(1)
     } else if (WRAP.has(head)) {
       let i = 1
-      while (i < t.length && ((t[i] as string).startsWith("-") || ASSIGN.test(t[i] as string))) {
-        i += ["-n", "-u", "-g", "-s", "-k"].includes(t[i] as string) ? 2 : 1
+      while (i < t.length && (t[i].startsWith("-") || ASSIGN.test(t[i]))) {
+        i += ["-n", "-u", "-g", "-s", "-k"].includes(t[i]) ? 2 : 1
       }
       if (head === "timeout" || head === "nice") {
         if (/^\d/.test(t[i] ?? "")) {
@@ -107,16 +107,13 @@ function unwrap(tokens: Array<string>): Array<string> {
 function sub(bin: string, rest: Array<string>): Array<string> {
   const flagValue = (f: string) => FLAG_VALUE.has(f) || FLAG_VALUE_MORE.includes(f)
   let i = 0
-  while (
-    i < rest.length &&
-    ((rest[i] as string).startsWith("-") || (rest[i] as string)[0] === "+")
-  ) {
-    i += flagValue(rest[i] as string) ? 2 : 1
+  while (i < rest.length && (rest[i].startsWith("-") || rest[i][0] === "+")) {
+    i += flagValue(rest[i]) ? 2 : 1
   }
   const out: Array<string> = []
   const max = bin === "gh" ? 2 : 1
   while (out.length < max && WORD.test(unquote(rest[i] ?? ""))) {
-    out.push(unquote(rest[i++] as string))
+    out.push(unquote(rest[i++]))
   }
   return out
 }

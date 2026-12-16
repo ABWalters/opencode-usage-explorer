@@ -27,7 +27,7 @@ export function fromHost<Def>(servers: HostServers<Def>, def: Def): ServerSource
         compatible: ref.compatible,
         // The host types the handle from the definition's schemas loosely (any `Rpc.Definition`); the
         // wire schemas in `wire/contract.ts` are what the server answers, so this is the one trust point.
-        rpc: ref.client.rpc(def) as unknown as UsageRpc,
+        rpc: ref.client.rpc(def) as UsageRpc,
       }
     },
   }

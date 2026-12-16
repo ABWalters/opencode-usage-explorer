@@ -93,7 +93,7 @@ export function createDbClient(opts: DbClientOptions): DbClient {
           // A query that overran keeps the Worker busy: drop it so the next call starts fresh.
           retire(w)
         }, timeoutMs)
-        pending.set(id, { resolve: resolve as (v: unknown) => void, reject, timer })
+        pending.set(id, { resolve, reject, timer })
         w.postMessage({ id, name, path: opts.path(), input } satisfies Request)
       }),
     close: () => {

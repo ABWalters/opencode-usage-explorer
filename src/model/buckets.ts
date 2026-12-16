@@ -39,7 +39,7 @@ export function bucketTotals(
     }
     const b = out[cursor] as BucketTotals
     const v = rowValue(r, metric)
-    b.perModel[r.m] = (b.perModel[r.m] as number) + v
+    b.perModel[r.m] = b.perModel[r.m] + v
     b.total += v
   }
   return out
@@ -65,7 +65,7 @@ export function modelTotals(rows: Array<Slice>, modelCount: number): Array<Model
     cost: 0,
   }))
   for (const r of rows) {
-    const t = out[r.m] as ModelTotals
+    const t = out[r.m]
     t.input += r.input
     t.output += r.output + r.reasoning
     t.cache += r.cacheRead + r.cacheWrite

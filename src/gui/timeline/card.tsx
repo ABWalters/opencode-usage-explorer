@@ -1,5 +1,4 @@
 import { Show } from "solid-js"
-import type { JSX } from "solid-js"
 import { stamp } from "../../model/dates.ts"
 import { elapsed } from "../../model/duration.ts"
 import { percent, valueText } from "../../model/format.ts"
@@ -19,11 +18,7 @@ export function Card(props: { lane: Lane | undefined; models: Array<ModelInfo>; 
     <Show when={props.lane}>
       {(l) => (
         <div class="tu-tl-card" aria-live="polite">
-          <span
-            class="tu-chip"
-            style={{ "--c": laneColor(l()) } as JSX.CSSProperties}
-            aria-hidden="true"
-          >
+          <span class="tu-chip" style={{ "--c": laneColor(l()) }} aria-hidden="true">
             {laneInitial(l())}
           </span>
           <div>

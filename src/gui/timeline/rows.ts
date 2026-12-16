@@ -13,7 +13,7 @@ export function visibleRows(lanes: Array<Lane>, isOpen: (l: Lane) => boolean) {
   let skip = Infinity
   lanes.forEach((lane, i) => {
     let descendants = 0
-    while (lanes[i + 1 + descendants] && (lanes[i + 1 + descendants] as Lane).depth > lane.depth) {
+    while (lanes[i + 1 + descendants] && lanes[i + 1 + descendants].depth > lane.depth) {
       descendants++
     }
     if (lane.depth <= skip) {
@@ -39,7 +39,7 @@ export function visibleRows(lanes: Array<Lane>, isOpen: (l: Lane) => boolean) {
 export function pinnedLane(lanes: Array<Lane>, rowOf: Map<number, number>, pinned: number | null) {
   let i = lanes.findIndex((l) => l.unit === pinned)
   while (i > 0 && !rowOf.has(i)) {
-    i = (lanes[i] as Lane).parentLane
+    i = lanes[i].parentLane
   }
   return lanes[Math.max(i, 0)]
 }

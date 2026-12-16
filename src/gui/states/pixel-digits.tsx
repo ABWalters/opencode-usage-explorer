@@ -1,5 +1,4 @@
 import { createMemo, For } from "solid-js"
-import type { JSX } from "solid-js"
 
 const GLYPHS: Record<string, Array<string>> = {
   "0": ["111", "101", "101", "101", "111"],
@@ -56,12 +55,10 @@ export function PixelDigits(props: { value: string; label: string }) {
       role="img"
       aria-label={props.label}
       shape-rendering="crispEdges"
-      style={
-        {
-          "aspect-ratio": `${grid().width} / ${grid().rows}`,
-          "--rows": grid().rows,
-        } as JSX.CSSProperties
-      }
+      style={{
+        "aspect-ratio": `${grid().width} / ${grid().rows}`,
+        "--rows": grid().rows,
+      }}
     >
       <For each={grid().rects}>{(r) => <rect x={r.x} y={r.y} width="1" height="1" />}</For>
     </svg>

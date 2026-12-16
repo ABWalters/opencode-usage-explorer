@@ -56,7 +56,7 @@ test("Totals and Sessions equal a plain scan of the database", async () => {
   const t = await usage.totals({ tz: "UTC", from: FROM, to: TO, bar: "day" })
   const got = new Map<string, number>()
   for (const r of t.rows) {
-    const key = t.models[r.m]?.key as string
+    const key = t.models[r.m]?.key
     got.set(key, (got.get(key) ?? 0) + r.cost)
   }
   expect(got.size).toBe(want.perModel.size)

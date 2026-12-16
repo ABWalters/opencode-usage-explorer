@@ -23,8 +23,7 @@ const calls = {
 } as const
 
 type Handlers = Awaited<ReturnType<typeof handlers>>
-const ask = async (h: Handlers, name: keyof typeof calls) =>
-  (await h[name]?.(calls[name] as never)) as unknown
+const ask = async (h: Handlers, name: keyof typeof calls) => await h[name]?.(calls[name] as never)
 
 describe("the registered RPC handlers on the fixture database", () => {
   test("every method's answer validates through its output schema", async () => {

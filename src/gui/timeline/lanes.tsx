@@ -1,5 +1,4 @@
 import { For, Show } from "solid-js"
-import type { JSX } from "solid-js"
 import type { Lane } from "../../model/timeline.ts"
 import { CHIP, LANE } from "./constants.ts"
 import { laneColor, laneInitial, laneName } from "./labels.ts"
@@ -78,14 +77,12 @@ function Bar(props: { lane: Lane; view: LanesProps }) {
       data-selected={v().selected === l().unit || undefined}
       data-idle={!l().ran || undefined}
       aria-label={`${laneName(l())}${l().title ? `, ${l().title}` : ""}, ${v().fmt(l().value)} ${v().unit}`}
-      style={
-        {
-          left: `${left()}%`,
-          width: width(),
-          "--h": `${v().thickness(l())}px`,
-          "--c": laneColor(l()),
-        } as JSX.CSSProperties
-      }
+      style={{
+        left: `${left()}%`,
+        width: width(),
+        "--h": `${v().thickness(l())}px`,
+        "--c": laneColor(l()),
+      }}
       {...pointer(l(), v())}
     >
       <span class="tu-chip" aria-hidden="true">

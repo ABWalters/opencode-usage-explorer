@@ -35,14 +35,7 @@ export function zoneOf(tz?: string): Zone {
       }
     }
     return (
-      Date.UTC(
-        p.year as number,
-        (p.month as number) - 1,
-        p.day as number,
-        p.hour as number,
-        p.minute as number,
-        p.second as number,
-      ) -
+      Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) -
       Math.floor(ms / 1000) * 1000
     )
   }

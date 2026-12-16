@@ -41,7 +41,7 @@ export function packRows(
     const rowHeight = areas.slice(start, end).reduce((n, a) => n + a, 0) / width
     let x = 0
     for (let i = start; i < end; i++) {
-      const w = (areas[i] as number) / rowHeight
+      const w = areas[i] / rowHeight
       tiles.push({ id: (sorted[i] as { id: string }).id, x, y, w, h: rowHeight })
       x += w
     }

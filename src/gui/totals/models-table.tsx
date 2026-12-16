@@ -1,6 +1,5 @@
 import { valueOf } from "../../model/unit.ts"
 import { For, Show } from "solid-js"
-import type { JSX } from "solid-js"
 import { modelColor } from "../ui/model-color.ts"
 import { compact, percent, usd } from "../../model/format.ts"
 import type { Metric } from "../../model/unit.ts"
@@ -52,7 +51,7 @@ export function ModelsTable(props: {
               const m = () => models()[t.model]
               return (
                 <tr
-                  style={{ "--c": modelColor(t.model) } as JSX.CSSProperties}
+                  style={{ "--c": modelColor(t.model) }}
                   data-selected={focus() === t.model || undefined}
                   data-dim={(focus() !== null && focus() !== t.model) || undefined}
                 >

@@ -1,5 +1,4 @@
 import { For } from "solid-js"
-import type { JSX } from "solid-js"
 import type { BucketTotals } from "../../model/buckets.ts"
 import { modelColor } from "../ui/model-color.ts"
 import { costTick, format } from "../../model/format.ts"
@@ -21,7 +20,7 @@ export function Plot(props: {
   const tick = (n: number) =>
     props.metric === "cost" ? costTick(n, props.max) : format(n, props.metric)
   return (
-    <div class="tu-plot" style={{ "--n": props.bars.length } as JSX.CSSProperties}>
+    <div class="tu-plot" style={{ "--n": props.bars.length }}>
       <div class="tu-axis">
         <span>{tick(props.max)}</span>
         <span>{tick(props.max / 2)}</span>
@@ -56,7 +55,7 @@ export function Plot(props: {
             )}
           </For>
         </div>
-        <div class="tu-xlabels" style={{ "--n": props.bars.length } as JSX.CSSProperties}>
+        <div class="tu-xlabels" style={{ "--n": props.bars.length }}>
           <For each={props.bars}>
             {(b, i) => (
               <span data-shown={(props.bars.length - 1 - i()) % props.labelStep === 0 || undefined}>

@@ -1,5 +1,4 @@
 import { For, Show } from "solid-js"
-import type { JSX } from "solid-js"
 import { modelColor } from "../ui/model-color.ts"
 import { fmtDay } from "../../model/dates.ts"
 import { valueText } from "../../model/format.ts"
@@ -62,15 +61,13 @@ function Block(props: {
       title={`${b.s.title} · ${value()}`}
       aria-label={`${b.s.title}, ${props.modelName}, ${value()}`}
       onClick={() => props.onPick(b.s.id)}
-      style={
-        {
-          left: `${b.left}px`,
-          top: `${b.top}px`,
-          width: `${b.width}px`,
-          height: `${b.height}px`,
-          "--c": modelColor(b.s.model),
-        } as JSX.CSSProperties
-      }
+      style={{
+        left: `${b.left}px`,
+        top: `${b.top}px`,
+        width: `${b.width}px`,
+        height: `${b.height}px`,
+        "--c": modelColor(b.s.model),
+      }}
     >
       <Show when={fit >= 70 && b.width >= 96}>
         <span class="tu-block-title">{b.s.title}</span>

@@ -58,7 +58,7 @@ export function parityFixture(path: string) {
             content: n % 2 ? [tool, { type: "text" }] : [],
           }
     const session = at < utc(10, 1) ? sessions[n % 3] : sessions[3]
-    f.msg(session as string, type, at, data)
+    f.msg(session, type, at, data)
   }
   // A thin spread over March and October for the daily rows.
   for (let day = 1; day <= 31; day++) {

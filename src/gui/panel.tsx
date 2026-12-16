@@ -1,5 +1,5 @@
 import { Show } from "solid-js"
-import type { Accessor, JSX } from "solid-js"
+import type { Accessor } from "solid-js"
 import { createGate, RELOAD } from "./state/load.ts"
 import { samePeriod } from "../model/period.ts"
 import { Header } from "./header/header.tsx"
@@ -29,7 +29,7 @@ export function UsageView(props: UsageViewProps) {
     <div
       class="tu-wrap"
       ref={ui.observe}
-      style={props.font ? ({ "--tu-font": props.font } as JSX.CSSProperties) : undefined}
+      style={props.font ? { "--tu-font": props.font } : undefined}
     >
       <div class="tu" data-narrow={ui.narrow() || undefined}>
         <Header usage={usage} controls={!usage.offline()} />
