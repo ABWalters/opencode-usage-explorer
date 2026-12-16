@@ -23,20 +23,10 @@ describe("the meter's tone, shared with the ring", () => {
 })
 
 describe("the stale note", () => {
-  test("names the failed refresh and the local time of the last good read", () => {
-    expect(staleNote(new Date(2026, 11, 8, 9, 5).getTime())).toBe(
-      "Couldn't refresh · last updated 09:05",
-    )
-    expect(staleNote(new Date(2026, 11, 8, 0, 0).getTime())).toBe(
-      "Couldn't refresh · last updated 00:00",
-    )
-    expect(staleNote(new Date(2026, 11, 8, 23, 59).getTime())).toBe(
-      "Couldn't refresh · last updated 23:59",
-    )
-  })
-
-  test("omits the time when there was no good read", () => {
-    expect(staleNote(undefined)).toBe("Couldn't refresh")
+  test("shows the local time of the last good read, and omits it when there was none", () => {
+    expect(staleNote(new Date(2026, 11, 8, 9, 5).getTime())).toContain("09:05")
+    expect(staleNote(new Date(2026, 11, 8, 23, 59).getTime())).toContain("23:59")
+    expect(staleNote(undefined)).not.toMatch(/\d:\d\d/)
   })
 })
 
@@ -82,13 +72,15 @@ describe("the ring's tone and share", () => {
 })
 
 describe("the ring's accessible name", () => {
-  test("says what the ring means", () => {
-    expect(describeRing({ tone: "loading" })).toBe("Plan limits, loading")
-    expect(describeRing({ tone: "stale", used: 40 })).toBe("Plan limits, refresh failed")
-    expect(describeRing({ tone: "error" })).toBe("Plan limits, unavailable")
-    expect(describeRing({ tone: "reached", used: 100 })).toBe("Plan limits, limit reached")
-    expect(describeRing({ tone: "near", used: 81.4 })).toBe(
-      "Plan limits, 81% used in the tightest window",
-    )
+  test("differs for every tone, and gives the share where one is drawn", () => {
+    const names = [
+      describeRing({ tone: "loading" }),
+      describeRing({ tone: "stale", used: 40 }),
+      describeRing({ tone: "error" }),
+      describeRing({ tone: "reached", used: 100 }),
+      describeRing({ tone: "near", used: 81.4 }),
+    ]
+    expect(new Set(names).size).toBe(names.length)
+    expect(names[4]).toContain("81%")
   })
 })

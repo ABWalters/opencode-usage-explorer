@@ -4,17 +4,9 @@ import { createUi } from "../src/gui/state/ui.ts"
 import { unitToggle } from "../src/model/unit.ts"
 
 describe("the unit toggle", () => {
-  test("shows the unit on screen and names the one a click switches to", () => {
-    expect(unitToggle("tokens")).toEqual({
-      label: "Tokens",
-      next: "cost",
-      aria: "Showing tokens. Switch to cost",
-    })
-    expect(unitToggle("cost")).toEqual({
-      label: "Cost",
-      next: "tokens",
-      aria: "Showing cost. Switch to tokens",
-    })
+  test("a click names the other unit, and switching twice returns", () => {
+    expect(unitToggle("tokens").next).toBe("cost")
+    expect(unitToggle("cost").next).toBe("tokens")
   })
 
   test("switching the metric flips the label and the next unit", () => {

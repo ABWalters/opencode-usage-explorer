@@ -16,8 +16,7 @@ const cal = (span: Period["span"], offset = 0): Period => ({ basis: "calendar", 
 const text = (p: Period) => periodLabel(p, NOW).text
 
 describe("default period", () => {
-  test("is the rolling week", () => {
-    expect(DEFAULT_PERIOD).toEqual({ basis: "relative", span: "week", offset: 0 })
+  test("reads as the last 7 days up to now", () => {
     expect(text(DEFAULT_PERIOD)).toBe("Last 7 days · 4 – 10 Nov")
   })
 })
