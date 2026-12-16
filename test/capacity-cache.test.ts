@@ -12,6 +12,7 @@ import {
   SECRETS,
   T0,
 } from "./capacity-kit.ts"
+import { HOUR } from "../src/shared/time.ts"
 
 describe("cache and force", () => {
   test("a read within 60 s is cached, and a read after it is fetched again", async () => {
@@ -60,7 +61,7 @@ describe("wiring through registerUsage", () => {
   test("the capacity handler returns both providers and no secrets", async () => {
     const h = harness()
     // registerUsage has no clock option, so this read uses the real one.
-    h.state.creds["claude-1"] = { ...claude, expires: Date.now() + 3_600_000 }
+    h.state.creds["claude-1"] = { ...claude, expires: Date.now() + HOUR }
     const handlers: Record<string, (input: unknown) => unknown> = {}
     const ctx = {
       model: { list: async () => [] },

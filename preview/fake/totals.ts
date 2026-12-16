@@ -2,8 +2,7 @@ import { zoneOf } from "../../src/model/zone.ts"
 import type { Slice, Totals } from "../../src/types.ts"
 import { CATALOG, type Fixture } from "../fixtures/model.ts"
 import { modelInfo, tokensOf } from "./model.ts"
-
-const HOUR = 3_600_000
+import { HOUR } from "../../src/shared/time.ts"
 
 /** The Totals call: per model per hour since yesterday's start, per model per day before, in the viewer's zone. */
 export function totalsOf(fx: Fixture, tz: string): Totals {

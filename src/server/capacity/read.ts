@@ -2,6 +2,7 @@ import type { Capacity, CapacityRequest, ErrorReason, ProviderCapacity } from ".
 import { claudeProvider } from "./claude.ts"
 import { codexProvider } from "./codex.ts"
 import { type Provider, record } from "./shared.ts"
+import { MINUTE } from "../../shared/time.ts"
 
 /** The host's `ctx.integration.connection`. */
 export type ConnectionApi = {
@@ -15,7 +16,7 @@ export type CapacityOptions = {
   now?: () => number
 }
 
-const CACHE_MS = 60_000
+const CACHE_MS = MINUTE
 const FORCE_GAP_MS = 10_000
 const TIMEOUT_MS = 10_000
 

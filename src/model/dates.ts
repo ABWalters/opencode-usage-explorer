@@ -1,6 +1,7 @@
 /** Local-time date helpers shared by the model and the views. Dates use the local time zone. */
 
-export const HOUR_MS = 3_600_000
+import { HOUR } from "../shared/time.ts"
+
 export const MONTHS = [
   "Jan",
   "Feb",
@@ -24,13 +25,16 @@ export function startOfDay(ms: number, days = 0): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days).getTime()
 }
 
-export const startOfHour = (ms: number) => Math.floor(ms / HOUR_MS) * HOUR_MS
+export const startOfHour = (ms: number) => Math.floor(ms / HOUR) * HOUR
 
 /** Monday-first weekday, 0 = Monday. */
 export const weekday = (ms: number) => (new Date(ms).getDay() + 6) % 7
 
 export const shortDate = (ms: number) =>
   `${new Date(ms).getDate()} ${MONTHS[new Date(ms).getMonth()]}`
+
+/** Local midnight of the Monday of the week containing `ms`, shifted by `weeks` weeks. */
+export const weekStart = (ms: number, weeks = 0) => startOfDay(ms, -weekday(ms) + 7 * weeks)
 
 /** Local date like `9 Oct`. */
 export const fmtDay = shortDate

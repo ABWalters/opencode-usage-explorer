@@ -2,7 +2,8 @@
  * Generated usage for the preview's fake API. Pure data: seeded PRNG, no DOM, no timers, no side effects
  * on import. Shapes are in `fixtures/model.ts`; `makeFixture` builds the whole set once per `createFakeApi`.
  */
-import { type Fixture, H, MIN, S } from "./fixtures/model.ts"
+import { type Fixture } from "./fixtures/model.ts"
+import { HOUR, MINUTE, SECOND } from "../src/shared/time.ts"
 import { seededRandom } from "./fixtures/prng.ts"
 import { makeSession } from "./fixtures/session.ts"
 
@@ -54,7 +55,8 @@ export function makeFixture(now: number, options: FixtureOptions = {}): Fixture 
     const base = (weekend ? r.int(0, 1) : r.int(1, 3)) + (HEAVY_DAYS.includes(ago) ? 3 : 0)
     const count = Math.max(0, Math.round(base * scale))
     for (let i = 0; i < count; i++) {
-      const start = dayStart + r.weighted(HOURS) * H + r.int(0, 59) * MIN + r.int(0, 59) * S
+      const start =
+        dayStart + r.weighted(HOURS) * HOUR + r.int(0, 59) * MINUTE + r.int(0, 59) * SECOND
       if (start > now) continue
       const session = makeSession(r, now, ++seq, start)
       if (session) sessions.push(session)

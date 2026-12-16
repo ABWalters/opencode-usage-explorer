@@ -1,3 +1,4 @@
+import { MINUTE, QUARTER } from "../src/shared/time.ts"
 import type { Call } from "../src/model/tools/types.ts"
 import { fixture } from "./server-fixture.ts"
 
@@ -57,7 +58,7 @@ export function breakdownTree() {
           input: { agent: "explore", description: "Dig" },
           metadata: { sessionID: "kid" },
         },
-        { time: timed(5000, 900_000) },
+        { time: timed(5000, QUARTER) },
       ),
       part(
         "subagent",
@@ -66,7 +67,7 @@ export function breakdownTree() {
           input: { agent: "explore", description: "Dig more" },
           metadata: { sessionID: "kid" },
         },
-        { time: timed(6000, 60_000) },
+        { time: timed(6000, MINUTE) },
       ),
     ],
   })

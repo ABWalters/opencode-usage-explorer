@@ -1,7 +1,6 @@
 /** Local-midnight maths for any IANA time zone, so the server buckets days the way the viewer's clock does. */
 
-const HOUR = 3_600_000
-const DAY = 24 * HOUR
+import { utcDayStart } from "../shared/time.ts"
 
 export type Zone = {
   timeZone: string
@@ -45,7 +44,7 @@ export function zoneOf(tz?: string): Zone {
     )
   }
   const dayStart = (ms: number) => {
-    const clock = Math.floor((ms + offset(ms)) / DAY) * DAY
+    const clock = utcDayStart(ms + offset(ms))
     // The offset at midnight can differ from the one at `ms` on a day the clocks change.
     return clock - offset(clock - offset(ms))
   }

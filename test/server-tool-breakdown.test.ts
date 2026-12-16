@@ -1,3 +1,4 @@
+import { MINUTE } from "../src/shared/time.ts"
 import { describe, expect, test } from "bun:test"
 import { aggregate } from "../src/model/tools/aggregate.ts"
 import { createToolCalls } from "../src/server/db/readers/tool-calls.ts"
@@ -25,7 +26,7 @@ describe("breakdown numbers", () => {
       }
     }
     expect(b.tools.find((t) => t.tool === "subagent")).toMatchObject({
-      ms: 60_000,
+      ms: MINUTE,
       tok: 1000,
       cost: 0.5,
     })

@@ -1,7 +1,7 @@
 import { zoneOf } from "../model/zone.ts"
 import type { ModelInfo, Slice, Totals } from "../types.ts"
 import type { QuarterRow } from "./db/readers/totals.ts"
-import { HOUR, QUARTER } from "./db/usage-sql.ts"
+import { HOUR, QUARTER } from "../shared/time.ts"
 import { boundTotals } from "./totals-bounds.ts"
 
 type UsageGroup = {

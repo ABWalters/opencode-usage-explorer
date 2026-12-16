@@ -1,7 +1,8 @@
 import type { Database } from "bun:sqlite"
 import { type CacheConfig, type DayCheck, dayFile, readDay, writeDay } from "./day-cache.ts"
 import { DbError } from "./errors.ts"
-import { DAY, QUARTER, USAGE } from "./usage-sql.ts"
+import { DAY, QUARTER, utcDayStart } from "../../shared/time.ts"
+import { USAGE } from "./usage-sql.ts"
 
 /**
  * One 15-minute slice of one session's usage with one model. `model` is "provider/id", `n` the
@@ -106,7 +107,7 @@ function fill(db: Database, day: number, check: DayCheck, file: string): Promise
  * ready within the budget, answers `warming` and the fill carries on.
  */
 async function closedSlices(db: Database, r: Range, from: number, to: number) {
-  const checks = readChecks(db, Math.floor(from / DAY) * DAY, to)
+  const checks = readChecks(db, utcDayStart(from), to)
   const days = [...checks.keys()].sort((a, b) => b - a)
   const ready: SliceRow[][] = []
   const missing: Promise<SliceRow[]>[] = []
@@ -149,7 +150,7 @@ export async function usageSlices(db: Database, range: Range): Promise<SliceRow[
   const a = Math.ceil(range.from)
   const b = Math.floor(range.to) + 1
   if (!range.cache.enabled) return readSlices(db, a, b)
-  const liveFrom = Math.floor(range.serverNow / DAY) * DAY - LIVE_DAYS * DAY
+  const liveFrom = utcDayStart(range.serverNow) - LIVE_DAYS * DAY
   const from = Math.ceil(a / QUARTER) * QUARTER
   const to = Math.min(Math.floor(b / QUARTER) * QUARTER, liveFrom)
   if (from >= to) return readSlices(db, a, b)

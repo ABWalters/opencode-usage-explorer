@@ -1,5 +1,6 @@
 import { type ConnectionApi, createCapacity } from "../src/server/capacity/read.ts"
 import type { Capacity, ErrorReason, LimitWindow, ProviderCapacity } from "../src/types.ts"
+import { HOUR } from "../src/shared/time.ts"
 
 // Fake logins and account ids: none of them may appear in any result.
 export const SECRETS = ["codex-secret-token", "acct-secret-123", "claude-secret-token"]
@@ -14,7 +15,7 @@ export const claude = {
   type: "oauth",
   methodID: "claude-max",
   access: "claude-secret-token",
-  expires: T0 + 3_600_000,
+  expires: T0 + HOUR,
 }
 export const fiveH = { limit_window_seconds: 18_000, used_percent: 20, reset_at: 1_800_000_000 }
 export const week = { limit_window_seconds: 604_800, used_percent: 35, reset_at: 1_800_500_000 }

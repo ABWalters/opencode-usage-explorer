@@ -1,10 +1,5 @@
 import type { ModelInfo, Rate, UnitInfo } from "../../src/types.ts"
 
-/** Time units in ms, as the fixture generator spaces messages. */
-export const S = 1000
-export const MIN = 60 * S
-export const H = 60 * MIN
-
 export type Catalog = ModelInfo & {
   /** Whether the model reports reasoning tokens. */
   reasoning: boolean

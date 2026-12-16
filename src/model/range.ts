@@ -1,7 +1,7 @@
 import type { Basis, Span } from "../types.ts"
+import { HOUR } from "../shared/time.ts"
 import type { Bucket } from "./buckets.ts"
 import {
-  HOUR_MS,
   MONTHS,
   pad,
   shortDate,
@@ -9,6 +9,7 @@ import {
   startOfHour,
   WEEKDAYS,
   weekday,
+  weekStart,
 } from "./dates.ts"
 
 export type Range = {
@@ -36,7 +37,7 @@ function pastName(span: Span, offset: number): string {
 function bounds(basis: Basis, span: Span, now: number, offset: number) {
   if (basis === "relative") {
     const start =
-      span === "day" ? startOfHour(now) - 23 * HOUR_MS : startOfDay(now, span === "week" ? -6 : -29)
+      span === "day" ? startOfHour(now) - 23 * HOUR : startOfDay(now, span === "week" ? -6 : -29)
     return { start, end: now }
   }
   const d = new Date(now)
@@ -45,7 +46,7 @@ function bounds(basis: Basis, span: Span, now: number, offset: number) {
     span === "day"
       ? startOfDay(now, offset)
       : span === "week"
-        ? startOfDay(now, -weekday(now) + 7 * offset)
+        ? weekStart(now, offset)
         : month(offset)
   const after =
     span === "day"
@@ -66,11 +67,11 @@ export function rangeFor(basis: Basis, span: Span, now: number, offset = 0): Ran
   const { start, end } = bounds(basis, span, now, basis === "calendar" ? offset : 0)
   const buckets: Bucket[] = []
   if (span === "day") {
-    for (let at = start; at <= end; at += HOUR_MS) {
+    for (let at = start; at <= end; at += HOUR) {
       const hour = pad(new Date(at).getHours())
       buckets.push({
         start: at,
-        end: at + HOUR_MS,
+        end: at + HOUR,
         label: hour,
         title: `${shortDate(at)} ${hour}:00`,
       })

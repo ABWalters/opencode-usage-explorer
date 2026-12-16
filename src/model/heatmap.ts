@@ -1,5 +1,5 @@
 import type { Metric, Slice } from "../types.ts"
-import { MONTHS, startOfDay, weekday } from "./dates.ts"
+import { MONTHS, startOfDay, weekStart } from "./dates.ts"
 import { rowValue } from "./rows.ts"
 
 export type Cell = { day: number; level: 0 | 1 | 2 | 3 | 4; inRange: boolean } | null
@@ -26,10 +26,9 @@ export function heatmap(
   const level = (v: number) =>
     (v <= 0 ? 0 : Math.min(4, 1 + cuts.filter((c) => v > c).length)) as 0 | 1 | 2 | 3 | 4
   const today = startOfDay(now)
-  const lastMonday = startOfDay(today, -weekday(today))
   const columns: Cell[][] = []
   for (let w = weeks - 1; w >= 0; w--) {
-    const monday = startOfDay(lastMonday, -w * 7)
+    const monday = weekStart(today, -w)
     columns.push(
       Array.from({ length: 7 }, (_, d) => {
         const day = startOfDay(monday, d)
@@ -37,7 +36,7 @@ export function heatmap(
         return {
           day,
           level: level(byDay.get(day) ?? 0),
-          inRange: day + 86_400_000 > range.start && day <= range.end,
+          inRange: startOfDay(day, 1) > range.start && day <= range.end,
         }
       }),
     )

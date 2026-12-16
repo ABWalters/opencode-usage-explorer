@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { overall, problem, span, unavailable } from "../src/model/capacity.ts"
 import type { ProviderCapacity } from "../src/types.ts"
+import { DAY, HOUR, MINUTE } from "../src/shared/time.ts"
 
 describe("the ring's urgency", () => {
   const ok = (used: number): ProviderCapacity => ({
@@ -22,9 +23,9 @@ describe("the ring's urgency", () => {
   })
 
   test("spans read as short countdowns", () => {
-    expect(span(47 * 60_000)).toBe("47m")
-    expect(span((3 * 60 + 12) * 60_000)).toBe("3h 12m")
-    expect(span((3 * 24 + 4) * 3_600_000)).toBe("3d 4h")
+    expect(span(47 * MINUTE)).toBe("47m")
+    expect(span(3 * HOUR + 12 * MINUTE)).toBe("3h 12m")
+    expect(span(3 * DAY + 4 * HOUR)).toBe("3d 4h")
   })
 })
 

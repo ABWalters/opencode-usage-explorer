@@ -3,6 +3,7 @@ import { agentRows, type Extent, topModel, type Usage } from "./agents.ts"
 import { driversOf } from "./drivers.ts"
 import { ACTIVITY_BINS, idleGaps, warpTime } from "./idle.ts"
 import { rowTokens } from "./rows.ts"
+import { MINUTE } from "../shared/time.ts"
 
 export type { SessionDetail } from "../types.ts"
 
@@ -58,7 +59,7 @@ export function sessionDetail(ds: Dataset, session: number): SessionDetail | nul
   return {
     first,
     last,
-    minutes: Math.round((last - first) / 60_000),
+    minutes: Math.round((last - first) / MINUTE),
     tokens: total,
     cost,
     model: topModel(perModel) ?? 0,

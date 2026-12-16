@@ -1,3 +1,4 @@
+import { MINUTE, QUARTER } from "../src/shared/time.ts"
 import { describe, expect, test } from "bun:test"
 import { byMetric } from "../src/model/tools/aggregate.ts"
 import { breakdownOf } from "../src/model/tools/breakdown.ts"
@@ -10,7 +11,7 @@ const units: UnitFacts[] = [
   { agent: "build", depth: 0 },
   { agent: "explore", depth: 1 },
 ]
-const usage = new Map([["kid", { tokens: 1000, cost: 0.5, wall: 60_000 }]])
+const usage = new Map([["kid", { tokens: 1000, cost: 0.5, wall: MINUTE }]])
 const call = (over: Partial<ToolCallRow>): ToolCallRow => ({
   u: 0,
   tool: "shell",
@@ -33,8 +34,8 @@ const calls = buildCalls(
     call({ at: 2, ms: 5000, label: "cd x && pnpm test", chars: 10 }),
     call({ at: 3, ms: 120_000, label: "sleep 999", status: "timeout" }),
     call({ at: 4, tool: "read", label: "a/b.ts", ms: 3, chars: 4000, u: 1 }),
-    call({ at: 5, tool: "subagent", label: "Dig", sub: "explore", child: "kid", ms: 900_000 }),
-    call({ at: 6, tool: "subagent", label: "Dig more", sub: "explore", child: "kid", ms: 60_000 }),
+    call({ at: 5, tool: "subagent", label: "Dig", sub: "explore", child: "kid", ms: QUARTER }),
+    call({ at: 6, tool: "subagent", label: "Dig more", sub: "explore", child: "kid", ms: MINUTE }),
   ]),
   units,
   usage,
@@ -89,8 +90,8 @@ describe("breakdownOf", () => {
     })
   })
   test("subagents are a tool of their own, with wall time and exact usage", () => {
-    expect(tool("subagent")).toMatchObject({ n: 2, ms: 60_000, tok: 1000, cost: 0.5 })
-    expect(tool("subagent")?.groups).toMatchObject([{ group: "explore", n: 2, ms: 60_000 }])
+    expect(tool("subagent")).toMatchObject({ n: 2, ms: MINUTE, tok: 1000, cost: 0.5 })
+    expect(tool("subagent")?.groups).toMatchObject([{ group: "explore", n: 2, ms: MINUTE }])
   })
 })
 

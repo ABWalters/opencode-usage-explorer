@@ -1,5 +1,5 @@
 import type { Dataset, Day, Metric } from "../types.ts"
-import { startOfDay, weekday } from "./dates.ts"
+import { startOfDay, weekStart } from "./dates.ts"
 import { rowTokens } from "./rows.ts"
 
 export type { Day } from "../types.ts"
@@ -57,11 +57,8 @@ export function weeksOf(days: Day[]): Day[][] {
   for (const d of days) {
     const week = weeks[weeks.length - 1]
     const first = week?.[0]
-    if (week && first && startOfDay(first.start, -weekday(first.start)) === weekStart(d.start))
-      week.push(d)
+    if (week && first && weekStart(first.start) === weekStart(d.start)) week.push(d)
     else weeks.push([d])
   }
   return weeks
 }
-
-const weekStart = (ms: number) => startOfDay(ms, -weekday(ms))

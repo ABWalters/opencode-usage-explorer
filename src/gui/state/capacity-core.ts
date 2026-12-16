@@ -1,8 +1,9 @@
 import { errorMessage } from "./error-message.ts"
 import type { Capacity } from "../../types.ts"
+import { MINUTE } from "../../shared/time.ts"
 
 /** A reading this old is read again on the next tick. */
-export const RECHECK_MS = 5 * 60_000
+export const RECHECK_MS = 5 * MINUTE
 
 export type CapacityState = {
   data?: Capacity

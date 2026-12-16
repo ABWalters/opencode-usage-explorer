@@ -6,6 +6,7 @@ import type {
   ProviderId,
   WindowKind,
 } from "../types.ts"
+import { DAY, HOUR, MINUTE } from "../shared/time.ts"
 
 /** From this share of a window used, the limit counts as near. */
 export const NEAR = 80
@@ -21,16 +22,13 @@ export const SHORT: Record<WindowKind, string> = { "5h": "5h", week: "Wk" }
 export const LABEL: Record<WindowKind, string> = { "5h": "5h", week: "Week" }
 export const LONG: Record<WindowKind, string> = { "5h": "5-hour", week: "Weekly" }
 
-const MIN = 60_000
-const DAY = 24 * 60 * MIN
-
 /** A span in ms as `47m`, `3h 12m` or `3d 4h`; under a minute is `<1m`. */
 export function span(ms: number): string {
-  const min = Math.round(ms / MIN)
-  if (ms < MIN / 2) return "<1m"
+  const min = Math.round(ms / MINUTE)
+  if (ms < MINUTE / 2) return "<1m"
   if (min < 60) return `${min}m`
   if (ms < DAY) return min % 60 ? `${Math.floor(min / 60)}h ${min % 60}m` : `${min / 60}h`
-  return `${Math.floor(ms / DAY)}d ${Math.round((ms % DAY) / (60 * MIN))}h`
+  return `${Math.floor(ms / DAY)}d ${Math.round((ms % DAY) / HOUR)}h`
 }
 
 /** Local clock time of a reset, with the weekday when it is a day or more away. */
@@ -46,7 +44,7 @@ export function clock(at: number, now: number): string {
 }
 
 /** "just now", "3m ago". */
-export const ago = (ms: number) => (ms < MIN ? "just now" : `${span(ms)} ago`)
+export const ago = (ms: number) => (ms < MINUTE ? "just now" : `${span(ms)} ago`)
 
 /** The window closest to its limit. */
 export const tightest = (windows: LimitWindow[]): LimitWindow | undefined =>

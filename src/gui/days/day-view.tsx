@@ -17,6 +17,7 @@ import { EmptyDay } from "./empty-day.tsx"
 import { Ribbon } from "./ribbon.tsx"
 import { createDayPicker } from "./use-day.ts"
 import { createDayDetail } from "./use-day-detail.ts"
+import { MINUTE } from "../../shared/time.ts"
 
 type Props = {
   /** The whole session's detail: the figures under the ribbon and the single-day timeline. */
@@ -121,7 +122,7 @@ function ReadOut(props: { day: Day; d: SessionDetail; metric: Metric }) {
         <span class="tu-dim">
           {" "}
           · {compact(props.day.tokens)} tokens ·{" "}
-          {duration(Math.round((props.day.last - props.day.first) / 60_000))} · {share()}% of
+          {duration(Math.round((props.day.last - props.day.first) / MINUTE))} · {share()}% of
           session
         </span>
       </Show>

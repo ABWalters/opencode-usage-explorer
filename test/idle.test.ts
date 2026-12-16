@@ -3,11 +3,9 @@ import { idleGaps, warpTime } from "../src/model/idle.ts"
 import { timeline } from "../src/model/timeline.ts"
 import type { Dataset } from "../src/types.ts"
 import { detail, NOW, row } from "./fixtures.ts"
+import { HOUR, MINUTE as MIN } from "../src/shared/time.ts"
 
 describe("idle gaps", () => {
-  const MIN = 60_000
-  const HOUR = 60 * MIN
-
   test("a pause longer than 20 minutes with nothing running is a gap; a subagent running through it is not", () => {
     expect(
       idleGaps([

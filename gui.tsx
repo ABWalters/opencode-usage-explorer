@@ -5,8 +5,9 @@ import { createFleet } from "./src/fleet/fleet.ts"
 import { fromHost, serversKey } from "./src/gui/host-servers.ts"
 import { UsageView } from "./src/gui/panel.tsx"
 import css from "./src/gui/styles/index.css?inline"
+import { MINUTE } from "./src/shared/time.ts"
 
-const REFRESH_MS = 60_000
+const REFRESH_MS = MINUTE
 
 export default Plugin.define({
   i18n: {

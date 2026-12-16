@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { dayFile } from "../src/server/db/day-cache.ts"
 import { readQuarterModels } from "../src/server/db/readers/totals.ts"
-import { DAY } from "../src/server/db/usage-sql.ts"
+import { DAY, MINUTE } from "../src/shared/time.ts"
 import { type Range, usageSlices } from "../src/server/db/usage-days.ts"
 import { createUsage } from "../src/server/usage.ts"
 import { fixture, opus, tokens } from "./server-fixture.ts"
@@ -109,7 +109,7 @@ describe("the closed-day cache", () => {
 
   test("a quarter cut by the range edge is read live, not taken whole from a file", async () => {
     const s = setup(base)
-    s.add(at(11, 5, 12) + 20 * 60_000, 100) // 12:20, in the quarter after the 12:00 message
+    s.add(at(11, 5, 12) + 20 * MINUTE, 100) // 12:20, in the quarter after the 12:00 message
     await readQuarterModels(s.f.db, s.range())
     const from = at(11, 5, 12) + 1 // 12:00:00.001: cuts the 12:00 message's quarter
     expect(total(await readQuarterModels(s.f.db, s.range({ from, to: at(11, 5, 13) })))).toBe(100)

@@ -5,9 +5,8 @@ import type { AgentRow } from "../src/types.ts"
 import { AGENTS_MAX, DAYS_MAX, IDLE_MAX } from "../src/wire/session.ts"
 import { bytesOf, RESPONSE_MAX_BYTES, validOutput } from "./contract-kit.ts"
 import { fixture, opus, small, tokens } from "./server-fixture.ts"
+import { DAY, HOUR } from "../src/shared/time.ts"
 
-const HOUR = 3_600_000
-const DAY = 24 * HOUR
 const START = Date.UTC(2026, 0, 1) // the suite runs with TZ=UTC
 const DAYS = 40
 const SUBS = 400

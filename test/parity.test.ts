@@ -7,6 +7,7 @@ import { createUsage } from "../src/server/usage.ts"
 import type { Totals } from "../src/types.ts"
 import { fixture, opus } from "./server-fixture.ts"
 import { MODEL_KEYS, parityFixture, utc } from "./parity-kit.ts"
+import { HOUR } from "../src/shared/time.ts"
 
 /**
  * Parity: what the readers answer on a fixed fixture, kept in `fixtures/parity.json`. Regenerate
@@ -49,7 +50,7 @@ const WHOLE_HOURS = (tz: string) => !["Asia/Kolkata", "Asia/Kathmandu"].includes
 function totalsView(t: Totals, tz: string) {
   if (WHOLE_HOURS(tz)) return t
   // Today's code puts the first hour of the hourly window just before its start; keep an hour of slack.
-  const from = zoneOf(tz).dayStart(zoneOf(tz).dayStart(t.now) - 1) - 3_600_000
+  const from = zoneOf(tz).dayStart(zoneOf(tz).dayStart(t.now) - 1) - HOUR
   const sum = (key: "input" | "output" | "reasoning" | "cacheRead" | "cacheWrite" | "cost") =>
     Math.round(t.rows.filter((r) => r.t >= from).reduce((n, r) => n + r[key], 0) * 1e6) / 1e6
   return {

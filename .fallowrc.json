@@ -11,6 +11,7 @@
   "ignorePatterns": ["gui-experimental.cjs"],
   "boundaries": {
     "zones": [
+      { "name": "shared", "patterns": ["src/shared/**"] },
       {
         "name": "root",
         "patterns": [
@@ -28,12 +29,13 @@
       { "name": "gui", "patterns": ["src/gui/**"] }
     ],
     "rules": [
-      { "from": "root", "allow": ["wire", "model"] },
-      { "from": "wire", "allow": ["root"] },
-      { "from": "model", "allow": ["root", "wire"] },
-      { "from": "server", "allow": ["root", "wire", "model"] },
-      { "from": "fleet", "allow": ["root", "wire", "model"] },
-      { "from": "gui", "allow": ["root", "wire", "model", "fleet"] }
+      { "from": "shared", "allow": [] },
+      { "from": "root", "allow": ["shared", "wire", "model"] },
+      { "from": "wire", "allow": ["shared", "root"] },
+      { "from": "model", "allow": ["shared", "root", "wire"] },
+      { "from": "server", "allow": ["shared", "root", "wire", "model"] },
+      { "from": "fleet", "allow": ["shared", "root", "wire", "model"] },
+      { "from": "gui", "allow": ["shared", "root", "wire", "model", "fleet"] }
     ]
   },
   "baselines": {

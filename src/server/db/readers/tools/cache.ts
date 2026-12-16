@@ -1,9 +1,10 @@
 import type { Call } from "../../../../model/tools/types.ts"
+import { MINUTE } from "../../../../shared/time.ts"
 
 /** A few trees at a time: the open session, and the one or two before it. */
 export const CACHE_TREES = 4
 /** How long a built tree stays, even when its stamp still matches. */
-export const CACHE_TTL_MS = 60_000
+export const CACHE_TTL_MS = MINUTE
 
 type Entry = { stamp: string; at: number; calls: Call[] }
 
