@@ -1,4 +1,5 @@
-import { type SessionTally, topSessions } from "../model/top-sessions.ts"
+import { topSessions } from "../model/top-sessions.ts"
+import type { SessionTally } from "../model/top-sessions.ts"
 import type { SessionsData, SessionsRequest } from "../wire/sessions.ts"
 import { SESSIONS_MAX } from "../wire/sessions.ts"
 import type { SessionUsage } from "./db/readers/sessions.ts"
@@ -17,9 +18,11 @@ export function rankSessions({ rows, meta }: SessionUsage, req: SessionsRequest)
   const byRoot = new Map<string, SessionTally>()
   for (const g of rows) {
     const key = g.model
-    if (req.model !== undefined && key !== req.model) continue
+    if (req.model !== undefined && key !== req.model) {
+      continue
+    }
     const root = rootOf(g.sid, parents)
-    const t = byRoot.get(root) ?? {
+    const t: SessionTally = byRoot.get(root) ?? {
       id: root,
       title: titleOf(titles.get(root)),
       tokens: 0,

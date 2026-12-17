@@ -5,7 +5,7 @@ import type { View } from "../state/ui.ts"
 import type { Usage } from "../state/use-usage.ts"
 import { Segmented } from "./segmented.tsx"
 
-const VIEWS: { id: View; label: string }[] = [
+const VIEWS: Array<{ id: View; label: string }> = [
   { id: "totals", label: "Totals" },
   { id: "sessions", label: "Sessions" },
 ]

@@ -3,8 +3,10 @@ import type { UsageRpc } from "../../src/wire/contract.ts"
 import { CONTRACT_VERSION } from "../../src/wire/info.ts"
 import type { Info } from "../../src/wire/info.ts"
 import type { Fixture } from "../fixtures/model.ts"
-import { type FixtureOptions, makeFixture } from "../fixtures.ts"
-import { type CapacityScenario, capacityOf } from "./capacity.ts"
+import { makeFixture } from "../fixtures.ts"
+import type { FixtureOptions } from "../fixtures.ts"
+import { capacityOf } from "./capacity.ts"
+import type { CapacityScenario } from "./capacity.ts"
 import type { Plan, ServerSpec } from "./plans.ts"
 import { sessionDayOf, sessionOf } from "./session.ts"
 import { sessionsOf } from "./sessions.ts"
@@ -13,18 +15,24 @@ import { totalsOf } from "./totals.ts"
 
 /** Answers one call after the plan's delay, or rejects as a down server does. */
 function respond<T>(plan: Plan, spec: ServerSpec, work: () => T): Promise<T> {
-  if (spec.down) return Promise.reject({ type: "rpc.unavailable", message: spec.down })
-  if (plan.never) return new Promise<T>(() => {})
-  if (!plan.delay) return Promise.resolve().then(work)
-  return new Promise<T>((resolve, reject) =>
+  if (spec.down) {
+    return Promise.reject({ type: "rpc.unavailable", message: spec.down })
+  }
+  if (plan.never) {
+    return new Promise<T>(() => {})
+  }
+  if (!plan.delay) {
+    return Promise.resolve().then(work)
+  }
+  return new Promise<T>((resolve, reject) => {
     setTimeout(() => {
       try {
         resolve(work())
-      } catch (e) {
-        reject(e)
+      } catch (error) {
+        reject(error)
       }
-    }, plan.delay),
-  )
+    }, plan.delay)
+  })
 }
 
 /** The server's ref as the fleet reads it: its id, display name and the five RPC methods. */

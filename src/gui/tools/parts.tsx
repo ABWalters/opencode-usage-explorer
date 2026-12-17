@@ -4,7 +4,7 @@ import type { Call } from "../../wire/tools.ts"
 /** A row of pills where one is pressed. */
 export function Seg<T extends string>(props: {
   label: string
-  items: { id: T; label: string }[]
+  items: Array<{ id: T; label: string }>
   value: T
   onPick: (id: T) => void
 }) {

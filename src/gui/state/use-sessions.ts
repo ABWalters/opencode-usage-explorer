@@ -1,4 +1,5 @@
-import { type Accessor, createEffect, createMemo, createSignal, on } from "solid-js"
+import { createEffect, createMemo, createSignal, on } from "solid-js"
+import type { Accessor } from "solid-js"
 import type { DetailTab } from "../../model/detail-tabs.ts"
 import type { Range } from "../../model/range.ts"
 import type { CallsPage, CallsRequest, ToolBreakdown, ToolCallsRequest } from "../../wire/tools.ts"
@@ -33,7 +34,7 @@ type SessionsSource = {
 
 type SessionsInput = {
   /** The Totals model list: its order sets the colours and the model filter. */
-  models: Accessor<ModelInfo[]>
+  models: Accessor<Array<ModelInfo>>
   range: Accessor<Range>
   metric: Accessor<Metric>
   model: Accessor<number | null>
@@ -71,7 +72,9 @@ export function useSessions(source: SessionsSource, input: SessionsInput) {
 
   const top = createMemo(() => {
     const data = list.data()
-    if (!data) return { top: [] as SessionListItem[], total: 0 }
+    if (!data) {
+      return { top: [] as Array<SessionListItem>, total: 0 }
+    }
     const m = input.metric()
     const all = data.sessions
       .filter((s) => s[m] > 0)
@@ -101,9 +104,13 @@ export function useSessions(source: SessionsSource, input: SessionsInput) {
   const detailSkeleton = createGate(() => !detail.data() && !detail.error(), FIRST_LOAD)
   const detailDim = createGate(() => detail.loading() && !!detail.data(), RELOAD)
   /** The list entry the detail on screen belongs to: the selected one, or the previous one while the next loads. */
-  const detailTop = () => {
+  const detailTop = (): SessionListItem => {
     const id = detail.data()?.id
-    return (field.boxes().find((b) => b.s.id === id)?.s ?? current()) as SessionListItem
+    const top = field.boxes().find((b) => b.s.id === id)?.s ?? current()
+    if (!top) {
+      throw new Error("No session is selected, so there is no detail to show.")
+    }
+    return top
   }
 
   /** Per-call tool data, loaded only while the Tool calls tab is open. */
@@ -131,7 +138,13 @@ export function useSessions(source: SessionsSource, input: SessionsInput) {
     detailDim,
     retryDetail: detail.retry,
     /** Only read while `detailReady` is true. */
-    detailData: () => detail.data() as SessionSummary,
+    detailData: (): SessionSummary => {
+      const data = detail.data()
+      if (!data) {
+        throw new Error("The session detail has not loaded yet.")
+      }
+      return data
+    },
     detailTop,
     /** One day of the selected session, for the Timeline tab's day view. */
     loadDay: source.day,

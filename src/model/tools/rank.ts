@@ -1,5 +1,7 @@
-import { CALLS_PAGE_MAX, type CallsPage, type CallsRequest } from "../../wire/tools.ts"
-import { isSub, type ToolMetric } from "./types.ts"
+import { CALLS_PAGE_MAX } from "../../wire/tools.ts"
+import type { CallsPage, CallsRequest } from "../../wire/tools.ts"
+import { isSub } from "./types.ts"
+import type { ToolMetric } from "./types.ts"
 import type { Call, SortKey } from "../../wire/tools.ts"
 
 const KEY: Record<SortKey, (c: Call) => number> = {
@@ -9,7 +11,7 @@ const KEY: Record<SortKey, (c: Call) => number> = {
 }
 
 /** The ways a call list can be ranked, in menu order. */
-export const SORT_KEYS: SortKey[] = ["slowest", "largest", "newest"]
+export const SORT_KEYS: Array<SortKey> = ["slowest", "largest", "newest"]
 
 /** What a metric calls "worst": the latest calls, the slowest, the largest. */
 export const WORST: Record<ToolMetric, { sort: SortKey }> = {
@@ -27,7 +29,7 @@ type Filter = {
 }
 
 /** The calls matching the filter, ranked by `sort`, ties newest first. */
-export function rankCalls(calls: Call[], sort: SortKey, filter: Filter = {}): Call[] {
+export function rankCalls(calls: Array<Call>, sort: SortKey, filter: Filter = {}): Array<Call> {
   const key = KEY[sort]
   return calls
     .filter((c) => (filter.tool ? c.tool === filter.tool : !isSub(c)))
@@ -36,7 +38,7 @@ export function rankCalls(calls: Call[], sort: SortKey, filter: Filter = {}): Ca
 }
 
 /** One window of the ranked calls: `total` matches, `calls` is the page from `offset`. */
-export function pageOf(calls: Call[], req: CallsRequest): CallsPage {
+export function pageOf(calls: Array<Call>, req: CallsRequest): CallsPage {
   const ranked = rankCalls(calls, req.sort, { tool: req.tool, group: req.group })
   const start = Math.max(0, Math.floor(req.offset))
   const limit = Math.max(0, Math.min(Math.floor(req.limit), CALLS_PAGE_MAX))

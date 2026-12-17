@@ -25,7 +25,7 @@ describe("rangeFor", () => {
       r.buckets.slice(1).forEach((b, i) => {
         expect(b.start).toBe((r.buckets[i] as { end: number }).end)
       })
-      const last = r.buckets[r.buckets.length - 1] as { start: number; end: number }
+      const last = r.buckets.at(-1) as { start: number; end: number }
       expect(NOW >= last.start && NOW < last.end).toBe(true)
     })
   }

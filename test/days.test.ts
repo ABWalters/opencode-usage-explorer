@@ -15,7 +15,7 @@ const unit = (over: Partial<UnitInfo>): UnitInfo => ({
   created: 0,
   ...over,
 })
-const make = (units: UnitInfo[], rows: Dataset["rows"]): Dataset => ({
+const make = (units: Array<UnitInfo>, rows: Dataset["rows"]): Dataset => ({
   now: NOW,
   models: [{ key: "p/a", provider: "p", id: "a" }],
   sessions: [{ id: "root", title: "Root", tools: {}, compactions: 0 }],

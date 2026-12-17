@@ -5,7 +5,8 @@ import { isSub } from "../../model/tools/types.ts"
 import type { Call, SortKey } from "../../wire/tools.ts"
 import type { ToolAgg } from "../../wire/tools.ts"
 import { callsHead, fmtCallTokens, SORT_ITEMS } from "../copy/tools.ts"
-import { RANK_PAGE, type Ranking, useRanked } from "../state/use-ranked.ts"
+import { RANK_PAGE, useRanked } from "../state/use-ranked.ts"
+import type { Ranking } from "../state/use-ranked.ts"
 import type { ListFn } from "../state/use-tool-calls.ts"
 import { FailedNotice } from "../ui/failed.tsx"
 import { CallMeta, CallName, FullCall } from "./call-line.tsx"
@@ -13,14 +14,18 @@ import { Bar, Seg } from "./parts.tsx"
 
 /** The value a sort shows for a call, and the number its bar is drawn from. */
 function valueFor(c: Call, sort: SortKey): { text: string; n: number } {
-  if (sort === "largest") return { text: fmtCallTokens(c), n: c.tok }
-  if (sort === "newest") return { text: fmtDayTime(c.at).slice(-5), n: 0 }
+  if (sort === "largest") {
+    return { text: fmtCallTokens(c), n: c.tok }
+  }
+  if (sort === "newest") {
+    return { text: fmtDayTime(c.at).slice(-5), n: 0 }
+  }
   return { text: fmtMs(c.ms), n: c.ms }
 }
 
 /** Every call on its own row, ranked by run time, size or recency, filtered by tool and group. */
 export function Ranked(props: {
-  tools: ToolAgg[]
+  tools: Array<ToolAgg>
   list: ListFn
   tool?: string
   group?: string
@@ -101,7 +106,7 @@ export function Ranked(props: {
                   <Show when={sort() !== "newest" && top()}>
                     <Bar
                       part={v().n}
-                      whole={valueFor(top() as Call, sort()).n}
+                      whole={valueFor(top(), sort()).n}
                       warn={sort() === "slowest" && c.status === "timeout"}
                       wall={isSub(c)}
                     />

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import { createGateCore, FIRST_LOAD, type Scheduler } from "../src/gui/state/load.ts"
+import { createGateCore, FIRST_LOAD } from "../src/gui/state/load.ts"
+import type { Scheduler } from "../src/gui/state/load.ts"
 
 /** A clock the test moves by hand. */
 function fake() {
@@ -18,7 +19,9 @@ function fake() {
     const end = now + ms
     for (;;) {
       const due = [...timers].filter(([, t]) => t.at <= end).sort((a, b) => a[1].at - b[1].at)[0]
-      if (!due) break
+      if (!due) {
+        break
+      }
       timers.delete(due[0])
       now = due[1].at
       due[1].fn()
@@ -30,7 +33,7 @@ function fake() {
 
 function gate(timing = FIRST_LOAD) {
   const { clock, advance } = fake()
-  const log: boolean[] = []
+  const log: Array<boolean> = []
   const core = createGateCore(timing, (shown) => log.push(shown), clock)
   return { core, advance, log }
 }
@@ -54,7 +57,7 @@ describe("loading gate", () => {
     expect(g.log).toEqual([true])
     g.advance(2000) // shown at 150 ms, the minimum (400 ms) long gone
     g.core.set(false)
-    expect(g.log).toEqual([true, false] as boolean[])
+    expect(g.log).toEqual([true, false] as Array<boolean>)
   })
 
   test("a loader that appeared is held for the minimum even if the work ends right after", () => {

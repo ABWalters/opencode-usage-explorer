@@ -4,3 +4,7 @@ trustPolicyExclude:
   - semver@6.3.1
 allowBuilds:
   esbuild: false
+peerDependencyRules:
+  ignoreMissing:
+    # @cloudflare/oxlint-config lists vite-plus as an optional peer; this repo does not use it.
+    - vite-plus

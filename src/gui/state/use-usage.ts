@@ -1,10 +1,14 @@
-import { type Accessor, createEffect, createMemo, createSignal, on } from "solid-js"
-import { type Range, rangeFor } from "../../model/range.ts"
+import { createEffect, createMemo, createSignal, on } from "solid-js"
+import type { Accessor } from "solid-js"
+import { rangeFor } from "../../model/range.ts"
+import type { Range } from "../../model/range.ts"
 import type { ModelInfo } from "../../wire/shared.ts"
 import type { UsageApi } from "../../fleet/types.ts"
 import { pickServer } from "./machines.ts"
-import { createSchedule, type ScheduleOptions } from "./refresh.ts"
-import { createUi, type View } from "./ui.ts"
+import { createSchedule } from "./refresh.ts"
+import type { ScheduleOptions } from "./refresh.ts"
+import { createUi } from "./ui.ts"
+import type { View } from "./ui.ts"
 import { useCapacity } from "./use-capacity.ts"
 import { useMachines } from "./use-machines.ts"
 import { useSessions } from "./use-sessions.ts"
@@ -46,7 +50,9 @@ export function useUsage(options: UsageOptions) {
   /** One Totals read for the picked period: never more than 30 days (see `rangeFor`). */
   const loadTotals = () => {
     const server = selected()
-    if (server === undefined || !loadable()) return
+    if (server === undefined || !loadable()) {
+      return
+    }
     const period = ui.period()
     const now = Date.now()
     const { start, end, bar } = rangeFor(period.basis, period.span, now, period.offset)
@@ -81,7 +87,7 @@ export function useUsage(options: UsageOptions) {
   createEffect(on(ui.period, () => options.visible?.() !== false && loadTotals(), { defer: true }))
 
   /** The Sessions state, made only when the Sessions view is on screen. */
-  const sessions = (models: Accessor<ModelInfo[]>, range: Accessor<Range>) => {
+  const sessions = (models: Accessor<Array<ModelInfo>>, range: Accessor<Range>) => {
     // Body mounts only once a server has answered, so the selection is always set here.
     const server = selected() ?? ""
     return useSessions(

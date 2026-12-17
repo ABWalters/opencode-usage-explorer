@@ -46,9 +46,9 @@ export type Dataset = {
   /** Server clock when read, ms. */
   now: number
   /** In the order the caller asked for (so colours match the rest of the view), unseen models after. */
-  models: ModelInfo[]
-  sessions: SessionInfo[]
+  models: Array<ModelInfo>
+  sessions: Array<SessionInfo>
   /** Every session in the tree, subagents included, whether or not it sent a message. */
-  units: UnitInfo[]
-  rows: Row[]
+  units: Array<UnitInfo>
+  rows: Array<Row>
 }

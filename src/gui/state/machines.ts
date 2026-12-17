@@ -6,7 +6,7 @@ import type { Machine } from "../../fleet/types.ts"
  */
 export function pickServer(
   chosen: string | undefined,
-  machines: readonly Machine[],
+  machines: ReadonlyArray<Machine>,
   fallback: string | undefined,
 ): string | undefined {
   const kept =

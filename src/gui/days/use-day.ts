@@ -1,11 +1,13 @@
-import { type Accessor, createSignal } from "solid-js"
-import { activeNear, type Day, latestActive } from "../../model/days.ts"
+import { createSignal } from "solid-js"
+import type { Accessor } from "solid-js"
+import { activeNear, latestActive } from "../../model/days.ts"
+import type { Day } from "../../model/days.ts"
 
 /**
  * Which day of the session is on screen. Until one is picked, and again when another session
  * opens, it is the latest active day.
  */
-export function createDayPicker(days: Accessor<Day[]>, session: Accessor<string | undefined>) {
+export function createDayPicker(days: Accessor<Array<Day>>, session: Accessor<string | undefined>) {
   const [picked, setPicked] = createSignal<{ session?: string; start: number } | null>(null)
   const current = (): Day | undefined => {
     const p = picked()

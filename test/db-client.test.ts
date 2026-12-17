@@ -12,7 +12,7 @@ const path = join(dir, "opencode.db")
 fixture([["root", "", "Root", "build", "900"]], path).db.close()
 
 const testWorker = new URL("./db-test-worker.ts", import.meta.url)
-const clients: { close(): void }[] = []
+const clients: Array<{ close(): void }> = []
 const client = (opts: { timeoutMs?: number; path?: string; real?: boolean } = {}) => {
   const c = createDbClient({
     path: () => opts.path ?? path,
@@ -23,7 +23,9 @@ const client = (opts: { timeoutMs?: number; path?: string; real?: boolean } = {}
   return c
 }
 afterAll(() => {
-  for (const c of clients) c.close()
+  for (const c of clients) {
+    c.close()
+  }
 })
 
 describe("the database Worker", () => {
@@ -34,7 +36,7 @@ describe("the database Worker", () => {
   })
 
   test("the shipped worker answers its own readers", async () => {
-    const meta = await client({ real: true }).call<{ id: string; title: string }[]>("meta")
+    const meta = await client({ real: true }).call<Array<{ id: string; title: string }>>("meta")
     expect(meta.map((s) => [s.id, s.title])).toEqual([["root", "Root"]])
   })
 
@@ -66,13 +68,13 @@ describe("the database Worker", () => {
     f.db.run("ALTER TABLE session_message DROP COLUMN time_updated")
     f.db.close()
     const c = client({ path: bad })
-    const err = (await c.call("count").catch((e) => e)) as DbError
+    const err = (await c.call("count").catch((error: unknown) => error)) as DbError
     expect(err.code).toBe("unsupported-schema")
     expect(err.message).toBe(
       "This OpenCode version is not supported: column session_message.time_updated missing. " +
         "Update OpenCode or the plugin.",
     )
-    const again = (await c.call("echo", 1).catch((e) => e)) as DbError
+    const again = (await c.call("echo", 1).catch((error: unknown) => error)) as DbError
     expect(again.code).toBe("unsupported-schema")
   })
 })

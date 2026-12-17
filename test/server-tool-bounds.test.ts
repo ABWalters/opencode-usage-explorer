@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test"
 import { createToolCalls } from "../src/server/db/readers/tool-calls.ts"
 import { CACHE_TTL_MS } from "../src/server/db/readers/tools/cache.ts"
-import { GROUPS_MAX, type CallsPage, type ToolAgg, type ToolBreakdown } from "../src/wire/tools.ts"
+import { GROUPS_MAX } from "../src/wire/tools.ts"
+import type { CallsPage, ToolAgg, ToolBreakdown } from "../src/wire/tools.ts"
 import { bytesOf, RESPONSE_MAX_BYTES, validOutput } from "./contract-kit.ts"
 import { fixture } from "./server-fixture.ts"
 import { part, timed } from "./tool-tree-kit.ts"
@@ -61,6 +62,8 @@ function bigTree() {
   return f.db
 }
 
+const names = (t: ToolAgg | undefined) => new Set(t?.groups.map((g) => g.group))
+
 describe("bounds", () => {
   const db = bigTree()
   const tools = createToolCalls()
@@ -81,7 +84,6 @@ describe("bounds", () => {
     const b = tools.breakdown(db, { id: "big" })
     const shell = b.tools.find((t) => t.tool === "shell")
     const read = b.tools.find((t) => t.tool === "read")
-    const names = (t: ToolAgg | undefined) => new Set(t?.groups.map((g) => g.group))
     expect(names(shell).has("git status")).toBe(true)
     expect(names(shell).has("slowone")).toBe(true)
     expect(names(read).has(".huge")).toBe(true)

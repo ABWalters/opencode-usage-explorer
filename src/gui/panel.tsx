@@ -1,11 +1,14 @@
-import { type Accessor, type JSX, Show } from "solid-js"
+import { Show } from "solid-js"
+import type { Accessor } from "solid-js"
 import { createGate, RELOAD } from "./state/load.ts"
 import { samePeriod } from "../model/period.ts"
 import { Header } from "./header/header.tsx"
 import { Hero } from "./header/hero.tsx"
 import { Sessions } from "./sessions/sessions.tsx"
-import { createTotalsModel, type TotalsModel } from "./state/totals-model.ts"
-import { type Usage, type UsageOptions, useUsage } from "./state/use-usage.ts"
+import { createTotalsModel } from "./state/totals-model.ts"
+import type { TotalsModel } from "./state/totals-model.ts"
+import { useUsage } from "./state/use-usage.ts"
+import type { Usage, UsageOptions } from "./state/use-usage.ts"
 import type { LoadedTotals } from "./state/use-totals.ts"
 import { rangeName } from "./copy/period.ts"
 import { EmptyRange, LoadError, OfflineNotice } from "./states/notices.tsx"
@@ -26,7 +29,7 @@ export function UsageView(props: UsageViewProps) {
     <div
       class="tu-wrap"
       ref={ui.observe}
-      style={props.font ? ({ "--tu-font": props.font } as JSX.CSSProperties) : undefined}
+      style={props.font ? { "--tu-font": props.font } : undefined}
     >
       <div class="tu" data-narrow={ui.narrow() || undefined}>
         <Header usage={usage} controls={!usage.offline()} />

@@ -74,9 +74,12 @@ const SESSIONS = [
 async function compute() {
   const out: Record<string, unknown> = {}
   const u = usageAt(dbPath, utc(3, 29, 14, 20))
-  for (const req of TOTALS)
+  for (const req of TOTALS) {
     out[`totals ${req.tz} ${req.bar} ${new Date(req.to).toISOString()}`] = await u.totals(req)
-  for (const { name, ...req } of SESSIONS) out[`sessions ${name}`] = await u.sessions(req)
+  }
+  for (const { name, ...req } of SESSIONS) {
+    out[`sessions ${name}`] = await u.sessions(req)
+  }
   out["session r1"] = await u.session({ id: "r1", models: MODEL_KEYS })
   out["session r3 no models"] = await u.session({ id: "r3", models: [] })
   const day = { id: "r1", models: MODEL_KEYS, from: utc(3, 28, 22), to: utc(3, 29, 22) }
@@ -91,19 +94,22 @@ async function compute() {
 /** Sums of costs differ in the last digits with the order of addition; compare to 9 places. */
 const round = (_key: string, v: unknown) => (typeof v === "number" ? Math.round(v * 1e9) / 1e9 : v)
 
-describe("parity with the stored readers' output", async () => {
-  const got = await compute()
-  if (process.env.PARITY_UPDATE || !existsSync(FILE))
+const got = await compute()
+
+describe("parity with the stored readers' output", () => {
+  if (process.env.PARITY_UPDATE || !existsSync(FILE)) {
     writeFileSync(FILE, `${JSON.stringify(got, null, 1)}\n`)
+  }
   const want = JSON.parse(readFileSync(FILE, "utf8"), round) as Record<string, unknown>
 
   test("the stored cases are the cases computed", () => {
     expect(Object.keys(got)).toEqual(Object.keys(want))
   })
-  for (const key of Object.keys(want))
+  for (const key of Object.keys(want)) {
     test(key, () => {
       expect(got[key]).toEqual(want[key] as never)
     })
+  }
 })
 
 describe("hourly buckets follow the viewer's zone (HAND-WRITTEN expected values)", () => {

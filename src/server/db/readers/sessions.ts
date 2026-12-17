@@ -1,6 +1,8 @@
 import type { Database } from "bun:sqlite"
-import { type Range, rangeParams, USAGE } from "../usage-sql.ts"
-import { readMeta, type SessionMeta } from "./meta.ts"
+import { rangeParams, USAGE } from "../usage-sql.ts"
+import type { Range } from "../usage-sql.ts"
+import { readMeta } from "./meta.ts"
+import type { SessionMeta } from "./meta.ts"
 
 /** One session's usage with one model, in some range. `first`/`last` are message times, ms. */
 type SessionModelRow = {
@@ -12,7 +14,7 @@ type SessionModelRow = {
   last: number
 }
 
-export type SessionUsage = { rows: SessionModelRow[]; meta: SessionMeta[] }
+export type SessionUsage = { rows: Array<SessionModelRow>; meta: Array<SessionMeta> }
 
 /**
  * The usage in `range` per session and model, with the session list. The list is read live on
@@ -26,6 +28,6 @@ export function readSessionUsage(db: Database, range: Range): SessionUsage {
         min(t) AS first, max(t) AS last
       FROM m WHERE p IS NOT NULL AND id IS NOT NULL GROUP BY 1, 2`,
     )
-    .all(...rangeParams(range)) as SessionModelRow[]
+    .all(...rangeParams(range)) as Array<SessionModelRow>
   return { rows, meta: readMeta(db) }
 }

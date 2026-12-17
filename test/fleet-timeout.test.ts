@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { createFleet } from "../src/fleet/fleet.ts"
-import { type Fake, fakeSource, hostA, slice, totalsOf } from "./fleet-kit.ts"
+import { fakeSource, hostA, slice, totalsOf } from "./fleet-kit.ts"
+import type { Fake } from "./fleet-kit.ts"
 
 const REQ = { tz: "UTC", from: 0, to: 1000, bar: "day" as const }
 const answering: Fake = {

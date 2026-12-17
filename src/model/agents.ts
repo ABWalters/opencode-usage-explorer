@@ -17,10 +17,12 @@ export function agentRows(
   session: number,
   perUnit: Map<number, Map<number, Spend>>,
   span: Map<number, Extent>,
-): AgentRow[] {
-  const agents: AgentRow[] = []
+): Array<AgentRow> {
+  const agents: Array<AgentRow> = []
   ds.units.forEach((u, unit) => {
-    if (u.s !== session) return
+    if (u.s !== session) {
+      return
+    }
     const models = perUnit.get(unit)
     const own = [...(models?.values() ?? [])].reduce(
       (n, v) => ({ tokens: n.tokens + v.tokens, cost: n.cost + v.cost }),

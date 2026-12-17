@@ -9,7 +9,7 @@ import type { ModelInfo } from "../../wire/shared.ts"
 export function Readout(props: {
   active: BucketTotals | undefined
   metric: Metric
-  models: ModelInfo[]
+  models: Array<ModelInfo>
   shown: (i: number) => boolean
 }) {
   const active = () => props.active

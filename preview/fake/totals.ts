@@ -1,6 +1,7 @@
 import { zoneOf } from "../../src/model/zone.ts"
 import type { Slice, Totals, TotalsRequest } from "../../src/wire/totals.ts"
-import { CATALOG, type Fixture } from "../fixtures/model.ts"
+import { CATALOG } from "../fixtures/model.ts"
+import type { Fixture } from "../fixtures/model.ts"
 import { rowTokens } from "../../src/model/rows.ts"
 import { modelInfo } from "./model.ts"
 import { HOUR } from "../../src/shared/time.ts"
@@ -12,7 +13,9 @@ export function totalsOf(fx: Fixture, req: TotalsRequest): Totals {
   const slots = new Map<string, Slice & { k: number }>()
   for (const s of fx.sessions) {
     for (const r of s.rows) {
-      if (r.t > fx.now || r.t < req.from || r.t > req.to) continue
+      if (r.t > fx.now || r.t < req.from || r.t > req.to) {
+        continue
+      }
       used.set(r.k, (used.get(r.k) ?? 0) + rowTokens(r))
       const t = req.bar === "hour" ? Math.floor(r.t / HOUR) * HOUR : zone.dayStart(r.t)
       const slot = `${t}|${r.k}`
@@ -41,7 +44,7 @@ export function totalsOf(fx: Fixture, req: TotalsRequest): Totals {
     (a, b) => (used.get(b) as number) - (used.get(a) as number) || a - b,
   )
   const index = new Map(order.map((k, i) => [k, i]))
-  const rows: Slice[] = [...slots.values()]
+  const rows: Array<Slice> = [...slots.values()]
     .map(({ k, ...r }) => ({ ...r, m: index.get(k) as number }))
     .sort((a, b) => a.t - b.t || a.m - b.m)
   return {

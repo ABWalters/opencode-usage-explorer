@@ -14,7 +14,7 @@ import { byCountThenName } from "../model/sort.ts"
  * split correctly.
  */
 export function foldTotals(
-  groups: QuarterRow[],
+  groups: Array<QuarterRow>,
   tz: string | undefined,
   bar: "hour" | "day",
 ): Totals {
@@ -51,16 +51,23 @@ export function foldTotals(
     folded.set(slot, row)
   }
   // Largest model first, so colours stay put as the range changes.
-  const order = [...totals.keys()].sort(
+  const order = [...totals].sort(
     byCountThenName(
-      (key) => totals.get(key) as number,
-      (key) => key,
+      ([, count]) => count,
+      ([key]) => key,
     ),
   )
-  const index = new Map(order.map((key, i) => [key, i]))
-  const models: ModelInfo[] = order.map((key) => modelOf(key))
-  const rows: Slice[] = [...folded.values()]
-    .map(({ key, ...r }) => ({ m: index.get(key) as number, ...r }))
+  const index = new Map(order.map(([key], i) => [key, i]))
+  const indexOf = (key: string) => {
+    const m = index.get(key)
+    if (m === undefined) {
+      throw new Error(`Model ${key} has usage rows but no total`)
+    }
+    return m
+  }
+  const models: Array<ModelInfo> = order.map(([key]) => modelOf(key))
+  const rows: Array<Slice> = [...folded.values()]
+    .map(({ key, ...r }) => ({ m: indexOf(key), ...r }))
     .sort((a, b) => a.t - b.t || a.m - b.m)
   return boundTotals(models, rows)
 }

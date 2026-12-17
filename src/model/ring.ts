@@ -1,5 +1,6 @@
 import type { ProviderCapacity } from "../wire/capacity.ts"
-import { okWindows, overall, type PillTone, tightest } from "./capacity.ts"
+import { okWindows, overall, tightest } from "./capacity.ts"
+import type { PillTone } from "./capacity.ts"
 
 /** What the ring shows: its tone, and the share used by the tightest window across providers. */
 type RingTone = PillTone | "loading"
@@ -9,8 +10,13 @@ export type RingReading = { tone: RingTone; used?: number }
  * The ring's reading. Nothing read yet is `loading`; otherwise the worst state across providers
  * (old data is `stale`, nothing readable is `error`) and the tightest window's share.
  */
-export function readingOf(providers: ProviderCapacity[] | undefined, stale: boolean): RingReading {
-  if (!providers) return { tone: "loading" }
+export function readingOf(
+  providers: Array<ProviderCapacity> | undefined,
+  stale: boolean,
+): RingReading {
+  if (!providers) {
+    return { tone: "loading" }
+  }
   const window = tightest(providers.flatMap(okWindows))
   return { tone: overall(providers, stale), used: window?.used }
 }

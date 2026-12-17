@@ -1,15 +1,22 @@
-import { type JSX, Show } from "solid-js"
+import { Show } from "solid-js"
 import { stamp } from "../../model/dates.ts"
 import { elapsed } from "../../model/duration.ts"
 import { percent, valueText } from "../../model/format.ts"
 import type { Lane } from "../../model/timeline.ts"
+import { runSpan } from "../../model/timeline.ts"
 import type { Metric } from "../../model/unit.ts"
 import type { ModelInfo } from "../../wire/shared.ts"
 import { NO_ACTIVITY_IN_RANGE } from "../copy/activity.ts"
 import { laneColor, laneInitial, laneName, unitOf } from "./labels.ts"
 
+/** How long a lane ran in range, or the note that it did not run. */
+function activityText(lane: Lane) {
+  const span = runSpan(lane)
+  return span ? `ran ${elapsed(span.last - span.first)}` : NO_ACTIVITY_IN_RANGE
+}
+
 /** The hovered (or pinned) lane's details, under the timeline. */
-export function Card(props: { lane: Lane | undefined; models: ModelInfo[]; metric: Metric }) {
+export function Card(props: { lane: Lane | undefined; models: Array<ModelInfo>; metric: Metric }) {
   const fmt = (n: number) => valueText(n, props.metric)
   const unit = () => unitOf(props.metric)
   const model = (l: Lane) => props.models[l.model]
@@ -18,11 +25,7 @@ export function Card(props: { lane: Lane | undefined; models: ModelInfo[]; metri
     <Show when={props.lane}>
       {(l) => (
         <div class="tu-tl-card" aria-live="polite">
-          <span
-            class="tu-chip"
-            style={{ "--c": laneColor(l()) } as JSX.CSSProperties}
-            aria-hidden="true"
-          >
+          <span class="tu-chip" style={{ "--c": laneColor(l()) }} aria-hidden="true">
             {laneInitial(l())}
           </span>
           <div>
@@ -44,10 +47,10 @@ export function Card(props: { lane: Lane | undefined; models: ModelInfo[]; metri
               {" · "}
               {percent(l().share, 1)}% of session
               {" · "}
-              {l().ran
-                ? `ran ${elapsed((l().last as number) - (l().first as number))}`
-                : NO_ACTIVITY_IN_RANGE}
-              <Show when={l().ran && l().depth > 0}>{` · ${stamp(l().first as number)}`}</Show>
+              {activityText(l())}
+              <Show when={l().depth > 0 && runSpan(l())}>
+                {(span) => ` · ${stamp(span().first)}`}
+              </Show>
             </p>
           </div>
         </div>

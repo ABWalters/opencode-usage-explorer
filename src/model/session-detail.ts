@@ -1,6 +1,7 @@
 import type { Dataset } from "./dataset.ts"
 import type { SessionDetail } from "../wire/session.ts"
-import { agentRows, type Extent, NO_MODEL, topModel, type Spend } from "./agents.ts"
+import { agentRows, NO_MODEL, topModel } from "./agents.ts"
+import type { Extent, Spend } from "./agents.ts"
 import { driversOf } from "./drivers.ts"
 import { ACTIVITY_BINS } from "../wire/session.ts"
 import { idleGaps, warpTime } from "./idle.ts"
@@ -17,7 +18,9 @@ export type { SessionDetail } from "../wire/session.ts"
 export function sessionDetail(ds: Dataset, session: number): SessionDetail | null {
   const rows = ds.rows.filter((r) => r.s === session).sort((a, b) => a.t - b.t)
   const info = ds.sessions[session]
-  if (!rows.length || !info) return null
+  if (!rows.length || !info) {
+    return null
+  }
   let cost = 0
   let total = 0
   let peak = 0
@@ -47,7 +50,9 @@ export function sessionDetail(ds: Dataset, session: number): SessionDetail | nul
       sp.messages++
       sp.first = Math.min(sp.first, r.t)
       sp.last = Math.max(sp.last, r.e)
-    } else span.set(r.u, { messages: 1, first: r.t, last: r.e })
+    } else {
+      span.set(r.u, { messages: 1, first: r.t, last: r.e })
+    }
   }
   const { drivers, tokens } = driversOf(rows, ds.models, cost)
   const inputSide = tokens.cacheRead + tokens.cacheWrite + tokens.input
@@ -57,9 +62,11 @@ export function sessionDetail(ds: Dataset, session: number): SessionDetail | nul
   const warp = warpTime(first, last, idle)
   const activity = Array.from({ length: ACTIVITY_BINS }, () => 0)
   for (const r of rows) {
-    if (r.u !== rootUnit) continue
+    if (r.u !== rootUnit) {
+      continue
+    }
     const bin = Math.min(ACTIVITY_BINS - 1, Math.floor(warp(r.t) * ACTIVITY_BINS))
-    activity[bin] = (activity[bin] as number) + 1
+    activity[bin] = activity[bin] + 1
   }
   return {
     first,

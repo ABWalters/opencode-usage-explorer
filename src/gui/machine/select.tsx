@@ -3,7 +3,7 @@ import type { Machine } from "../../fleet/types.ts"
 
 /** The machine selector: a native select, shown only when there is more than one machine. */
 export function MachineSelect(props: {
-  machines: Machine[]
+  machines: Array<Machine>
   selected?: string
   onPick: (server: string) => void
 }) {

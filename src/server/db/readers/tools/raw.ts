@@ -57,9 +57,15 @@ const SQL = `SELECT t.session AS session,
 /** Ok, a timeout, or an error: a failed state, a timeout flag, or a non-zero exit code. */
 function statusOf(r: Raw): { status: ToolStatus; exit?: number } {
   const exit = typeof r.exit === "number" && r.exit !== 0 ? r.exit : undefined
-  if (r.status === "error") return { status: "error", exit }
-  if (r.timeout) return { status: "timeout", exit }
-  if (exit !== undefined) return { status: "error", exit }
+  if (r.status === "error") {
+    return { status: "error", exit }
+  }
+  if (r.timeout) {
+    return { status: "timeout", exit }
+  }
+  if (exit !== undefined) {
+    return { status: "error", exit }
+  }
   return { status: "ok" }
 }
 
@@ -68,7 +74,7 @@ function rowOf(r: Raw, u: number): ToolCallRow {
   const { status, exit } = statusOf(r)
   const sub = name === SUBAGENT && typeof r.sub === "string" ? r.sub : undefined
   const child = name === SUBAGENT && typeof r.child === "string" && r.child ? r.child : undefined
-  const label = clipLabel(redactSecrets(r.label == null ? "" : String(r.label)))
+  const label = clipLabel(redactSecrets(String(r.label ?? "")))
   const ms =
     typeof r.completed === "number" && typeof r.ran === "number" && r.completed > r.ran
       ? r.completed - r.ran
@@ -91,10 +97,10 @@ function rowOf(r: Raw, u: number): ToolCallRow {
  * The raw calls of the sessions `ids` (a tree, root first; `ToolCallRow.u` indexes it), oldest
  * first. Secrets are masked and labels cut here, so nothing unmasked leaves the database layer.
  */
-export function readToolRows(db: Database, ids: string[]): ToolCallRow[] {
+export function readToolRows(db: Database, ids: Array<string>): Array<ToolCallRow> {
   const unitOf = new Map(ids.map((id, i) => [id, i]))
   const marks = ids.map(() => "?").join(",")
   const sql = SQL.replace("__CALLS__", toolCallsSql(marks))
-  const raw = db.query(sql).all(...ids, ...ids) as Raw[]
+  const raw = db.query(sql).all(...ids, ...ids) as Array<Raw>
   return raw.map((r) => rowOf(r, unitOf.get(r.session) as number))
 }

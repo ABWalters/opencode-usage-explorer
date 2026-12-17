@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test"
 import { createFleet } from "../src/fleet/fleet.ts"
 import type { SessionSummary } from "../src/wire/session.ts"
 import type { SessionsData } from "../src/wire/sessions.ts"
-import { type Fake, fakeSource, hostA, hostB, hostBTotals, unavailable } from "./fleet-kit.ts"
+import { fakeSource, hostA, hostB, hostBTotals, unavailable } from "./fleet-kit.ts"
+import type { Fake } from "./fleet-kit.ts"
 
 const hostBSessions: SessionsData = {
   sessions: [],
@@ -17,7 +18,7 @@ const hostBSession: SessionSummary = {
 }
 const withSessions: Fake = { ...hostB, sessions: hostBSessions, session: hostBSession }
 
-const callsTo = (calls: { name: string }[], server: string) =>
+const callsTo = (calls: Array<{ name: string }>, server: string) =>
   calls.filter((c) => c.name.startsWith(`${server}:`))
 
 const REQ = { tz: "UTC", from: 0, to: 1000, bar: "day" as const }

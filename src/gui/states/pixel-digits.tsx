@@ -1,6 +1,6 @@
-import { createMemo, For, type JSX } from "solid-js"
+import { createMemo, For } from "solid-js"
 
-const GLYPHS: Record<string, string[]> = {
+const GLYPHS: Record<string, Array<string>> = {
   "0": ["111", "101", "101", "101", "111"],
   "1": ["010", "110", "010", "010", "111"],
   "2": ["111", "001", "111", "100", "111"],
@@ -22,15 +22,19 @@ type Dot = { x: number; y: number }
 
 /** Lays a string out as 1×1 pixels on a grid. Glyphs with 7 rows hang one row above the baseline. */
 function layout(value: string) {
-  const rects: Dot[] = []
+  const rects: Array<Dot> = []
   let x = 0
   for (const char of value) {
     const glyph = GLYPHS[char]
-    if (!glyph) continue
+    if (!glyph) {
+      continue
+    }
     const top = glyph.length === 7 ? -1 : 0
     glyph.forEach((row, i) => {
-      ;[...row].forEach((on, dx) => {
-        if (on === "1") rects.push({ x: x + dx, y: i + top })
+      row.split("").forEach((on, dx) => {
+        if (on === "1") {
+          rects.push({ x: x + dx, y: i + top })
+        }
       })
     })
     x += (glyph[0]?.length ?? 1) + 1
@@ -51,12 +55,10 @@ export function PixelDigits(props: { value: string; label: string }) {
       role="img"
       aria-label={props.label}
       shape-rendering="crispEdges"
-      style={
-        {
-          "aspect-ratio": `${grid().width} / ${grid().rows}`,
-          "--rows": grid().rows,
-        } as JSX.CSSProperties
-      }
+      style={{
+        "aspect-ratio": `${grid().width} / ${grid().rows}`,
+        "--rows": grid().rows,
+      }}
     >
       <For each={grid().rects}>{(r) => <rect x={r.x} y={r.y} width="1" height="1" />}</For>
     </svg>

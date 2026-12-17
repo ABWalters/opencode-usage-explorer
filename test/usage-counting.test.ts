@@ -11,7 +11,7 @@ const usage = (input: number, extra: Record<string, number> = {}) => ({
   cost: 1,
   tokens: { input, output: 0, reasoning: 0, cache: { read: 0, write: 0 }, ...extra },
 })
-const sum = (rows: { input: number }[]) => rows.reduce((n, r) => n + r.input, 0)
+const sum = (rows: Array<{ input: number }>) => rows.reduce((n, r) => n + r.input, 0)
 
 function forked() {
   const f = fixture([
@@ -34,12 +34,14 @@ function forked() {
 
 describe("fork copies", () => {
   test("a forked session's copied messages are counted once, in Totals", async () => {
-    expect(sum(await readQuarterModels(forked(), range))).toBe(10 + 20 + 1 + 2 + 4)
+    expect(sum(readQuarterModels(forked(), range))).toBe(10 + 20 + 1 + 2 + 4)
   })
 
   test("and in the session list", async () => {
-    const { rows } = await readSessionUsage(forked(), range)
-    expect(rows.map((r) => [r.sid, r.tokens]).sort()).toEqual([
+    const { rows } = readSessionUsage(forked(), range)
+    expect(
+      [...rows].sort((a, b) => a.sid.localeCompare(b.sid)).map((r) => [r.sid, r.tokens]),
+    ).toEqual([
       ["fork", 3],
       ["plain", 4],
       ["root", 30],
@@ -61,7 +63,7 @@ describe("negative token counts", () => {
       ...usage(100),
       tokens: { input: 100, output: -7, reasoning: 0, cache: { read: -50, write: 0 } },
     })
-    const [row] = await readQuarterModels(f.db, range)
+    const [row] = readQuarterModels(f.db, range)
     expect(row).toMatchObject({ input: 200, output: 0, cacheRead: 0 })
     const req = { id: "s", models: [] }
     const ds = sessionDataset(f.db, req, new Map(), 9999)
@@ -77,8 +79,8 @@ describe("compaction messages", () => {
     const f = fixture([["s", "", "S", "build", "0"]])
     f.msg("s", "assistant", 1000, usage(5))
     f.msg("s", "compaction", 2000, usage(7))
-    expect(sum(await readQuarterModels(f.db, range))).toBe(5)
-    const { rows } = await readSessionUsage(f.db, range)
+    expect(sum(readQuarterModels(f.db, range))).toBe(5)
+    const { rows } = readSessionUsage(f.db, range)
     expect(rows.map((r) => [r.sid, r.tokens])).toEqual([["s", 5]])
     const ds = sessionDataset(f.db, { id: "s", models: [] }, new Map(), 9999)
     expect(ds.sessions[0]?.compactions).toBe(1)

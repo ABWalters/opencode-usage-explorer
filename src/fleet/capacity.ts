@@ -1,4 +1,5 @@
 import type { Capacity, ProviderCapacity } from "../wire/capacity.ts"
+import { reasonOf } from "./errors.ts"
 import type { ServerView } from "./source.ts"
 import { CALL_TIMEOUT_MS, withTimeout } from "./timeout.ts"
 
@@ -20,7 +21,7 @@ const merge = (base: Capacity, answer: Capacity): Capacity => ({
  * rejects or does not answer in time is skipped; the call rejects only when every one did.
  */
 export async function readCapacity(
-  views: ServerView[],
+  views: Array<ServerView>,
   force: boolean,
   timeoutMs = CALL_TIMEOUT_MS,
 ): Promise<Capacity> {
@@ -36,8 +37,14 @@ export async function readCapacity(
       continue
     }
     result = result ? merge(result, answer) : answer
-    if (!result.providers.some(missing)) break
+    if (!result.providers.some(missing)) {
+      break
+    }
   }
-  if (!result) throw failure ?? new Error("No machine is online")
+  if (!result) {
+    throw new Error(failure === undefined ? "No machine is online" : reasonOf(failure), {
+      cause: failure,
+    })
+  }
   return result
 }

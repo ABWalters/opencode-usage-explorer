@@ -1,10 +1,5 @@
-import {
-  type Basis,
-  type Period,
-  PERIOD_BASES,
-  periodDates,
-  type Span,
-} from "../../model/period.ts"
+import { PERIOD_BASES, periodDates } from "../../model/period.ts"
+import type { Basis, Period, Span } from "../../model/period.ts"
 import type { Range } from "../../model/range.ts"
 
 const ROLLING: Record<Span, string> = {
@@ -18,9 +13,15 @@ const calendarName = (span: Span) => (span === "day" ? "today" : "this week")
 /** What a range is called, lower case: "last 7 days", "this week", "yesterday", "3 months ago". */
 export function rangeName(range: Pick<Range, "basis" | "span" | "offset">): string {
   const { basis, span, offset } = range
-  if (basis === "relative") return ROLLING[span]
-  if (offset >= 0) return calendarName(span)
-  if (offset === -1) return span === "day" ? "yesterday" : "last week"
+  if (basis === "relative") {
+    return ROLLING[span]
+  }
+  if (offset >= 0) {
+    return calendarName(span)
+  }
+  if (offset === -1) {
+    return span === "day" ? "yesterday" : "last week"
+  }
   return `${-offset} ${span === "day" ? "day" : "week"}s ago`
 }
 
@@ -30,9 +31,8 @@ const GROUP: Record<Basis, { title: string; label: string }> = {
 }
 
 /** The pill's menu groups, in order: a heading and a label for each basis. */
-export const PERIOD_GROUPS: { basis: Basis; title: string; label: string }[] = PERIOD_BASES.map(
-  (basis) => ({ basis, ...GROUP[basis] }),
-)
+export const PERIOD_GROUPS: Array<{ basis: Basis; title: string; label: string }> =
+  PERIOD_BASES.map((basis) => ({ basis, ...GROUP[basis] }))
 
 type PeriodLabel = { name: string; dates: string; text: string }
 

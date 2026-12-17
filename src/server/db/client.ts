@@ -43,7 +43,9 @@ export function createDbClient(opts: DbClientOptions): DbClient {
     pending.clear()
   }
   const retire = (w: Worker) => {
-    if (worker === w) worker = undefined
+    if (worker === w) {
+      worker = undefined
+    }
     failAll(new DbError("worker-crashed", "The usage database reader was restarted"))
     void w.terminate()
   }
@@ -52,14 +54,21 @@ export function createDbClient(opts: DbClientOptions): DbClient {
     w.unref()
     w.on("message", (res: Response) => {
       const p = pending.get(res.id)
-      if (!p) return
+      if (!p) {
+        return
+      }
       pending.delete(res.id)
       clearTimeout(p.timer)
-      if (res.error) p.reject(fromWire(res.error))
-      else p.resolve(res.value)
+      if (res.error) {
+        p.reject(fromWire(res.error))
+      } else {
+        p.resolve(res.value)
+      }
     })
     const lost = (why: string) => {
-      if (worker !== w) return // already replaced: its calls were settled then
+      if (worker !== w) {
+        return
+      } // already replaced: its calls were settled then
       worker = undefined
       failAll(new DbError("worker-crashed", `The usage database reader stopped: ${why}`))
     }
@@ -74,8 +83,8 @@ export function createDbClient(opts: DbClientOptions): DbClient {
         let w: Worker
         try {
           w = worker ??= start()
-        } catch (e) {
-          reject(new DbError("worker-crashed", `Could not start the reader: ${e}`))
+        } catch (error) {
+          reject(new DbError("worker-crashed", `Could not start the reader: ${error}`))
           return
         }
         const timer = setTimeout(() => {
@@ -84,11 +93,13 @@ export function createDbClient(opts: DbClientOptions): DbClient {
           // A query that overran keeps the Worker busy: drop it so the next call starts fresh.
           retire(w)
         }, timeoutMs)
-        pending.set(id, { resolve: resolve as (v: unknown) => void, reject, timer })
+        pending.set(id, { resolve, reject, timer })
         w.postMessage({ id, name, path: opts.path(), input } satisfies Request)
       }),
     close: () => {
-      if (worker) retire(worker)
+      if (worker) {
+        retire(worker)
+      }
     },
   }
 }

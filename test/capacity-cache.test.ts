@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import { registerUsage, type ServerContext } from "../src/server/rpc.ts"
+import { registerUsage } from "../src/server/rpc.ts"
+import type { ServerContext } from "../src/server/rpc.ts"
 import type { Capacity } from "../src/wire/capacity.ts"
 import {
   claude,
@@ -36,8 +37,8 @@ describe("cache and force", () => {
   test("force skips the cache but not within 10 s of the last upstream read", async () => {
     const h = harness()
     const first = await h.read()
-    h.state.now = T0 + 5_000
-    expect(await h.read(true)).toEqual({ ...first, now: T0 + 5_000 })
+    h.state.now = T0 + 5000
+    expect(await h.read(true)).toEqual({ ...first, now: T0 + 5000 })
     expect(h.state.calls).toHaveLength(2)
     h.state.now = T0 + 11_000
     await h.read(true)
@@ -92,7 +93,9 @@ describe("wiring through registerUsage", () => {
         windows: [claudeFiveOut, claudeWeekOut],
       })
       const text = JSON.stringify(cap)
-      for (const secret of SECRETS) expect(text).not.toContain(secret)
+      for (const secret of SECRETS) {
+        expect(text).not.toContain(secret)
+      }
     } finally {
       globalThis.fetch = realFetch
     }

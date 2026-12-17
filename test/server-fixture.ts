@@ -9,7 +9,7 @@ export const tokens = (input: number, output: number) => ({
   cache: { read: 10, write: 2 },
 })
 
-export function fixture(sessions: string[][] = [], path = ":memory:") {
+export function fixture(sessions: Array<Array<string>> = [], path = ":memory:") {
   const db = new Database(path)
   db.run(
     "CREATE TABLE session_v2 (id TEXT, parent_id TEXT, fork_session_id TEXT, title TEXT, agent TEXT, time_created INTEGER)",
@@ -20,7 +20,7 @@ export function fixture(sessions: string[][] = [], path = ":memory:") {
   db.run(
     "CREATE TABLE session_part (message_id TEXT, session_id TEXT, ordinal INTEGER, type TEXT, data TEXT)",
   )
-  for (const s of sessions)
+  for (const s of sessions) {
     db.run("INSERT INTO session_v2 VALUES (?, ?, NULL, ?, ?, ?)", [
       s[0] ?? null,
       s[1] || null,
@@ -28,6 +28,7 @@ export function fixture(sessions: string[][] = [], path = ":memory:") {
       s[3] ?? null,
       Number(s[4]),
     ])
+  }
   let n = 0
   const msg = (session: string, type: string, time: number, data: unknown) =>
     db.run("INSERT INTO session_message VALUES (?, ?, ?, ?, ?, ?)", [

@@ -17,7 +17,7 @@ describe("an OpenCode database the plugin does not support", () => {
     const message =
       "This OpenCode version is not supported: column session_v2.agent missing. " +
       "Update OpenCode or the plugin."
-    const reads: [string, object][] = [
+    const reads: Array<[string, object]> = [
       ["totals", { tz: "UTC", from: 0, to: 2000, bar: "day" }],
       ["sessions", { from: 0, to: 2000, models: [], limit: 5 }],
       ["session", { id: "root", models: [] }],
@@ -25,8 +25,9 @@ describe("an OpenCode database the plugin does not support", () => {
       ["toolCalls", { id: "root" }],
       ["toolCallList", { id: "root" }],
     ]
-    for (const [name, input] of reads)
+    for (const [name, input] of reads) {
       await expect(Promise.resolve(h[name]?.(input as never))).rejects.toThrow(message)
+    }
     expect(await h.info?.({} as never)).toMatchObject({ dbKey: expect.stringContaining(path) })
   })
 

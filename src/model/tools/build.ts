@@ -21,14 +21,18 @@ const agentName = (u: UnitFacts) => u.agent || (u.depth === 0 ? "main" : "agent"
  */
 export function buildCalls(
   data: ToolCallsData,
-  units: UnitFacts[],
+  units: Array<UnitFacts>,
   usage: Map<string, WallSpend>,
-): Call[] {
+): Array<Call> {
   const agents = new Map(
     data.units.map((id, i) => [id, agentName(units[i] ?? { agent: "", depth: 1 })]),
   )
   const shares = new Map<string, number>()
-  for (const c of data.calls) if (c.child) shares.set(c.child, (shares.get(c.child) ?? 0) + 1)
+  for (const c of data.calls) {
+    if (c.child) {
+      shares.set(c.child, (shares.get(c.child) ?? 0) + 1)
+    }
+  }
   return data.calls.map((c, id) => {
     const exact = c.child ? usage.get(c.child) : undefined
     const share = c.child ? (shares.get(c.child) ?? 1) : 1

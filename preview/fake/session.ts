@@ -7,7 +7,8 @@ import type {
   SessionRequest,
   SessionSummary,
 } from "../../src/wire/session.ts"
-import { CATALOG, type Fixture, type StoredRow, type StoredSession } from "../fixtures/model.ts"
+import { CATALOG } from "../fixtures/model.ts"
+import type { Fixture, StoredRow, StoredSession } from "../fixtures/model.ts"
 import { modelInfo } from "./model.ts"
 import { titleOf } from "../../src/model/session-title.ts"
 
@@ -24,17 +25,23 @@ export function sessionDayOf(fx: Fixture, req: SessionDayRequest): SessionDay {
 /** One root session's tree as the server reads it: rows and units, models in the request's order. */
 function datasetOf(fx: Fixture, req: SessionRequest): Dataset {
   const s: StoredSession | undefined = fx.sessions.find((x) => x.id === req.id)
-  if (!s) throw new Error(`Unknown session ${req.id}`)
-  const models: ModelInfo[] = []
+  if (!s) {
+    throw new Error(`Unknown session ${req.id}`)
+  }
+  const models: Array<ModelInfo> = []
   const index = new Map<string, number>()
   const add = (key: string) => {
-    if (index.has(key)) return index.get(key) as number
+    if (index.has(key)) {
+      return index.get(key) as number
+    }
     index.set(key, models.length)
     models.push(modelInfo(key))
     return models.length - 1
   }
-  for (const key of req.models) add(key)
-  const rows: Row[] = [...s.rows]
+  for (const key of req.models) {
+    add(key)
+  }
+  const rows: Array<Row> = [...s.rows]
     .sort((a, b) => a.t - b.t)
     .map((r: StoredRow) => ({
       s: 0,

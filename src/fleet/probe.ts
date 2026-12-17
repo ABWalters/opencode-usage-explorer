@@ -24,8 +24,12 @@ export async function probe(
   view: ServerView | undefined,
   timeoutMs = PROBE_TIMEOUT_MS,
 ): Promise<Probe> {
-  if (!view) return offline(id, id, "not connected")
-  if (!view.compatible) return offline(id, view.name, "incompatible version")
+  if (!view) {
+    return offline(id, id, "not connected")
+  }
+  if (!view.compatible) {
+    return offline(id, view.name, "incompatible version")
+  }
   try {
     const info = await withTimeout(view.rpc.info({}), timeoutMs, view.name)
     if (info.contractVersion !== CONTRACT_VERSION) {
@@ -33,7 +37,9 @@ export async function probe(
     }
     return { machine: { server: id, name: info.host, online: true }, dbKey: info.dbKey }
   } catch (error) {
-    if (isMethodNotFound(error)) return offline(id, view.name, UPDATE_REASON)
+    if (isMethodNotFound(error)) {
+      return offline(id, view.name, UPDATE_REASON)
+    }
     return offline(id, view.name, reasonOf(error))
   }
 }

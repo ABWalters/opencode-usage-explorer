@@ -25,17 +25,21 @@ const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclud
   .split("\n")
   .filter((f) => /\.(ts|tsx|css)$/.test(f) && f !== "scripts/check-ownership.ts")
 
-const problems: string[] = []
+const problems: Array<string> = []
 for (const file of files) {
   const text = readFileSync(file, "utf8")
   for (const rule of RULES) {
-    if (!rule.pattern.test(text) || file.startsWith(rule.home)) continue
+    if (!rule.pattern.test(text) || file.startsWith(rule.home)) {
+      continue
+    }
     problems.push(`${file}: ${rule.what} outside ${rule.home}`)
   }
 }
 
 if (problems.length > 0) {
-  for (const problem of problems) console.error(problem)
+  for (const problem of problems) {
+    console.error(problem)
+  }
   process.exit(1)
 }
 console.log("ownership: ok")

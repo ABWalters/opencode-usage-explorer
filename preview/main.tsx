@@ -2,7 +2,8 @@ import { render } from "solid-js/web"
 import type { UsageApi } from "../src/fleet/types.ts"
 import { UsageView } from "../src/gui/panel.tsx"
 import "../src/gui/styles/index.css"
-import { type CapacityScenario, createFakeApi } from "./fake.ts"
+import { createFakeApi } from "./fake.ts"
+import type { CapacityScenario } from "./fake.ts"
 import "./themes.css"
 
 // ?theme=dark|light|forest (default dark), ?width=<px> (default 760), ?height=<px> (default 900).
@@ -14,17 +15,19 @@ panel.style.cssText = `width:${width}px;height:${height}px`
 
 // Changing the attribute is all a host theme switch does: the tokens change under the mounted view.
 const setTheme = (name: string) => document.documentElement.setAttribute("data-color-scheme", name)
-;(window as unknown as { setTheme: typeof setTheme }).setTheme = setTheme
+Object.assign(window, { setTheme })
 setTheme(params.get("theme") ?? "dark")
 
 // The preview API (bun preview/serve.ts) answers the same three calls the host's RPC does.
-const call = async (path: string, body: unknown) => {
+const call = async <T,>(path: string, body: unknown): Promise<T> => {
   const response = await fetch(`http://localhost:5192${path}`, {
     method: "POST",
     body: JSON.stringify(body),
   })
-  if (!response.ok) throw new Error(await response.text())
-  return response.json()
+  if (!response.ok) {
+    throw new Error(await response.text())
+  }
+  return (await response.json()) as T
 }
 // ?machines=one|two|offline swaps the real-DB API for the fake fleet (preview/fake.ts);
 // ?machine=<server id> opens that machine first (e.g. ssh:host-b).

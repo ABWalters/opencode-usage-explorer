@@ -2,13 +2,13 @@
  * Generated usage for the preview's fake API. Pure data: seeded PRNG, no DOM, no timers, no side effects
  * on import. Shapes are in `fixtures/model.ts`; `makeFixture` builds the whole set once per `createFakeApi`.
  */
-import { type Fixture } from "./fixtures/model.ts"
+import type { Fixture } from "./fixtures/model.ts"
 import { HOUR, MINUTE, SECOND } from "../src/shared/time.ts"
 import { seededRandom } from "./fixtures/prng.ts"
 import { makeSession } from "./fixtures/session.ts"
 
 /** Weight of each hour of the day: quiet overnight, busy 09:00–18:00. */
-const HOURS: [number, number][] = [
+const HOURS: Array<[number, number]> = [
   [7, 1],
   [8, 2],
   [9, 3],
@@ -27,7 +27,7 @@ const HOURS: [number, number][] = [
   [22, 0.5],
 ]
 /** Days ago (0 = today) with a burst of extra, heavier sessions. */
-const HEAVY_DAYS = [5, 12, 19]
+const HEAVY_DAYS = new Set([5, 12, 19])
 const DAYS = 35
 
 export type FixtureOptions = {
@@ -39,7 +39,7 @@ export type FixtureOptions = {
 
 /** Builds about 70 root sessions over the last `DAYS` days, relative to `now`. */
 export function makeFixture(now: number, options: FixtureOptions = {}): Fixture {
-  const r = seededRandom(options.seed ?? 20261118)
+  const r = seededRandom(options.seed ?? 20_261_118)
   const scale = options.scale ?? 1
   const sessions: Fixture["sessions"] = []
   let seq = 0
@@ -52,14 +52,18 @@ export function makeFixture(now: number, options: FixtureOptions = {}): Fixture 
       today.getDate() - ago,
     ).getTime()
     const weekend = [0, 6].includes(new Date(dayStart).getDay())
-    const base = (weekend ? r.int(0, 1) : r.int(1, 3)) + (HEAVY_DAYS.includes(ago) ? 3 : 0)
+    const base = (weekend ? r.int(0, 1) : r.int(1, 3)) + (HEAVY_DAYS.has(ago) ? 3 : 0)
     const count = Math.max(0, Math.round(base * scale))
     for (let i = 0; i < count; i++) {
       const start =
         dayStart + r.weighted(HOURS) * HOUR + r.int(0, 59) * MINUTE + r.int(0, 59) * SECOND
-      if (start > now) continue
+      if (start > now) {
+        continue
+      }
       const session = makeSession(r, now, ++seq, start)
-      if (session) sessions.push(session)
+      if (session) {
+        sessions.push(session)
+      }
     }
   }
   return { now, sessions }

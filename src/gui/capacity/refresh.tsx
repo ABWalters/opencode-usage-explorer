@@ -7,8 +7,12 @@ export function Refresh(props: { limits: Limits }) {
   const text = () => {
     const l = props.limits
     const age = () => ago(l.now() - (l.readAt() ?? l.now()))
-    if (l.busy()) return UPDATING
-    if (l.stale()) return staleText(age())
+    if (l.busy()) {
+      return UPDATING
+    }
+    if (l.stale()) {
+      return staleText(age())
+    }
     return l.readAt() === undefined ? "" : updatedText(age())
   }
   return (

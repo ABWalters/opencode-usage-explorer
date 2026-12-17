@@ -1,4 +1,5 @@
-import { type Accessor, createMemo } from "solid-js"
+import { createMemo } from "solid-js"
+import type { Accessor } from "solid-js"
 import type { Day, SessionDay, SessionDayRequest } from "../../wire/session.ts"
 import type { ModelInfo } from "../../wire/shared.ts"
 import { createGate, createLoad, FIRST_LOAD } from "../state/load.ts"
@@ -14,7 +15,7 @@ type Loaded = { id: string; start: number; day: SessionDay }
  */
 export function createDayDetail(opts: {
   id: Accessor<string>
-  models: Accessor<ModelInfo[]>
+  models: Accessor<Array<ModelInfo>>
   day: Accessor<Day | undefined>
   load: (req: SessionDayRequest) => Promise<SessionDay>
 }) {

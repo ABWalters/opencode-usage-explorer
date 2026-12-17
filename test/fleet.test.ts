@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test"
 import { createFleet } from "../src/fleet/fleet.ts"
 import { CONTRACT_VERSION } from "../src/wire/info.ts"
-import { type Fake, fakeSource, hostA, hostB, methodMissing, unavailable } from "./fleet-kit.ts"
+import { fakeSource, hostA, hostB, methodMissing, unavailable } from "./fleet-kit.ts"
+import type { Fake } from "./fleet-kit.ts"
 
 const UPDATE = "Update Usage Explorer on this machine"
 

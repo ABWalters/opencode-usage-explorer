@@ -1,15 +1,15 @@
 {
   "kind": "dupes",
   "clone_groups": [
-    "src/gui/capacity/plan-ring.tsx:19-27|src/gui/header/period-pill.tsx:32-39",
-    "src/gui/state/load.ts:22-33|src/gui/state/use-ranked.ts:31-44"
+    "src/gui/state/load.ts:27-40|src/gui/state/use-ranked.ts:34-49",
+    "src/gui/capacity/plan-ring.tsx:21-29|src/gui/header/period-pill.tsx:35-42"
   ],
   "clone_fingerprints": [
-    "dup:d0a97be7:2",
-    "dup:6333d99e:2"
+    "dup:18bc89d1:2",
+    "dup:d0a97be7:2"
   ],
   "normalized_clone_fingerprints": [
-    "dup:637f14fc:2",
-    "dup:98ddc2c8:2"
+    "dup:07d2662d:2",
+    "dup:637f14fc:2"
   ]
 }

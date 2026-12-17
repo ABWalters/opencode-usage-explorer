@@ -3,7 +3,8 @@ import { fmtMs } from "../../model/duration.ts"
 import { compact } from "../../model/format.ts"
 import { metricValue, TOOL_METRICS } from "../../model/tools/aggregate.ts"
 import { SORT_KEYS, WORST_COUNT } from "../../model/tools/rank.ts"
-import { isSub, type ToolMetric } from "../../model/tools/types.ts"
+import { isSub } from "../../model/tools/types.ts"
+import type { ToolMetric } from "../../model/tools/types.ts"
 
 /** An estimate, so with a tilde: ~830, ~12K, ~2.1M. */
 const fmtEst = (n: number) => `~${compact(n)}`
@@ -20,8 +21,12 @@ export const callsHead = (total: number | undefined, error: string | undefined) 
 /** An aggregate's value under the metric; a subagent's tokens are exact, so no tilde. */
 export function fmtValue(a: Agg, m: ToolMetric): string {
   const v = metricValue(a, m)
-  if (m === "calls") return fmtCount(v)
-  if (m === "time") return fmtMs(v)
+  if (m === "calls") {
+    return fmtCount(v)
+  }
+  if (m === "time") {
+    return fmtMs(v)
+  }
   return isSub(a) ? compact(v) : fmtEst(v)
 }
 

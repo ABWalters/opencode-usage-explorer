@@ -1,7 +1,10 @@
-import { type Accessor, createMemo } from "solid-js"
-import { bucketTotals, type ModelTotals, modelTotals } from "../../model/buckets.ts"
+import { createMemo } from "solid-js"
+import type { Accessor } from "solid-js"
+import { bucketTotals, modelTotals } from "../../model/buckets.ts"
+import type { ModelTotals } from "../../model/buckets.ts"
 import { niceMax } from "../../model/format.ts"
-import { type Range, rangeFor } from "../../model/range.ts"
+import { rangeFor } from "../../model/range.ts"
+import type { Range } from "../../model/range.ts"
 import { rowsIn, rowValue } from "../../model/rows.ts"
 import type { LoadedTotals } from "./use-totals.ts"
 import { unitToggle } from "../copy/unit.ts"
@@ -23,7 +26,9 @@ export function createTotalsModel(data: Accessor<LoadedTotals>, ui: Ui) {
   const hasUsage = () => inRange().length > 0
   const heroTotal = createMemo(() => {
     let n = 0
-    for (const r of rowsIn(rows(), rng(), ui.model())) n += rowValue(r, ui.metric())
+    for (const r of rowsIn(rows(), rng(), ui.model())) {
+      n += rowValue(r, ui.metric())
+    }
     return n
   })
 

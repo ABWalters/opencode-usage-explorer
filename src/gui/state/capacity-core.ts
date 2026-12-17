@@ -37,12 +37,16 @@ export function createCapacityCore(deps: {
     set({ busy: true })
     deps.load(force).then(
       (data) => {
-        if (id !== seq) return
+        if (id !== seq) {
+          return
+        }
         attemptedAt = deps.now()
         set({ data, readAt: attemptedAt, failed: undefined, busy: false })
       },
       (error: unknown) => {
-        if (id !== seq) return
+        if (id !== seq) {
+          return
+        }
         attemptedAt = deps.now()
         set({ failed: errorMessage(error), busy: false })
       },
@@ -54,16 +58,24 @@ export function createCapacityCore(deps: {
       run(false)
     },
     tick() {
-      if (!open || state.busy) return
-      if (attemptedAt === undefined || deps.now() - attemptedAt >= RECHECK_MS) run(false)
+      if (!open || state.busy) {
+        return
+      }
+      if (attemptedAt === undefined || deps.now() - attemptedAt >= RECHECK_MS) {
+        run(false)
+      }
     },
     refresh() {
-      if (open && !state.busy) run(true)
+      if (open && !state.busy) {
+        run(true)
+      }
     },
     close() {
       open = false
       seq++
-      if (state.busy) set({ busy: false })
+      if (state.busy) {
+        set({ busy: false })
+      }
     },
   }
 }

@@ -9,7 +9,7 @@ export type Catalog = ModelInfo & {
 }
 
 /** Models in fixture order. `rate` is set only on some, as OpenCode's model API lists it for some models. */
-export const CATALOG: Catalog[] = [
+export const CATALOG: Array<Catalog> = [
   {
     key: "anthropic/claude-opus-5-5",
     provider: "anthropic",
@@ -62,8 +62,8 @@ export type StoredSession = {
   tools: Record<string, number>
   compactions: number
   /** Index 0 is the root; units are ordered so a parent always precedes its children. */
-  units: UnitInfo[]
-  rows: StoredRow[]
+  units: Array<UnitInfo>
+  rows: Array<StoredRow>
 }
 
-export type Fixture = { now: number; sessions: StoredSession[] }
+export type Fixture = { now: number; sessions: Array<StoredSession> }

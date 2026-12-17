@@ -65,10 +65,11 @@ describe("packRows", () => {
     expect(tiles[0]).toMatchObject({ id: "t1", x: 0, y: 0 })
     expect(tiles.map((t) => t.id)).toEqual(["t1", "t3", "t5", "t0", "t4", "t2"])
     const total = items.reduce((n, i) => n + i.value, 0)
-    for (const t of tiles)
+    for (const t of tiles) {
       expect((t.w * t.h) / (400 * 300)).toBeCloseTo(
         (items.find((i) => i.id === t.id) as { value: number }).value / total,
       )
+    }
   })
 
   test("fills the area edge to edge", () => {

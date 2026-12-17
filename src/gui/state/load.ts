@@ -1,4 +1,5 @@
-import { type Accessor, createEffect, createSignal, on, onCleanup } from "solid-js"
+import { createEffect, createSignal, on, onCleanup } from "solid-js"
+import type { Accessor } from "solid-js"
 import { errorMessage } from "./error-message.ts"
 
 /**
@@ -14,18 +15,24 @@ export function createLoad<K, V>(key: Accessor<K | undefined>, fetch: (key: K) =
   const run = () => {
     const k = key()
     const id = ++seq
-    if (k === undefined) return setLoading(false)
+    if (k === undefined) {
+      return setLoading(false)
+    }
     setLoading(true)
     fetch(k).then(
       (value) => {
-        if (id !== seq) return
+        if (id !== seq) {
+          return
+        }
         setData(() => value)
         setError(undefined)
         setLoading(false)
       },
-      (e: unknown) => {
-        if (id !== seq) return
-        setError(errorMessage(e))
+      (error_: unknown) => {
+        if (id !== seq) {
+          return
+        }
+        setError(errorMessage(error_))
         setLoading(false)
       },
     )
@@ -54,10 +61,11 @@ export const FIRST_LOAD: GateTiming = { delay: 150, min: 400 }
 /** For dimming old content while a reload runs: a delay, but no hold, since brief dimming is not a flicker. */
 export const RELOAD: GateTiming = { delay: 150, min: 0 }
 
-export type Scheduler = {
+/** Timers as the host provides them; `Timer` is whatever `set` returns and `clear` takes. */
+export type Scheduler<Timer = unknown> = {
   now: () => number
-  set: (fn: () => void, ms: number) => unknown
-  clear: (id: unknown) => void
+  set: (fn: () => void, ms: number) => Timer
+  clear: (timer: Timer) => void
 }
 
 /**
@@ -65,28 +73,34 @@ export type Scheduler = {
  * `set(false)` when it ends; `onChange(shown)` says whether the loader should be on screen. It appears
  * after `delay` if the work is still running, and once on screen it stays until `min` has passed.
  */
-export function createGateCore(
+export function createGateCore<Timer>(
   timing: GateTiming,
   onChange: (shown: boolean) => void,
-  clock: Scheduler,
+  clock: Scheduler<Timer>,
 ) {
   let shown = false
   let shownAt = 0
-  let timer: unknown
+  let timer: Timer | undefined
   const show = (value: boolean) => {
-    if (value === shown) return
+    if (value === shown) {
+      return
+    }
     shown = value
     onChange(shown)
   }
   const cancel = () => {
-    if (timer !== undefined) clock.clear(timer)
+    if (timer !== undefined) {
+      clock.clear(timer)
+    }
     timer = undefined
   }
   return {
     set(active: boolean) {
       cancel()
       if (active) {
-        if (shown) return
+        if (shown) {
+          return
+        }
         timer = clock.set(() => {
           timer = undefined
           shownAt = clock.now()
@@ -94,7 +108,9 @@ export function createGateCore(
         }, timing.delay)
       } else if (shown) {
         const wait = shownAt + timing.min - clock.now()
-        if (wait <= 0) return show(false)
+        if (wait <= 0) {
+          return show(false)
+        }
         timer = clock.set(() => {
           timer = undefined
           show(false)
@@ -111,7 +127,7 @@ export function createGate(active: Accessor<boolean>, timing: GateTiming): Acces
   const core = createGateCore(timing, setShown, {
     now: () => Date.now(),
     set: (fn, ms) => setTimeout(fn, ms),
-    clear: (id) => clearTimeout(id as ReturnType<typeof setTimeout>),
+    clear: (id) => clearTimeout(id),
   })
   createEffect(on(active, (value) => core.set(value)))
   onCleanup(core.dispose)

@@ -1,6 +1,7 @@
 import { createEffect, For } from "solid-js"
 import { dayName, shortDate, WEEKDAYS, weekday } from "../../model/dates.ts"
-import { type Day, weeksOf } from "../../model/days.ts"
+import { weeksOf } from "../../model/days.ts"
+import type { Day } from "../../model/days.ts"
 import { compact, usd } from "../../model/format.ts"
 import type { Metric } from "../../model/unit.ts"
 import { NO_ACTIVITY } from "../copy/activity.ts"
@@ -11,7 +12,7 @@ import { valueOf } from "../../model/unit.ts"
 const TALL = 76
 const STUB = 4
 
-type Props = { days: Day[]; pick: DayPicker; metric: Metric }
+type Props = { days: Array<Day>; pick: DayPicker; metric: Metric }
 
 /**
  * One fixed-width column per calendar day, as tall as its usage and grouped by week. Empty days
@@ -28,12 +29,17 @@ export function Ribbon(props: Props) {
   createEffect(() => {
     props.pick.current()
     const cell = scroller?.querySelector<HTMLElement>('[aria-pressed="true"]')
-    if (!scroller || !cell) return
+    if (!scroller || !cell) {
+      return
+    }
     const room = 24
     const left = cell.offsetLeft - room
     const right = cell.offsetLeft + cell.offsetWidth + room - scroller.clientWidth
-    if (left < scroller.scrollLeft) scroller.scrollLeft = left
-    else if (right > scroller.scrollLeft) scroller.scrollLeft = right
+    if (left < scroller.scrollLeft) {
+      scroller.scrollLeft = left
+    } else if (right > scroller.scrollLeft) {
+      scroller.scrollLeft = right
+    }
   })
 
   return (
@@ -44,7 +50,7 @@ export function Ribbon(props: Props) {
         <For each={weeksOf(props.days)}>
           {(week) => (
             <div class="tu-week" style={{ "--n": week.length }}>
-              <span class="tu-week-label tu-dim">{shortDate((week[0] as Day).start)}</span>
+              <span class="tu-week-label tu-dim">{shortDate(week[0].start)}</span>
               <div class="tu-dcells">
                 <For each={week}>
                   {(d) => (

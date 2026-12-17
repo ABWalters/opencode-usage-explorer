@@ -1,7 +1,7 @@
 /** How long a server may take to answer one call before the GUI gives up on it. */
 export const CALL_TIMEOUT_MS = 20_000
 /** `info` is tiny; a server that cannot answer it in this time is not usable. */
-export const PROBE_TIMEOUT_MS = 5_000
+export const PROBE_TIMEOUT_MS = 5000
 
 const seconds = (ms: number) => (ms >= 1000 ? `${ms / 1000} s` : `${ms} ms`)
 

@@ -2,12 +2,13 @@ import { MINUTE, QUARTER } from "../src/shared/time.ts"
 import { describe, expect, test } from "bun:test"
 import { byMetric } from "../src/model/tools/aggregate.ts"
 import { breakdownOf } from "../src/model/tools/breakdown.ts"
-import { buildCalls, type UnitFacts } from "../src/model/tools/build.ts"
+import { buildCalls } from "../src/model/tools/build.ts"
+import type { UnitFacts } from "../src/model/tools/build.ts"
 import { shellHint } from "../src/model/tools/hint.ts"
 import { pageOf, rankCalls } from "../src/model/tools/rank.ts"
 import type { ToolCallRow, ToolCallsData } from "../src/model/tools/types.ts"
 
-const units: UnitFacts[] = [
+const units: Array<UnitFacts> = [
   { agent: "build", depth: 0 },
   { agent: "explore", depth: 1 },
 ]
@@ -22,7 +23,7 @@ const call = (over: Partial<ToolCallRow>): ToolCallRow => ({
   status: "ok",
   ...over,
 })
-const data = (calls: ToolCallRow[]): ToolCallsData => ({
+const data = (calls: Array<ToolCallRow>): ToolCallsData => ({
   id: "root",
   units: ["root", "kid"],
   calls,
@@ -40,6 +41,9 @@ const calls = buildCalls(
   units,
   usage,
 )
+
+const many = (names: Array<string>) =>
+  shellHint(buildCalls(data(names.map((n, at) => call({ at, label: `${n} x` }))), units, usage))
 
 describe("buildCalls", () => {
   test("groups, estimates tokens and names the agent", () => {
@@ -123,8 +127,6 @@ describe("ranking", () => {
 })
 
 describe("shellHint", () => {
-  const many = (names: string[]) =>
-    shellHint(buildCalls(data(names.map((n, at) => call({ at, label: `${n} x` }))), units, usage))
   test("fires when enough shell calls are cat, sed, grep, ls…", () => {
     const hint = many([..."1234567".split(""), ...Array(8).fill("cat"), "ls", "ls"])
     expect(hint).toMatchObject({ n: 10, of: 17, names: ["cat", "ls"] })

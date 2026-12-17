@@ -1,14 +1,15 @@
-import { For, type JSX, Show } from "solid-js"
+import { For, Show } from "solid-js"
 import type { Lane } from "../../model/timeline.ts"
+import { runSpan } from "../../model/timeline.ts"
 import { CHIP, LANE } from "./constants.ts"
 import { laneColor, laneInitial, laneName } from "./labels.ts"
 import type { ShownLane } from "./rows.ts"
 
 type LanesProps = {
-  rows: ShownLane[]
+  rows: Array<ShownLane>
   /** The unit of the lane shown on the card. */
   selected: number | undefined
-  activity: number[]
+  activity: Array<number>
   maxBin: number
   thickness: (l: Lane) => number
   pct: (ms: number) => number
@@ -65,11 +66,12 @@ function Strip(props: { lane: Lane; view: LanesProps }) {
 function Bar(props: { lane: Lane; view: LanesProps }) {
   const v = () => props.view
   const l = () => props.lane
-  const left = () => v().pct(l().ran ? (l().first as number) : l().dispatched)
-  const width = () =>
-    l().ran
-      ? `max(${CHIP}px, ${v().pct(l().last as number) - v().pct(l().first as number)}%)`
-      : `${CHIP}px`
+  const span = () => runSpan(l())
+  const left = () => v().pct(span()?.first ?? l().dispatched)
+  const width = () => {
+    const s = span()
+    return s ? `max(${CHIP}px, ${v().pct(s.last) - v().pct(s.first)}%)` : `${CHIP}px`
+  }
   return (
     <button
       type="button"
@@ -77,14 +79,12 @@ function Bar(props: { lane: Lane; view: LanesProps }) {
       data-selected={v().selected === l().unit || undefined}
       data-idle={!l().ran || undefined}
       aria-label={`${laneName(l())}${l().title ? `, ${l().title}` : ""}, ${v().fmt(l().value)} ${v().unit}`}
-      style={
-        {
-          left: `${left()}%`,
-          width: width(),
-          "--h": `${v().thickness(l())}px`,
-          "--c": laneColor(l()),
-        } as JSX.CSSProperties
-      }
+      style={{
+        left: `${left()}%`,
+        width: width(),
+        "--h": `${v().thickness(l())}px`,
+        "--c": laneColor(l()),
+      }}
       {...pointer(l(), v())}
     >
       <span class="tu-chip" aria-hidden="true">

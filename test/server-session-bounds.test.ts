@@ -15,22 +15,24 @@ const MODELS = { models: ["anthropic/opus", "openai/small"] }
 
 /** A root with 400 subagents and 50 grandchildren, eight messages each, spread over 40 days. */
 function bigTree() {
-  const rows: string[][] = [["root", "", "Root", "build", String(START)]]
-  for (let i = 0; i < SUBS; i++)
+  const rows: Array<Array<string>> = [["root", "", "Root", "build", String(START)]]
+  for (let i = 0; i < SUBS; i++) {
     rows.push([`c${i}`, "root", `Child ${i}`, "worker", String(START + (i % DAYS) * DAY + HOUR)])
-  for (let g = 0; g < GRANDS; g++)
+  }
+  for (let g = 0; g < GRANDS; g++) {
     rows.push([`g${g}`, `c${g}`, `Grand ${g}`, "explore", String(START + (g % DAYS) * DAY)])
+  }
   const f = fixture(rows)
   const totals = { tokens: 0, cost: 0, messages: 0 }
   let n = 0
-  for (const [id] of rows)
+  for (const [id] of rows) {
     for (let j = 0; j < 8; j++) {
       n++
       const day = (n % DAYS) * DAY
       const cost = (n * 7) % 53 || 1
       const model = n % 3 === 0 ? small : opus
       const usage = tokens((n % 11) + 1, (n % 5) + 1)
-      f.msg(id as string, "assistant", START + day + j * 3 * HOUR, {
+      f.msg(id, "assistant", START + day + j * 3 * HOUR, {
         model,
         cost,
         tokens: usage,
@@ -41,14 +43,32 @@ function bigTree() {
       totals.cost += cost
       totals.messages++
     }
+  }
   return { db: f.db, totals }
 }
+
+const row = (unit: number, parent: number, depth: number, cost: number): AgentRow => ({
+  unit,
+  depth,
+  agent: "",
+  title: "",
+  model: 0,
+  tokens: cost,
+  cost,
+  messages: 1,
+  first: 0,
+  last: 0,
+  parent,
+  created: 0,
+})
 
 describe("the bounds of a session that is larger than the lists", () => {
   const { db, totals } = bigTree()
   const summary = readSession(db, { id: "root", ...MODELS }, new Map(), 1)
   const detail = summary.detail
-  if (!detail) throw new Error("no detail")
+  if (!detail) {
+    throw new Error("no detail")
+  }
 
   test("agents: at most AGENTS_KEEP, the rest counted in omittedAgents", () => {
     expect(detail.agents.length).toBeLessThanOrEqual(AGENTS_KEEP)
@@ -101,21 +121,6 @@ describe("the bounds of a session that is larger than the lists", () => {
 })
 
 describe("keptAgents", () => {
-  const row = (unit: number, parent: number, depth: number, cost: number): AgentRow => ({
-    unit,
-    depth,
-    agent: "",
-    title: "",
-    model: 0,
-    tokens: cost,
-    cost,
-    messages: 1,
-    first: 0,
-    last: 0,
-    parent,
-    created: 0,
-  })
-
   test("a costly grandchild brings its parent and root, though they cost nothing", () => {
     const agents = [
       row(0, -1, 0, 0),

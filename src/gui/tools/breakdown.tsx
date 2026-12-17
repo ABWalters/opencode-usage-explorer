@@ -1,6 +1,7 @@
 import { createMemo, createSignal, For, Show } from "solid-js"
 import { byMetric, peakOf } from "../../model/tools/aggregate.ts"
-import { isShell, SUBAGENT, type ToolMetric } from "../../model/tools/types.ts"
+import { isShell, SUBAGENT } from "../../model/tools/types.ts"
+import type { ToolMetric } from "../../model/tools/types.ts"
 import type { ToolBreakdown } from "../../wire/tools.ts"
 import { METRIC_ITEMS } from "../copy/tools.ts"
 import { TOP_ROWS } from "../state/ui.ts"

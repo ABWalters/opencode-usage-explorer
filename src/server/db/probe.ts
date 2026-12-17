@@ -6,7 +6,7 @@ import { DbError } from "./errors.ts"
  * The tables and columns the SQL reads. A newer migration alone is not a failure: only a missing
  * table or column, or a usage field that no longer decodes, is.
  */
-const NEEDED: Record<string, string[]> = {
+const NEEDED: Record<string, Array<string>> = {
   session_v2: ["id", "parent_id", "fork_session_id", "title", "agent", "time_created"],
   session_message: ["id", "session_id", "type", "time_created", "time_updated", "data"],
   session_part: ["message_id", "type", "data"],
@@ -26,14 +26,21 @@ const UsageFields = z.object({
 })
 
 /** What the database lacks, as short phrases such as `column session_message.data`. */
-function missingFrom(db: Database): string[] {
-  const missing: string[] = []
+function missingFrom(db: Database): Array<string> {
+  const missing: Array<string> = []
   for (const [table, columns] of Object.entries(NEEDED)) {
     const have = new Set(
-      (db.query(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name),
+      (db.query(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>).map((c) => c.name),
     )
-    if (have.size === 0) missing.push(`table ${table}`)
-    else for (const c of columns) if (!have.has(c)) missing.push(`column ${table}.${c}`)
+    if (have.size === 0) {
+      missing.push(`table ${table}`)
+    } else {
+      for (const c of columns) {
+        if (!have.has(c)) {
+          missing.push(`column ${table}.${c}`)
+        }
+      }
+    }
   }
   return missing
 }
@@ -50,7 +57,9 @@ function undecodableField(db: Database): string | undefined {
       ORDER BY time_created DESC LIMIT 1`,
     )
     .get() as { data: string } | null
-  if (!row) return undefined
+  if (!row) {
+    return undefined
+  }
   let parsed: unknown
   try {
     parsed = JSON.parse(row.data)
@@ -58,7 +67,9 @@ function undecodableField(db: Database): string | undefined {
     return "message field data (not JSON)"
   }
   const result = UsageFields.safeParse(parsed)
-  if (result.success) return undefined
+  if (result.success) {
+    return undefined
+  }
   return `message field ${result.error.issues[0]?.path.join(".") || "data"}`
 }
 
@@ -67,9 +78,13 @@ export function assertSupported(db: Database): void {
   const missing = missingFrom(db)
   if (missing.length === 0) {
     const field = undecodableField(db)
-    if (field) missing.push(field)
+    if (field) {
+      missing.push(field)
+    }
   }
-  if (missing.length === 0) return
+  if (missing.length === 0) {
+    return
+  }
   throw new DbError(
     "unsupported-schema",
     `This OpenCode version is not supported: ${missing.join(", ")} missing. ` +

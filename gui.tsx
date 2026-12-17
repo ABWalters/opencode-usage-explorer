@@ -1,4 +1,5 @@
-import { Command, MenuItem, Panel, type PanelTab, Plugin, Style } from "@opencode/plugin/gui"
+import { Command, MenuItem, Panel, Plugin, Style } from "@opencode/plugin/gui"
+import type { PanelTab } from "@opencode/plugin/gui"
 import { createEffect, createSignal, onCleanup } from "solid-js"
 import { TokenUsageRPC } from "./src/wire/contract.ts"
 import { createFleet } from "./src/fleet/fleet.ts"
@@ -22,8 +23,11 @@ export default Plugin.define({
 
     const open = () => {
       const session = ctx.sessions.current()
-      if (session) ctx.layout.toggle(key, session)
-      else ctx.toast.show({ title: "Open a session to show token usage" })
+      if (session) {
+        ctx.layout.toggle(key, session)
+      } else {
+        ctx.toast.show({ title: "Open a session to show token usage" })
+      }
     }
 
     const tab: PanelTab = {
@@ -71,7 +75,9 @@ export default Plugin.define({
     // A launcher row on the side panel's New tab page and + menu; the page lists it only while the Token usage tab is closed.
     ctx.add(MenuItem, (): MenuItem | undefined => {
       const session = ctx.sessions.current()
-      if (!session) return undefined
+      if (!session) {
+        return undefined
+      }
       return {
         menu: "session.panel",
         id: "open",

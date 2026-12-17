@@ -23,7 +23,7 @@ export type UsageApi = {
   /** The server shown until the user picks another: the local one. Undefined when none is listed. */
   defaultServer: () => string | undefined
   /** Every machine the host lists, local first, duplicates (same database) dropped, offline ones kept. */
-  machines: () => Promise<Machine[]>
+  machines: () => Promise<Array<Machine>>
   /**
    * Claude and Codex plan limits. They belong to the accounts, not a machine: the local server
    * answers, and others fill in what it cannot (not signed in there).

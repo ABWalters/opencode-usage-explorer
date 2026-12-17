@@ -1,9 +1,10 @@
 import { For } from "solid-js"
-import { type DetailTab, type TabState, tabAfterKey } from "../../model/detail-tabs.ts"
+import { tabAfterKey } from "../../model/detail-tabs.ts"
+import type { DetailTab, TabState } from "../../model/detail-tabs.ts"
 import { emptyTabTitle, TAB_LABEL } from "../copy/tabs.ts"
 
 type Props = {
-  tabs: TabState[]
+  tabs: Array<TabState>
   active: DetailTab
   /** Tabs and panel ids are `${idBase}-tab-${id}` and `${idBase}-panel`. */
   idBase: string
@@ -15,7 +16,9 @@ export function DetailTabs(props: Props) {
   const tabId = (id: DetailTab) => `${props.idBase}-tab-${id}`
   const onKeyDown = (e: KeyboardEvent) => {
     const next = tabAfterKey(props.tabs, props.active, e.key)
-    if (!next) return
+    if (!next) {
+      return
+    }
     e.preventDefault()
     props.onPick(next)
     document.getElementById(tabId(next))?.focus()

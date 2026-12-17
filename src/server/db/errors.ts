@@ -23,7 +23,7 @@ export class DbError extends Error {
   }
 }
 
-const CODES: readonly string[] = [
+const CODES: ReadonlySet<string> = new Set([
   "unsupported-schema",
   "invalid-config",
   "database-missing",
@@ -31,7 +31,7 @@ const CODES: readonly string[] = [
   "query",
   "timeout",
   "worker-crashed",
-]
+])
 
 /** The one message for a database file that is not there; see `docs/configuration.md`. */
 export function missingDatabase(path: string): DbError {
@@ -45,12 +45,14 @@ export function missingDatabase(path: string): DbError {
 export type WireError = { code: string; message: string }
 
 export function toWire(e: unknown): WireError {
-  if (e instanceof DbError) return { code: e.code, message: e.message }
+  if (e instanceof DbError) {
+    return { code: e.code, message: e.message }
+  }
   return { code: "query", message: e instanceof Error ? e.message : String(e) }
 }
 
 export function fromWire(w: WireError): DbError {
-  return new DbError(CODES.includes(w.code) ? (w.code as DbErrorCode) : "query", w.message)
+  return new DbError(CODES.has(w.code) ? (w.code as DbErrorCode) : "query", w.message)
 }
 
 /**
@@ -58,7 +60,9 @@ export function fromWire(w: WireError): DbError {
  * error unchanged. The Worker cannot know the running version, so the main thread adds it.
  */
 export function withVersions(e: unknown, running?: string): unknown {
-  if (!(e instanceof DbError) || e.code !== "unsupported-schema") return e
+  if (!(e instanceof DbError) || e.code !== "unsupported-schema") {
+    return e
+  }
   const now = running ? `; running ${running}` : ""
   return new DbError(e.code, `${e.message} (Tested with OpenCode ${TESTED_OPENCODE}${now}.)`)
 }

@@ -1,6 +1,9 @@
-import { TokenUsageRPC, type UsageHandlers } from "../wire/contract.ts"
-import { type ConnectionApi, createCapacity } from "./capacity/read.ts"
-import { type Config, resolveConfig } from "./options.ts"
+import { TokenUsageRPC } from "../wire/contract.ts"
+import type { UsageHandlers } from "../wire/contract.ts"
+import { createCapacity } from "./capacity/read.ts"
+import type { ConnectionApi } from "./capacity/read.ts"
+import { resolveConfig } from "./options.ts"
+import type { Config } from "./options.ts"
 import { createUsage } from "./usage.ts"
 
 /** The host context the server part is handed: its model list, logins and RPC registry. */
@@ -25,8 +28,8 @@ export async function registerUsage(ctx: ServerContext) {
   let configError: Error | undefined
   try {
     config = resolveConfig(ctx.options, { channel: ctx.app?.channel })
-  } catch (e) {
-    configError = e as Error
+  } catch (error) {
+    configError = error instanceof Error ? error : new Error(String(error))
   }
   const usage = createUsage({
     ...config,

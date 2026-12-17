@@ -1,6 +1,8 @@
-import { type SessionTally, topSessions } from "../../src/model/top-sessions.ts"
+import { topSessions } from "../../src/model/top-sessions.ts"
+import type { SessionTally } from "../../src/model/top-sessions.ts"
 import type { SessionsData, SessionsRequest } from "../../src/wire/sessions.ts"
-import { CATALOG, type Fixture } from "../fixtures/model.ts"
+import { CATALOG } from "../fixtures/model.ts"
+import type { Fixture } from "../fixtures/model.ts"
 import { rowTokens } from "../../src/model/rows.ts"
 import { titleOf } from "../../src/model/session-title.ts"
 
@@ -9,7 +11,7 @@ const PER_METRIC = 8
 
 /** The Sessions call: root sessions with usage in range, the top few by tokens and by cost. */
 export function sessionsOf(fx: Fixture, req: SessionsRequest): SessionsData {
-  const byRoot: SessionTally[] = []
+  const byRoot: Array<SessionTally> = []
   for (const s of fx.sessions) {
     const t: SessionTally = {
       id: s.id,
@@ -21,9 +23,13 @@ export function sessionsOf(fx: Fixture, req: SessionsRequest): SessionsData {
       perModel: new Map(),
     }
     for (const r of s.rows) {
-      if (r.t < req.from || r.t > req.to) continue
+      if (r.t < req.from || r.t > req.to) {
+        continue
+      }
       const key = CATALOG[r.k]?.key ?? ""
-      if (req.model !== undefined && key !== req.model) continue
+      if (req.model !== undefined && key !== req.model) {
+        continue
+      }
       const v = rowTokens(r)
       t.tokens += v
       t.cost += r.cost
@@ -34,7 +40,9 @@ export function sessionsOf(fx: Fixture, req: SessionsRequest): SessionsData {
       m.cost += r.cost
       t.perModel.set(key, m)
     }
-    if (t.tokens > 0) byRoot.push(t)
+    if (t.tokens > 0) {
+      byRoot.push(t)
+    }
   }
   const top = topSessions(byRoot, req.models, Math.min(req.limit, PER_METRIC))
   return top

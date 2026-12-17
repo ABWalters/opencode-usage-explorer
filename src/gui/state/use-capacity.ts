@@ -2,7 +2,8 @@ import { createEffect, createSignal, onCleanup, untrack } from "solid-js"
 import { unreadable } from "../../model/capacity.ts"
 import type { ProviderCapacity } from "../../wire/capacity.ts"
 import type { UsageApi } from "../../fleet/types.ts"
-import { type CapacityState, createCapacityCore } from "./capacity-core.ts"
+import { createCapacityCore } from "./capacity-core.ts"
+import type { CapacityState } from "./capacity-core.ts"
 import type { ScheduleOptions } from "./refresh.ts"
 
 /**
@@ -21,21 +22,25 @@ export function useCapacity(
     onChange: setState,
   })
   createEffect(() => {
-    if (options.visible && !options.visible()) return core.close()
+    if (options.visible && !options.visible()) {
+      return core.close()
+    }
     untrack(() => {
       setNow(Date.now())
       core.open()
     })
-    if (!options.refreshMs) return
+    if (!options.refreshMs) {
+      return
+    }
     const timer = setInterval(() => {
       setNow(Date.now())
       core.tick()
     }, options.refreshMs)
     onCleanup(() => clearInterval(timer))
   })
-  onCleanup(core.close)
+  onCleanup(() => core.close())
 
-  const providers = (): ProviderCapacity[] | undefined =>
+  const providers = (): Array<ProviderCapacity> | undefined =>
     state().data?.providers ?? (state().failed ? unreadable() : undefined)
   return {
     providers,

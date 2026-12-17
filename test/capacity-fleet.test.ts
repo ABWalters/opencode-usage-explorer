@@ -1,17 +1,18 @@
 import { describe, expect, test } from "bun:test"
 import { createFleet } from "../src/fleet/fleet.ts"
 import type { Capacity, ProviderCapacity } from "../src/wire/capacity.ts"
-import { type Fake, fakeSource, unavailable } from "./fleet-kit.ts"
+import { fakeSource, unavailable } from "./fleet-kit.ts"
+import type { Fake } from "./fleet-kit.ts"
 
-const win = { kind: "week", used: 40, resetsAt: 9_000 } as const
+const win = { kind: "week", used: 40, resetsAt: 9000 } as const
 const claudeOk: ProviderCapacity = { id: "claude", state: "ok", windows: [win] }
 const codexOk: ProviderCapacity = { id: "codex", state: "ok", windows: [win] }
 const out = (id: "claude" | "codex"): ProviderCapacity => ({ id, state: "signed-out" })
-const cap = (...providers: ProviderCapacity[]): Capacity => ({ now: 1, providers })
+const cap = (...providers: Array<ProviderCapacity>): Capacity => ({ now: 1, providers })
 
 const local: Fake = { id: "sidecar", local: true }
 const remote: Fake = { id: "ssh:host-b", name: "host-b" }
-const names = (calls: { name: string }[]) => calls.map((c) => c.name)
+const names = (calls: Array<{ name: string }>) => calls.map((c) => c.name)
 
 describe("capacity", () => {
   test("the local server answers alone when it reads both providers", async () => {

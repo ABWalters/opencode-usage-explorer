@@ -22,7 +22,9 @@ import { foldTotals } from "./totals.ts"
 /** The one error for a range over the limit; the wire schema checks the same rule. */
 function assertWindow(from: number, to: number) {
   const problem = windowProblem(from, to)
-  if (problem) throw new DbError("window-too-large", problem)
+  if (problem) {
+    throw new DbError("window-too-large", problem)
+  }
 }
 
 type UsageOptions = {
@@ -48,11 +50,15 @@ export function createUsage(opts: UsageOptions) {
   const { path } = opts
   const client = createDbClient({ path: () => path })
   const read = <T>(name: string, input?: unknown): Promise<T> => {
-    if (opts.configError) return Promise.reject(opts.configError)
+    if (opts.configError) {
+      return Promise.reject(opts.configError)
+    }
     // Checked here, not in the Worker, so a missing file never reaches SQLite's own error.
-    if (!existsSync(path)) return Promise.reject(missingDatabase(path))
-    return client.call<T>(name, input).catch((e) => {
-      throw withVersions(e, opts.openCodeVersion)
+    if (!existsSync(path)) {
+      return Promise.reject(missingDatabase(path))
+    }
+    return client.call<T>(name, input).catch((error: unknown) => {
+      throw withVersions(error, opts.openCodeVersion)
     })
   }
   const rates = async () => [...parseRates(await opts.listModels().catch(() => []))]
@@ -71,7 +77,7 @@ export function createUsage(opts: UsageOptions) {
     },
     totals: async ({ tz, from, to, bar }: TotalsRequest) => {
       assertWindow(from, to)
-      return foldTotals(await read<QuarterRow[]>("totals", { from, to }), tz, bar)
+      return foldTotals(await read<Array<QuarterRow>>("totals", { from, to }), tz, bar)
     },
     sessions: async (input: SessionsRequest) => {
       const { from, to } = input

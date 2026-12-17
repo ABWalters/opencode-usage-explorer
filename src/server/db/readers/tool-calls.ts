@@ -1,6 +1,7 @@
 import type { Database } from "bun:sqlite"
 import { breakdownOf } from "../../../model/tools/breakdown.ts"
-import { buildCalls, type UnitFacts } from "../../../model/tools/build.ts"
+import { buildCalls } from "../../../model/tools/build.ts"
+import type { UnitFacts } from "../../../model/tools/build.ts"
 import { pageOf } from "../../../model/tools/rank.ts"
 import type { Call } from "../../../wire/tools.ts"
 import type {
@@ -9,14 +10,15 @@ import type {
   ToolBreakdown,
   ToolCallsRequest,
 } from "../../../wire/tools.ts"
-import { readMeta, type SessionMeta } from "./meta.ts"
+import { readMeta } from "./meta.ts"
+import type { SessionMeta } from "./meta.ts"
 import { createCallCache } from "./tools/cache.ts"
 import { readToolRows } from "./tools/raw.ts"
 import { readStamp, readUsage } from "./tools/usage.ts"
 import { sessionTree } from "./tree.ts"
 
 /** Agent and depth of each session of the tree, in tree order (a parent precedes its children). */
-function unitFacts(byId: Map<string, SessionMeta>, ids: string[]): UnitFacts[] {
+function unitFacts(byId: Map<string, SessionMeta>, ids: Array<string>): Array<UnitFacts> {
   const depth = new Map<string, number>([[ids[0] ?? "", 0]])
   for (const id of ids.slice(1)) {
     const parent = byId.get(id)?.parent_id ?? ""
@@ -26,7 +28,12 @@ function unitFacts(byId: Map<string, SessionMeta>, ids: string[]): UnitFacts[] {
 }
 
 /** Every call of the tree, built on the server: grouped, with estimated and exact tokens. */
-function treeCalls(db: Database, meta: SessionMeta[], root: string, ids: string[]): Call[] {
+function treeCalls(
+  db: Database,
+  meta: Array<SessionMeta>,
+  root: string,
+  ids: Array<string>,
+): Array<Call> {
   const byId = new Map(meta.map((s) => [s.id, s]))
   const created = new Map(ids.map((id) => [id, byId.get(id)?.created ?? 0]))
   const data = { id: root, units: ids, calls: readToolRows(db, ids) }
@@ -41,9 +48,11 @@ function treeCalls(db: Database, meta: SessionMeta[], root: string, ids: string[
  */
 export function createToolCalls(opts: { now?: () => number; onBuild?: () => void } = {}) {
   const cache = createCallCache(opts.now ?? Date.now)
-  const callsOf = (db: Database, id: string): Call[] => {
+  const callsOf = (db: Database, id: string): Array<Call> => {
     const meta = readMeta(db)
-    if (!meta.some((s) => s.id === id)) throw new Error(`Unknown session ${id}`)
+    if (!meta.some((s) => s.id === id)) {
+      throw new Error(`Unknown session ${id}`)
+    }
     const ids = sessionTree(meta, id)
     return cache.through(id, readStamp(db, ids), () => {
       opts.onBuild?.()

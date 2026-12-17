@@ -14,7 +14,7 @@ import { sessionDetail } from "./session-detail.ts"
 /** The root session's summary: its detail within the list bounds, and every day from first to last. */
 export function summarize(ds: Dataset): SessionSummary {
   const info = ds.sessions[0]
-  const days: Day[] = daysOf(ds).slice(-DAYS_MAX)
+  const days: Array<Day> = daysOf(ds).slice(-DAYS_MAX)
   return {
     id: info?.id ?? "",
     title: info?.title ?? "",

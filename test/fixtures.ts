@@ -24,6 +24,8 @@ export const row = (over: Partial<Row>): Row => ({
 /** The detail of a session that the test expects to exist. */
 export function detail(ds: Dataset, session: number) {
   const d = sessionDetail(ds, session)
-  if (!d) throw new Error(`no detail for session ${session}`)
+  if (!d) {
+    throw new Error(`no detail for session ${session}`)
+  }
   return d
 }

@@ -14,7 +14,7 @@ import { SessionsRequest } from "../src/wire/sessions.ts"
 import { TotalsRequest } from "../src/wire/totals.ts"
 
 const NOW = Date.UTC(2026, 10, 10, 15, 30)
-const models = (n: number): ModelInfo[] =>
+const models = (n: number): Array<ModelInfo> =>
   Array.from({ length: n }, (_, i) => ({ key: `p/m${i}`, provider: "p", id: `m${i}` }))
 const slice = (m: number, t: number, input = 1): Slice => ({
   m,
@@ -27,6 +27,17 @@ const slice = (m: number, t: number, input = 1): Slice => ({
   cost: input / 10,
 })
 
+const sum = (rs: Array<Slice>) => rs.reduce((n, r) => n + r.input, 0)
+
+const rejection = async (p: Promise<unknown>) => {
+  try {
+    await p
+  } catch (error) {
+    return error as DbError
+  }
+  throw new Error("expected a rejection")
+}
+
 describe("totals bounds", () => {
   test("models past the limit fold into one 'other', keeping every total", () => {
     const rows = models(260).flatMap((_, m) => [slice(m, 1000, m + 1), slice(m, 2000, 2)])
@@ -35,7 +46,6 @@ describe("totals bounds", () => {
     expect(out.models.slice(0, MODELS_MAX - 1)).toEqual(models(260).slice(0, MODELS_MAX - 1))
     expect(out.models.at(-1)?.key).toBe("other/other")
     expect(out.rows.every((r) => r.m < MODELS_MAX)).toBe(true)
-    const sum = (rs: Slice[]) => rs.reduce((n, r) => n + r.input, 0)
     expect(sum(out.rows)).toBe(sum(rows))
     // One other-bucket per time, summing the folded models.
     const other = out.rows.filter((r) => r.m === MODELS_MAX - 1)
@@ -49,20 +59,21 @@ describe("totals bounds", () => {
     expect(rows.length).toBeGreaterThan(SLICES_MAX)
     const out = boundTotals(ms, rows)
     expect(out.rows.length).toBeLessThanOrEqual(SLICES_MAX)
-    const first = out.rows[0]?.t as number
+    const first = out.rows[0]?.t
     expect(out.rows.filter((r) => r.t === first)).toHaveLength(ms.length)
     expect(out.rows.at(-1)?.t).toBe(199 * DAY)
   })
 
   test("a database with 230 models answers Totals inside the schema", async () => {
     const f = fixture([["s", "", "S", "", "0"]])
-    for (let i = 0; i < 230; i++)
+    for (let i = 0; i < 230; i++) {
       f.msg("s", "assistant", NOW - 3 * DAY + i * 1000, {
         model: { id: `m${i}`, providerID: "p" },
         cost: 1,
         tokens: tokens(i + 1, 1),
         content: [],
       })
+    }
     const req = { tz: "UTC", from: NOW - 10 * DAY, to: NOW, bar: "day" as const }
     const t = validOutput("totals", await totalsAt(f.db, req)) as Awaited<
       ReturnType<typeof totalsAt>
@@ -75,13 +86,14 @@ describe("totals bounds", () => {
 describe("session models bound", () => {
   test("a tree with more models than the limit shares the last entry", () => {
     const f = fixture([["root", "", "Root", "build", "0"]])
-    for (let i = 0; i < 230; i++)
+    for (let i = 0; i < 230; i++) {
       f.msg("root", "assistant", 1000 + i, {
         model: { id: `m${i}`, providerID: "p" },
         cost: 1,
         tokens: tokens(1, 1),
         content: [],
       })
+    }
     const req = { id: "root", models: ["p/m5", "p/m0"] }
     const s = validOutput("session", readSession(f.db, req, new Map(), 1)) as ReturnType<
       typeof readSession
@@ -99,15 +111,6 @@ describe("time range bounds", () => {
   const db = fixture([["s", "", "S", "", "0"]]).db
   const req = (to: number) => ({ tz: "UTC", from: FROM, to, bar: "day" as const })
   const sessionReq = (to: number) => ({ from: FROM, to, models: [], limit: 5 })
-
-  const rejection = async (p: Promise<unknown>) => {
-    try {
-      await p
-    } catch (e) {
-      return e as DbError
-    }
-    throw new Error("expected a rejection")
-  }
 
   test("totals and sessions accept exactly 30 days", async () => {
     await expect(totalsAt(db, req(FROM + MONTH))).resolves.toMatchObject({ rows: [] })

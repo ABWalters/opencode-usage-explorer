@@ -1,4 +1,5 @@
-import { type Accessor, createMemo } from "solid-js"
+import { createMemo } from "solid-js"
+import type { Accessor } from "solid-js"
 import type { CallsPage, CallsRequest, ToolBreakdown, ToolCallsRequest } from "../../wire/tools.ts"
 import { createGate, createLoad, FIRST_LOAD } from "./load.ts"
 
@@ -37,14 +38,18 @@ export function useToolCalls(source: ToolCallsSource, id: Accessor<string | unde
   let pages = new Map<string, Promise<CallsPage>>()
   const list: ListFn = (query) => {
     const session = id()
-    if (!session) return Promise.reject(new Error("No session selected"))
+    if (!session) {
+      return Promise.reject(new Error("No session selected"))
+    }
     if (session !== owner) {
       owner = session
       pages = new Map()
     }
     const k = JSON.stringify(query)
     const hit = pages.get(k)
-    if (hit) return hit
+    if (hit) {
+      return hit
+    }
     const fresh = source.list({ id: session, ...query })
     pages.set(k, fresh)
     // A failed page is not kept, so the next request tries again.

@@ -3,7 +3,8 @@ import type { Database } from "bun:sqlite"
 import type { Dataset, Row, SessionInfo } from "../../../model/dataset.ts"
 import type { Rate } from "../../../wire/shared.ts"
 import type { SessionRequest } from "../../../wire/session.ts"
-import { readMeta, type SessionMeta } from "./meta.ts"
+import { readMeta } from "./meta.ts"
+import type { SessionMeta } from "./meta.ts"
 import { createModelIndex } from "../../model-index.ts"
 import { readCompactions, readSessionRows, readToolCounts } from "./session-rows.ts"
 import { treeUnits } from "./session-units.ts"
@@ -24,15 +25,19 @@ export function sessionDataset(
 ): Dataset {
   const meta = readMeta(db)
   const byId = new Map(meta.map((s) => [s.id, s]))
-  if (!byId.has(req.id)) throw new Error(`Unknown session ${req.id}`)
+  if (!byId.has(req.id)) {
+    throw new Error(`Unknown session ${req.id}`)
+  }
   const { ids, units } = treeUnits(meta, req.id)
   const unitOf = new Map(ids.map((id, i) => [id, i]))
 
   const { models, indexOf: addModel } = createModelIndex(req.models, rates)
 
-  const rows: Row[] = []
+  const rows: Array<Row> = []
   for (const r of readSessionRows(db, ids, window)) {
-    if (!r.provider || !r.model) continue
+    if (!r.provider || !r.model) {
+      continue
+    }
     rows.push({
       s: 0,
       u: unitOf.get(r.session) as number,

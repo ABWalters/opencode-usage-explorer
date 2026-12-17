@@ -1,4 +1,5 @@
-import { type Accessor, createEffect, createSignal, on } from "solid-js"
+import { createEffect, createSignal, on } from "solid-js"
+import type { Accessor } from "solid-js"
 import type { Call, SortKey } from "../../wire/tools.ts"
 import type { CallsPage } from "../../wire/tools.ts"
 import { errorMessage } from "./error-message.ts"
@@ -14,7 +15,7 @@ export type Ranking = { sort: SortKey; tool?: string; group?: string }
  * and "Show more" appends the next page. A page that finishes after a newer request began is dropped.
  */
 export function useRanked(list: ListFn, query: Accessor<Ranking>) {
-  const [calls, setCalls] = createSignal<Call[]>([])
+  const [calls, setCalls] = createSignal<Array<Call>>([])
   const [total, setTotal] = createSignal<number>()
   const [error, setError] = createSignal<string>()
   const [loading, setLoading] = createSignal(false)
@@ -26,15 +27,19 @@ export function useRanked(list: ListFn, query: Accessor<Ranking>) {
     const page: Promise<CallsPage> = list({ ...query(), offset, limit: RANK_PAGE })
     page.then(
       (p) => {
-        if (id !== seq) return
+        if (id !== seq) {
+          return
+        }
         setCalls((prev) => (offset === 0 ? p.calls : [...prev, ...p.calls]))
         setTotal(p.total)
         setError(undefined)
         setLoading(false)
       },
-      (e: unknown) => {
-        if (id !== seq) return
-        setError(errorMessage(e))
+      (error_: unknown) => {
+        if (id !== seq) {
+          return
+        }
+        setError(errorMessage(error_))
         setLoading(false)
       },
     )

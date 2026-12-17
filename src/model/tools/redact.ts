@@ -8,7 +8,7 @@ const VALUE = `("[^"]*"|'[^']*'|[^\\s"';&|]+)`
 /** Words that mark a name as a secret, matched inside a name (`GH_TOKEN`, `DB_PASSWORD`). */
 const SECRET_WORD = "(?:TOKEN|SECRET|PASSWORD|PASSWD|API[_-]?KEY|CREDENTIAL|PRIVATE[_-]?KEY)"
 
-const PATTERNS: [RegExp, string][] = [
+const PATTERNS: Array<[RegExp, string]> = [
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(-----END [A-Z ]*PRIVATE KEY-----|$)/g, MASK],
   // Credentials inside a URL: scheme://user:password@host
   [/(\b[a-z][a-z0-9+.-]*:\/\/[^/\s:@]+:)[^/\s@]+@/gi, `$1${MASK}@`],
@@ -34,6 +34,8 @@ const PATTERNS: [RegExp, string][] = [
 /** Masks private keys, URL credentials, bearer tokens, `TOKEN=…` style assignments and common key shapes. */
 export function redactSecrets(text: string): string {
   let out = text
-  for (const [pattern, to] of PATTERNS) out = out.replace(pattern, to)
+  for (const [pattern, to] of PATTERNS) {
+    out = out.replace(pattern, to)
+  }
   return out
 }

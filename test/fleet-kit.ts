@@ -26,7 +26,7 @@ export const slice = (m: number, t: number, tokens: number): Slice => ({
   cost: tokens / 100,
 })
 
-export const totalsOf = (models: string[], rows: Slice[]): Totals => ({
+export const totalsOf = (models: Array<string>, rows: Array<Slice>): Totals => ({
   models: models.map(model),
   rows,
 })
@@ -69,16 +69,19 @@ export const hostB: Fake = {
 }
 
 const answer = async <T>(value: Answer<T> | undefined): Promise<T> => {
-  if (typeof value === "object" && value !== null && "hang" in value)
+  if (typeof value === "object" && value !== null && "hang" in value) {
     return new Promise<T>(() => {})
-  if (typeof value === "object" && value !== null && "reject" in value) throw value.reject
+  }
+  if (typeof value === "object" && value !== null && "reject" in value) {
+    throw value.reject
+  }
   return value as T
 }
 
-export type Calls = { name: string; input: unknown }[]
+export type Calls = Array<{ name: string; input: unknown }>
 
 /** Fake servers by id; `set(id, undefined)` is a server the host lists but has no ref for. */
-export function fakeSource(fakes: Fake[]) {
+export function fakeSource(fakes: Array<Fake>) {
   const calls: Calls = []
   const views = new Map<string, Fake | undefined>(fakes.map((f) => [f.id, f]))
   const ids = fakes.map((f) => f.id)

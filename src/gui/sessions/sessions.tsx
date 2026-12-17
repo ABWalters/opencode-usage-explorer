@@ -13,7 +13,7 @@ import { Grid } from "./grid.tsx"
 /** The Sessions body: the block field for the range, then the selected session's detail. */
 export function Sessions(props: {
   state: SessionsState
-  models: ModelInfo[]
+  models: Array<ModelInfo>
   range: Range
   metric: Metric
   narrow: boolean

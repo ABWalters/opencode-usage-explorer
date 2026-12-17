@@ -80,7 +80,7 @@ export function breakdownTree() {
 }
 
 /** The same six calls, hand-built as the server should read them (ids oldest first). */
-export const expected: Call[] = [
+export const expected: Array<Call> = [
   {
     id: 0,
     tool: "shell",

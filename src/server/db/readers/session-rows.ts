@@ -16,7 +16,7 @@ type RawRow = {
   cacheWrite: number | null
 }
 
-const marksOf = (ids: string[]) => ids.map(() => "?").join(",")
+const marksOf = (ids: Array<string>) => ids.map(() => "?").join(",")
 
 /**
  * The tree's messages that carry usage, in time order. With `window`, only those that started in
@@ -24,9 +24,9 @@ const marksOf = (ids: string[]) => ids.map(() => "?").join(",")
  */
 export function readSessionRows(
   db: Database,
-  ids: string[],
+  ids: Array<string>,
   window?: { from: number; to: number },
-): RawRow[] {
+): Array<RawRow> {
   const span = window ? "AND m.time_created >= ? AND m.time_created < ?" : ""
   const params = window ? [window.from, window.to] : []
   return db
@@ -44,14 +44,14 @@ export function readSessionRows(
         AND json_extract(m.data, '$.tokens') IS NOT NULL ${span}
       ORDER BY m.time_created`,
     )
-    .all(...ids, ...params) as RawRow[]
+    .all(...ids, ...params) as Array<RawRow>
 }
 
 /**
  * Tool calls by name across the whole tree. The `instr` test skips messages with no tool part before
  * their content is parsed; it can only drop messages that cannot match.
  */
-export function readToolCounts(db: Database, ids: string[]): Record<string, number> {
+export function readToolCounts(db: Database, ids: Array<string>): Record<string, number> {
   const tools: Record<string, number> = {}
   const marks = marksOf(ids)
   const rows = db
@@ -62,14 +62,18 @@ export function readToolCounts(db: Database, ids: string[]): Record<string, numb
       GROUP BY 1`,
     )
     .all(...ids, ...ids) as Array<{ name: string | null; n: number }>
-  for (const r of rows) if (r.name) tools[r.name] = r.n
+  for (const r of rows) {
+    if (r.name) {
+      tools[r.name] = r.n
+    }
+  }
   return tools
 }
 
 /** Compaction messages in the whole tree, or only those that started in [from, to). Not usage. */
 export function readCompactions(
   db: Database,
-  ids: string[],
+  ids: Array<string>,
   window?: { from: number; to: number },
 ): number {
   const span = window ? "AND time_created >= ? AND time_created < ?" : ""
