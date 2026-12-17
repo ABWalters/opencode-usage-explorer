@@ -8,7 +8,7 @@
     "test/**/*.ts",
     "vite.config.ts"
   ],
-  "ignorePatterns": ["gui-experimental.cjs"],
+  "ignorePatterns": ["gui-experimental.cjs", "docs/design/**"],
   // Kept as devDependencies on purpose: the OpenCode host supplies @opencode/plugin, and the GUI build inlines solid-js.
   "ignoreDependencies": ["@opencode/plugin", "solid-js"],
   "boundaries": {

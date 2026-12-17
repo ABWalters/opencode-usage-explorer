@@ -14,7 +14,7 @@ The system SHALL expose usage to the GUI through the RPC `token-usage.data` with
 
 - **GIVEN** a machine running the plugin
 - **WHEN** the Totals view requests data
-- **THEN** the `totals` method answers with the usage for the chosen period
+- **THEN** the `totals` method answers with the usage for the chosen period, grouped by model, agent and time bucket
 
 ### Requirement: No row-level data `usage.data-no-rows`
 
@@ -59,18 +59,18 @@ The system SHALL answer a data call that scans messages (`totals` and `sessions`
 #### Scenario: Range within the limit
 
 - **GIVEN** a request for exactly 30 days
-- **WHEN** Totals or Sessions is requested
+- **WHEN** Totals or the session list is requested
 - **THEN** the usage in that range is answered
 
 #### Scenario: Range over the limit
 
 - **GIVEN** a request for 31 days, or 400 days
-- **WHEN** Totals or Sessions is requested
+- **WHEN** Totals or the session list is requested
 - **THEN** the answer is one error that says the range is at most 30 days, and nothing is read
 
 ### Requirement: Periods the GUI offers `usage.window-gui-periods`
 
-The system SHALL offer only periods of at most 30 days, and SHALL ask for exactly the period on screen: the data for a period is requested when it is chosen, stepped to, or refreshed. The panel SHALL NOT offer an "all" period, a long range, a calendar month or a heatmap of more than 30 days. It SHALL keep the data it fetched in memory only while the panel is open.
+The system SHALL offer only periods of at most 30 days, and SHALL ask for exactly the period on screen: the data for a period is requested when it is chosen, stepped to, or refreshed. Every period, rolling or calendar, can be stepped back. The panel SHALL NOT offer an "all" period, a long range, a calendar month or a heatmap of more than 30 days. It SHALL keep the data it fetched in memory only while the panel is open.
 
 #### Scenario: Period menu
 
@@ -80,9 +80,9 @@ The system SHALL offer only periods of at most 30 days, and SHALL ask for exactl
 
 #### Scenario: Stepping back
 
-- **GIVEN** the period is This week
+- **GIVEN** the period is This week or Last 7 days
 - **WHEN** the user steps back
-- **THEN** the previous week is requested as one range of at most 7 days
+- **THEN** the previous 7 days are requested as one range of at most 7 days
 
 ### Requirement: Unsupported schema `usage.schema-unsupported`
 

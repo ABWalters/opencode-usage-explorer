@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Token usage shows the user's real OpenCode token and cost usage over time, per model and per session, and how much of their Claude and Codex subscription limits is left. It is read in OpenCode Desktop's side panel. This file holds the panel's entry points, usage source and definitions, header and view state. Related specs: `machines.md` (machine selection and timeouts), `data.md` (data contract and the 30-day window), `loading.md` (loading, reloads, refresh and failures), `totals.md` (periods, chart, sessions), `session-detail.md` (session detail, cost drivers, timeline), `plan-limits.md` and `plan-limits-reading.md` (plan limits ring and how limits are read), and `tool-calls.md` and `tool-calls-grouping.md` (tool calls and how they are grouped).
+Token usage shows the user's real OpenCode token and cost usage over time, per agent, per model and per session, and how much of their Claude and Codex subscription limits is left. It is read in OpenCode Desktop's side panel. This file holds the panel's entry points, usage source and definitions, header and view state. Related specs: `machines.md` (machine selection and timeouts), `data.md` (data contract and the 30-day window), `loading.md` (loading, reloads, refresh and failures), `totals.md` (periods, chart), `group-by.md` (group by agent, model and session, focus, mix bars, narrow layout), `session-detail.md` (session detail, cost drivers, timeline), `plan-limits.md` and `plan-limits-reading.md` (plan limits ring and how limits are read), and `tool-calls.md` and `tool-calls-grouping.md` (tool calls and how they are grouped).
 
 ## Requirements
 
@@ -114,29 +114,29 @@ The system SHALL show cost as the cost OpenCode recorded for each message, not a
 
 ### Requirement: Header order `usage.header-order`
 
-The system SHALL show the Mode control (Totals or Sessions) at the left of the header, the machine selector after it when more than one machine is listed, and the plan limits ring at the right edge.
+The system SHALL show the Group by control (Agent, Model or Session) at the left of the header, the machine selector after it when more than one machine is listed, and the plan limits ring at the right edge.
 
 #### Scenario: Header with one machine
 
 - **GIVEN** one machine is listed
 - **WHEN** the header is shown
-- **THEN** Mode is at the left and the plan limits ring at the right, with no machine selector between them
+- **THEN** Group by is at the left and the plan limits ring at the right, with no machine selector between them
 
 #### Scenario: Two machines
 
 - **GIVEN** two machines are listed
 - **WHEN** the header is shown
-- **THEN** the machine selector sits after Mode, and the plan limits ring stays at the right edge
+- **THEN** the machine selector sits after Group by, and the plan limits ring stays at the right edge
 
 ### Requirement: Header on a narrow panel `usage.header-narrow`
 
-When the panel is 420 px wide, the system SHALL keep the Mode control, the machine selector and the plan limits ring on one row.
+When the panel is 420 px wide, the system SHALL keep the Group by control, the machine selector and the plan limits ring on one row.
 
 #### Scenario: Narrow panel
 
 - **GIVEN** the panel is 420 px wide with two machines
 - **WHEN** the header is shown
-- **THEN** Mode, the machine selector and the ring all stay on one row
+- **THEN** Group by, the machine selector and the ring all stay on one row
 
 ### Requirement: Theme `usage.theme-follow`
 
@@ -150,20 +150,20 @@ The system SHALL follow the host's light and dark theme without a reload.
 
 ### Requirement: Single scroll area `usage.scroll-one-area`
 
-The system SHALL scroll the whole panel in one scroll area, including the Sessions grid and detail.
+The system SHALL scroll the whole panel in one scroll area, including the session list and detail.
 
-#### Scenario: Scrolling the Sessions view
+#### Scenario: Scrolling the session list
 
-- **GIVEN** the Sessions grid and a session detail are taller than the panel
+- **GIVEN** the session list and a session detail are taller than the panel
 - **WHEN** the user scrolls
 - **THEN** the whole panel scrolls in one scroll area
 
 ### Requirement: View state not kept `usage.view-state-reset`
 
-The system SHALL reset the period, unit and Totals/Sessions view to their defaults each time the panel mounts.
+The system SHALL reset the period, unit, group-by and focus to their defaults each time the panel mounts.
 
 #### Scenario: Reopen
 
-- **GIVEN** the user changed the unit to cost and the view to Sessions
+- **GIVEN** the user changed the unit to cost and grouped by Session
 - **WHEN** the panel is reopened
-- **THEN** it shows tokens in Totals on the rolling 7-day period
+- **THEN** it shows tokens grouped by Agent on the rolling 7-day period

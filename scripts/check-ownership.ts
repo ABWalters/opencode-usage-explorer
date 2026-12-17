@@ -23,7 +23,12 @@ const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclud
   encoding: "utf8",
 })
   .split("\n")
-  .filter((f) => /\.(ts|tsx|css)$/.test(f) && f !== "scripts/check-ownership.ts")
+  .filter(
+    (f) =>
+      /\.(ts|tsx|css)$/.test(f) &&
+      f !== "scripts/check-ownership.ts" &&
+      !f.startsWith("docs/design/"),
+  )
 
 const problems: Array<string> = []
 for (const file of files) {

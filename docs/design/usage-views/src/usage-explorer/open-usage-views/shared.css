@@ -1,0 +1,130 @@
+/* Shared mock pieces for the usage-views board. Prefix uv-. Tokens come from the plugin (.tu). */
+.tu .uv-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--ink);
+}
+.tu .uv-key-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tu .uv-sq {
+  width: 8px;
+  height: 8px;
+  flex: none;
+}
+.tu .uv-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+}
+.tu .uv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 7px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 11px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.tu .uv-chip-n {
+  color: var(--muted);
+}
+
+.tu .uv-mix {
+  display: flex;
+  gap: 1px;
+  height: 6px;
+  min-width: 40px;
+  background: var(--rule);
+}
+.tu .uv-mix i {
+  display: block;
+  height: 100%;
+}
+
+/* Equal slots sized to the longest word, so the sliding highlight lines up. */
+.tu .uv-seg {
+  width: max-content;
+  grid-auto-columns: 1fr;
+}
+.tu .uv-seg > button {
+  padding: 2px 12px;
+}
+
+/* Stacked day bars: axis, grid, columns. */
+.tu .uv-chart {
+  display: grid;
+  gap: 10px;
+}
+.tu .uv-plot {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 8px;
+}
+.tu .uv-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: calc(var(--h) + 18px);
+  margin-top: -9px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 18px;
+}
+.tu .uv-bars {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 10px;
+  background:
+    linear-gradient(var(--rule), var(--rule)) 0 0 / 100% 1px no-repeat,
+    linear-gradient(var(--rule), var(--rule)) 0 calc(var(--h) / 2) / 100% 1px no-repeat,
+    linear-gradient(var(--rule), var(--rule)) 0 var(--h) / 100% 1px no-repeat;
+}
+.tu .uv-bars {
+  position: relative;
+}
+.tu .uv-col {
+  display: grid;
+  grid-template-rows: var(--h) auto;
+  min-width: 0;
+}
+.tu .uv-col[data-hot] .uv-stack {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.tu .uv-stack {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 1px;
+  padding: 0 6px;
+}
+.tu .uv-stack i {
+  display: block;
+  min-height: 1px;
+}
+.tu .uv-stack i[data-dim] {
+  opacity: 0.22;
+}
+.tu .uv-x {
+  padding-top: 6px;
+  color: var(--muted);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* A link-style control, as the plugin's Clear and Retry. */
+.tu .uv-link {
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+.tu .uv-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

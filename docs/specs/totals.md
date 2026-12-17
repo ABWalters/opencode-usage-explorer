@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The Totals and Sessions views of Token usage: the usage total for a chosen period, the period choices and their bars, and the list of top sessions drawn as blocks.
+The usage total for a chosen period in Token usage, the period choices and how they step, and the bars. How the figures are grouped (agent, model or session) is in `group-by.md`.
 
 ## Requirements
 
@@ -18,13 +18,13 @@ The system SHALL show the total for the chosen period and unit as the hero, with
 
 ### Requirement: Unit toggle `usage.totals-unit-toggle`
 
-The system SHALL show a labelled toggle right of the period pill in the hero that switches every Totals and Sessions figure between tokens and cost.
+The system SHALL show a labelled toggle right of the period pill in the hero that switches every figure between tokens and cost.
 
 #### Scenario: Switch to cost
 
 - **GIVEN** Totals shows tokens
 - **WHEN** the user clicks the unit toggle
-- **THEN** the hero, bars, stats, models table and session blocks show dollars
+- **THEN** the hero, bars, stats and tables show dollars
 
 #### Scenario: Label follows the unit
 
@@ -55,31 +55,47 @@ The system SHALL offer a period menu with a Rolling group (Last 24 hours, Last 7
 - **WHEN** a period's dates are shown
 - **THEN** they use the viewer's local time zone
 
-### Requirement: Calendar period stepping `usage.totals-step-calendar`
+### Requirement: Period stepping `usage.totals-step`
 
-The system SHALL step calendar periods back and forward with the arrows beside the period pill.
+The system SHALL step every period back and forward with the arrows beside the period pill. A calendar period steps by its own calendar unit (a day or a week from Monday). A rolling period (Last 24 hours, Last 7 days, Last 30 days) steps by its own length, so Last 7 days steps back to the 7 days before it, and its dates replace "ending now" in the pill. Stepping back never requests more than 30 days (see `usage.window-max-30-days`).
 
-#### Scenario: Step back
+#### Scenario: Step a rolling period back
+
+- **GIVEN** the period is Last 7 days, 10 – 16 Dec
+- **WHEN** the user presses the previous arrow
+- **THEN** the period becomes 3 – 9 Dec and only those 7 days are requested
+
+#### Scenario: Step a calendar period back
 
 - **GIVEN** the period is This week
 - **WHEN** the user presses the previous arrow
-- **THEN** the period becomes the week before, showing its dates, and only that week is requested
+- **THEN** the period becomes the week before and only that week is requested
 
-### Requirement: Disabled period arrows `usage.totals-step-disabled`
+### Requirement: Forward arrow `usage.totals-step-forward`
 
-The system SHALL disable the period arrows where stepping does not apply.
+The system SHALL disable the forward arrow while the period is the current one, and SHALL never step beyond now.
 
-#### Scenario: Rolling period
+#### Scenario: Current period
 
-- **GIVEN** the period is Last 7 days
+- **GIVEN** the period is Last 7 days ending now, or This week
 - **WHEN** the panel shows the arrows
-- **THEN** both arrows are disabled
+- **THEN** the forward arrow is disabled and the back arrow is enabled
 
-#### Scenario: Forward at the current period
+#### Scenario: Step forward
 
-- **GIVEN** the period is This week
-- **WHEN** the panel shows the arrows
-- **THEN** the next arrow is disabled
+- **GIVEN** the period has been stepped back twice
+- **WHEN** the user presses the forward arrow
+- **THEN** the period moves one step towards now
+
+### Requirement: Back to now `usage.totals-back-to-now`
+
+While the period is stepped back from now, the system SHALL show a "Back to now" button next to the unit toggle that returns to the same period ending now, and SHALL hide it otherwise.
+
+#### Scenario: Return
+
+- **GIVEN** the period is 3 – 9 Dec, stepped back from Last 7 days
+- **WHEN** the user presses "Back to now"
+- **THEN** the period is Last 7 days ending now and the button is hidden
 
 ### Requirement: Bar granularity `usage.totals-granularity`
 
@@ -119,7 +135,7 @@ The system SHALL stack the bars by model.
 
 ### Requirement: Model focus `usage.totals-model-focus`
 
-When the user clicks a row in the models table, the system SHALL focus that model and dim the others.
+When the user clicks a row in the By model table, the system SHALL focus that model and dim the others; agents focus the same way (see `usage.group-focus`).
 
 #### Scenario: Focus a model
 
@@ -132,45 +148,3 @@ When the user clicks a row in the models table, the system SHALL focus that mode
 - **GIVEN** a model is focused
 - **WHEN** the user clicks it again
 - **THEN** all models are shown normally
-
-### Requirement: Sessions list `usage.totals-sessions-list`
-
-The system SHALL list root sessions with usage in the chosen period, rolling subagent sessions into their root, and show at most the 20 largest (8 in a narrow panel).
-
-#### Scenario: Subagent usage
-
-- **GIVEN** a root session with a subagent that used tokens in the period
-- **WHEN** Sessions is shown
-- **THEN** the subagent's usage counts toward the root session
-
-#### Scenario: Missing title
-
-- **GIVEN** a session with no title
-- **WHEN** it is listed
-- **THEN** it is named "Untitled session"
-
-### Requirement: Session block field `usage.totals-block-field`
-
-The system SHALL draw the listed sessions as blocks whose area is proportional to their value in the chosen unit, largest at top left, coloured by the model that cost the session the most.
-
-#### Scenario: Small blocks dropped
-
-- **GIVEN** a block would be under 28 pixels on its shorter side
-- **WHEN** the field is laid out
-- **THEN** the smallest blocks are dropped until every remaining block is at least 28 pixels or three blocks remain
-
-#### Scenario: Field height
-
-- **GIVEN** the panel is a given width
-- **WHEN** the field is laid out
-- **THEN** its height is 0.46 times the width, kept between 200 and 360 pixels
-
-### Requirement: Session selection `usage.totals-selection`
-
-The system SHALL keep exactly one session selected in Sessions, and select the first session when the selected one leaves the field.
-
-#### Scenario: Selected session leaves the field
-
-- **GIVEN** the selected session is no longer in the list for the period
-- **WHEN** the list reloads
-- **THEN** the first session in the list is selected

@@ -1,0 +1,114 @@
+/* GL1 and GL2 · Loading ideas. Prefix ld-. Colours are the plugin's tokens: --accent, --ink, --tu-m*. */
+.tu.ld-stage {
+  gap: 20px;
+  padding-top: 18px;
+}
+.tu .ld-stage-pill,
+.tu .ld-center {
+  display: flex;
+  justify-content: center;
+}
+
+/* GL1 · Token stack. Laid over the day columns, on the chart's own gap and padding. */
+.tu .ld-stack {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 10px;
+  height: var(--h);
+}
+.tu .uv-bars > .ld-stack {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+}
+.tu .ld-stack-col {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  padding: 0 6px;
+  overflow: hidden;
+}
+.tu .ld-tok {
+  display: block;
+  flex: none;
+  height: 10px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 72%, var(--bg));
+  opacity: 0;
+  animation: ld-drop 2.8s infinite both;
+  animation-delay: calc(var(--r) * 130ms + var(--c) * 55ms);
+}
+.tu .ld-tok:nth-child(even) {
+  background: color-mix(in srgb, var(--accent) 42%, var(--bg));
+}
+@keyframes ld-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--h)));
+    animation-timing-function: cubic-bezier(0.5, 0, 1, 0.6);
+  }
+  6% {
+    opacity: 1;
+  }
+  15% {
+    transform: translateY(0);
+    animation-timing-function: ease-out;
+  }
+  18% {
+    transform: translateY(-3px);
+    animation-timing-function: ease-in;
+  }
+  21%,
+  80% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  90%,
+  100% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+}
+
+/* GL2 · Token odometer: reels of pixel digits behind a window one glyph tall. */
+.tu .ld-odo {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  height: 60px;
+}
+.tu .ld-odo .tu-digits {
+  flex: none;
+  fill: color-mix(in srgb, var(--ink) 40%, var(--bg));
+}
+.tu .ld-odo-win {
+  display: block;
+  height: 60px;
+  overflow: hidden;
+}
+.tu .ld-odo-reel {
+  display: flex;
+  flex-direction: column;
+  animation: ld-roll calc(2.4s / (var(--k) * 2 + 1)) linear infinite;
+}
+@keyframes ld-roll {
+  to {
+    transform: translateY(-600px);
+  }
+}
+
+.tu .ld-scramble .tu-digits {
+  fill: color-mix(in srgb, var(--ink) 40%, var(--bg));
+}
+
+/* Still versions: the shape of each loader without motion. */
+@media (prefers-reduced-motion: reduce) {
+  .tu .ld-tok,
+  .tu .ld-odo-reel {
+    animation: none;
+  }
+  .tu .ld-tok {
+    opacity: 0.45;
+  }
+}

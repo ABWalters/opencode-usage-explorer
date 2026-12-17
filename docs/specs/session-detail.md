@@ -2,13 +2,13 @@
 
 ## Purpose
 
-The detail shown for a selected session in Token usage: its tabs, how its cost is split across token types, and the subagent timeline that shows when each agent ran and what it used.
+The detail shown for a selected session in Token usage: its tabs, its split by agent, how its cost is split across token types, and the subagent timeline that shows when each agent ran and what it used.
 
 ## Requirements
 
 ### Requirement: Session detail tabs `usage.session-tabs`
 
-The system SHALL show the selected session's detail under the field with the tabs Cost drivers, Timeline and Tool calls, disabling a tab that has nothing to show.
+The system SHALL show the selected session's detail under the session list with the tabs By agent, Cost drivers, Timeline and Tool calls, disabling a tab that has nothing to show. The tabs share the panel's own tab style, with equal slots, so the highlight always sits under the active tab. By agent opens first when the session has subagents; otherwise Cost drivers does (see `usage.group-session-by-agent`).
 
 #### Scenario: Tab availability
 

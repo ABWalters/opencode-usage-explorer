@@ -36,19 +36,19 @@ While Sessions content reloads for longer than 150 milliseconds, the system SHAL
 - **WHEN** another session is selected and loads for longer than 150 milliseconds
 - **THEN** the previous detail is dimmed until the new one arrives
 
-### Requirement: Totals reload `usage.reload-totals-steady`
+### Requirement: Totals refresh `usage.reload-totals-steady`
 
-While Totals reloads, the system SHALL keep its content visible without dimming.
+While the same period and group-by reload in the background (a timed refresh), the system SHALL keep the content visible without dimming. A period or unit change is covered by `usage.group-loading`.
 
 #### Scenario: Totals refresh
 
-- **GIVEN** Totals is shown
-- **WHEN** it refreshes
+- **GIVEN** a group-by view is shown
+- **WHEN** it refreshes in the background
 - **THEN** the previous figures stay at full strength until the new ones arrive
 
 ### Requirement: Placeholders `usage.placeholder-totals`
 
-The system SHALL show the Totals placeholder as a scrambling hero and a rippling grid, and stop both animations when reduced motion is preferred.
+The system SHALL show the first-load placeholder as a scrambling hero and the token-stack animation over an empty axis (see `usage.group-loading`), and stop both animations when reduced motion is preferred.
 
 #### Scenario: Reduced motion
 

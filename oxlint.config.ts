@@ -6,7 +6,12 @@ export default defineConfig({
   env: cloudflare.env,
   // `pnpm typecheck` (tsc) is the compiler gate, so the preset does not run it a second time.
   options: { typeCheck: false },
-  ignorePatterns: [...cloudflare.ignorePatterns, "dist/**", "gui-experimental.cjs"],
+  ignorePatterns: [
+    ...cloudflare.ignorePatterns,
+    "dist/**",
+    "docs/design/**",
+    "gui-experimental.cjs",
+  ],
   rules: {
     // zod's documented import style is `import * as z`.
     "import/no-namespace": ["error", { ignore: ["zod/mini"] }],
