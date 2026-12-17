@@ -10,6 +10,7 @@ export const row = (over: Partial<Row>): Row => ({
   s: 0,
   u: 0,
   m: 0,
+  a: 0,
   t: NOW,
   input: 0,
   output: 0,

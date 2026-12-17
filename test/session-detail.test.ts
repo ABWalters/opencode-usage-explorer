@@ -10,6 +10,7 @@ describe("sessionDetail", () => {
     models: [{ key: "p/a", provider: "p", id: "a", rate: [1, 5, 0.1, 1.25] }],
     sessions: [{ id: "ses_1", title: "One", tools: { read: 2, shell: 5 }, compactions: 1 }],
     units: [{ s: 0, id: "ses_1", title: "One", agent: "build", depth: 0, parent: -1, created: 0 }],
+    agentNames: ["build"],
     rows: [
       row({
         t: 1000,
@@ -49,6 +50,7 @@ describe("timeline", () => {
       { key: "p/b", provider: "p", id: "b" },
     ],
     sessions: [{ id: "root", title: "Root", tools: {}, compactions: 0 }],
+    agentNames: ["build"],
     units: [
       { s: 0, id: "root", title: "Root", agent: "build", depth: 0, parent: -1, created: 900 },
       { s: 0, id: "a", title: "Fix tests", agent: "worker", depth: 1, parent: 0, created: 1000 },
@@ -131,6 +133,7 @@ describe("sessionDetail at scale", () => {
       models: [{ key: "p/a", provider: "p", id: "a" }],
       sessions: [{ id: "s", title: "Big", tools: {}, compactions: 0 }],
       units: [{ s: 0, id: "s", title: "Big", agent: "build", depth: 0, parent: -1, created: 0 }],
+      agentNames: ["build"],
       rows: Array.from({ length: 2_000_000 }, (_, i) => row({ t: 1000 + i, e: 1500 + i })),
     }
     const d = sessionDetail(big, 0)

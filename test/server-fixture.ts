@@ -52,12 +52,14 @@ export function tree() {
   ])
   f.db.run("UPDATE session_v2 SET agent = NULL WHERE agent = ''")
   f.msg("root", "assistant", 1000, {
+    agent: "build",
     model: opus,
     cost: 1,
     tokens: tokens(5, 6),
     content: [{ type: "tool", name: "read" }, { type: "text" }],
   })
   f.msg("child", "assistant", 2000, {
+    agent: "worker",
     time: { completed: 2300 },
     model: { ...opus, variant: "default" },
     cost: 2,
@@ -68,6 +70,7 @@ export function tree() {
     ],
   })
   f.msg("grand", "assistant", 2500, {
+    agent: "explore",
     model: opus,
     cost: 3,
     tokens: tokens(2, 2),

@@ -32,7 +32,7 @@ const SUB_TITLES = [
   "Summarise findings",
   "Patch aggregate helper",
 ]
-const AGENTS = ["worker", "explore", "general", "implementer"]
+const AGENTS = ["plan", "explore", "general", "review"]
 const TOOLS = ["read", "bash", "edit", "grep", "glob", "webfetch", "todowrite"]
 /** Which model a root session runs on: opus, sonnet, gpt, gemini. */
 const ROOT_MODELS: Array<[number, number]> = [
@@ -71,7 +71,7 @@ export function makeSession(
     [3, 1],
   ])
   const units: Array<UnitInfo> = [
-    { s: 0, id, title: pick(TITLES), agent: "", depth: 0, parent: -1, created: start },
+    { s: 0, id, title: pick(TITLES), agent: "build", depth: 0, parent: -1, created: start },
   ]
   const rows: Array<StoredRow> = []
   let compactions = 0

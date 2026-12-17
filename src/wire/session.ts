@@ -1,5 +1,5 @@
 import * as z from "zod/mini"
-import { list, MODELS_MAX, ModelInfo, modelKeys, num, str } from "./shared.ts"
+import { AGENT_NAMES_MAX, list, MODELS_MAX, ModelInfo, modelKeys, num, str } from "./shared.ts"
 
 export const Driver = z.object({
   key: z.enum(["output", "cacheWrite", "cacheRead", "input"]),
@@ -26,6 +26,13 @@ export const AgentRow = z.object({
   /** The unit that dispatched it (-1 for the root) and when its session was created, ms. */
   parent: num,
   created: num,
+})
+
+/** What one agent used across the session tree, by the agent recorded on each message. */
+export const AgentSplit = z.object({
+  agent: str,
+  tokens: num,
+  cost: num,
 })
 
 /** A stretch where nothing in the session ran, ms. */
@@ -58,6 +65,8 @@ export const SessionDetail = z.object({
   compactions: num,
   /** Every session in the tree, root first. Their own usage adds up to `tokens` and `cost`. */
   agents: list(AgentRow, AGENTS_MAX),
+  /** The tree's usage by the agent on each message, largest first; adds up to `tokens` and `cost`. */
+  split: list(AgentSplit, AGENT_NAMES_MAX),
   /** How many sessions of the tree are not in `agents` (the smallest ones, when the tree is huge). */
   omittedAgents: num,
 })
@@ -110,6 +119,7 @@ export const SessionDay = z.object({
 // Payload types, derived from the schemas above.
 export type Driver = z.infer<typeof Driver>
 export type AgentRow = z.infer<typeof AgentRow>
+export type AgentSplit = z.infer<typeof AgentSplit>
 export type IdleGap = z.infer<typeof IdleGap>
 export type SessionDetail = z.infer<typeof SessionDetail>
 export type Day = z.infer<typeof Day>

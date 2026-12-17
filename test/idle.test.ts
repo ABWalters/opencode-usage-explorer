@@ -49,6 +49,7 @@ describe("idle gaps", () => {
       units: [
         { s: 0, id: "root", title: "Root", agent: "build", depth: 0, parent: -1, created: 0 },
       ],
+      agentNames: ["build"],
       rows: [
         row({ t: 0, e: MIN, input: 1 }),
         row({ t: 2 * MIN, e: 3 * MIN, input: 1 }),

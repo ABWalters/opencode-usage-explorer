@@ -7,6 +7,7 @@ import type {
   SessionRequest,
   SessionSummary,
 } from "../../src/wire/session.ts"
+import { createAgentIndex, UNKNOWN_AGENT } from "../../src/model/agent-key.ts"
 import { CATALOG } from "../fixtures/model.ts"
 import type { Fixture, StoredRow, StoredSession } from "../fixtures/model.ts"
 import { modelInfo } from "./model.ts"
@@ -41,12 +42,14 @@ function datasetOf(fx: Fixture, req: SessionRequest): Dataset {
   for (const key of req.models) {
     add(key)
   }
+  const { names: agentNames, indexOf: addAgent } = createAgentIndex()
   const rows: Array<Row> = [...s.rows]
     .sort((a, b) => a.t - b.t)
     .map((r: StoredRow) => ({
       s: 0,
       u: r.u,
       m: add(CATALOG[r.k]?.key ?? ""),
+      a: addAgent(s.units[r.u]?.agent || UNKNOWN_AGENT),
       t: r.t,
       e: r.e,
       input: r.input,
@@ -67,6 +70,7 @@ function datasetOf(fx: Fixture, req: SessionRequest): Dataset {
     models,
     sessions: [info],
     units: s.units.map((u) => ({ ...u, s: 0 })),
+    agentNames,
     rows,
   }
 }

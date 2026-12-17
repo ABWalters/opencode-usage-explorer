@@ -27,6 +27,7 @@ export const tokenCount = (path: string) => `max(0, coalesce(json_extract(m.data
 export const USAGE = `WITH m AS MATERIALIZED (
   SELECT m.session_id AS s, m.time_created AS t,
     json_extract(m.data, '$.model.providerID') AS p, json_extract(m.data, '$.model.id') AS id,
+    coalesce(json_extract(m.data, '$.agent'), '') AS agent,
     coalesce(json_extract(m.data, '$.cost'), 0) AS cost,
     ${tokenCount("$.tokens.input")} AS input,
     ${tokenCount("$.tokens.output")} AS output,

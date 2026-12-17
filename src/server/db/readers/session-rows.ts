@@ -6,6 +6,7 @@ type RawRow = {
   session: string
   time: number
   done: number | null
+  agent: string
   provider: string | null
   model: string | null
   cost: number | null
@@ -33,6 +34,7 @@ export function readSessionRows(
     .query(
       `SELECT m.session_id AS session, m.time_created AS time,
         json_extract(m.data, '$.time.completed') AS done,
+        coalesce(json_extract(m.data, '$.agent'), '') AS agent,
         json_extract(m.data, '$.model.providerID') AS provider,
         json_extract(m.data, '$.model.id') AS model, json_extract(m.data, '$.cost') AS cost,
         ${tokenCount("$.tokens.input")} AS input, ${tokenCount("$.tokens.output")} AS output,

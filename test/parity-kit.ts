@@ -38,7 +38,12 @@ export function parityFixture(path: string) {
   const add = (at: number, type = "assistant") => {
     n++
     const m = models[n % models.length]
-    const base = { model: m, cost: (n % 7) / 10, time: { completed: at + 4000 + (n % 5) * 1000 } }
+    const base = {
+      agent: ["build", "explore", "plan"][n % 3],
+      model: m,
+      cost: (n % 7) / 10,
+      time: { completed: at + 4000 + (n % 5) * 1000 },
+    }
     const tool = {
       type: "tool",
       name: ["read", "shell", "grep"][n % 3],

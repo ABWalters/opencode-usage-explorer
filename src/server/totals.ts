@@ -1,20 +1,32 @@
 import { rowTokens } from "../model/rows.ts"
 import { modelOf } from "../model/model-key.ts"
+import { UNKNOWN_AGENT } from "../model/agent-key.ts"
 import { zoneOf } from "../model/zone.ts"
 import type { ModelInfo } from "../wire/shared.ts"
-import type { Slice, Totals } from "../wire/totals.ts"
-import type { QuarterRow } from "./db/readers/totals.ts"
+import type { AgentInfo, Slice, Totals } from "../wire/totals.ts"
+import type { TotalsRead } from "./db/readers/totals.ts"
 import { HOUR, QUARTER } from "../shared/time.ts"
 import { boundTotals } from "./totals-bounds.ts"
 import { byCountThenName } from "../model/sort.ts"
 
+type Folded = { model: string; agent: string; t: number } & Omit<Slice, "m" | "a" | "t">
+
+/** Keys by usage, largest first, ties by name: stable, so colours stay put as the range changes. */
+const rank = (totals: Map<string, number>) =>
+  [...totals].sort(
+    byCountThenName(
+      ([, count]) => count,
+      ([key]) => key,
+    ),
+  )
+
 /**
- * Usage for the Totals view, bucketed in the viewer's time zone: per model per hour or per model
+ * Usage for the Totals view, bucketed in the viewer's time zone: per model and agent per hour or
  * per day. `groups` are per 15-minute quarter, so days and hours that start at :30 or :45 still
- * split correctly.
+ * split correctly. A message with no agent counts under "unknown".
  */
 export function foldTotals(
-  groups: Array<QuarterRow>,
+  { groups, sessions }: TotalsRead,
   tz: string | undefined,
   bar: "hour" | "day",
 ): Totals {
@@ -24,16 +36,20 @@ export function foldTotals(
     const day = zone.dayStart(at)
     return day + Math.floor((at - day) / HOUR) * HOUR
   }
-  const totals = new Map<string, number>()
-  const folded = new Map<string, { key: string; t: number } & Omit<Slice, "m" | "t">>()
+  const modelTotal = new Map<string, number>()
+  const agentTotal = new Map<string, number>()
+  const folded = new Map<string, Folded>()
   for (const g of groups) {
-    const key = g.model
-    totals.set(key, (totals.get(key) ?? 0) + rowTokens(g))
+    const agent = g.agent || UNKNOWN_AGENT
+    const tokens = rowTokens(g)
+    modelTotal.set(g.model, (modelTotal.get(g.model) ?? 0) + tokens)
+    agentTotal.set(agent, (agentTotal.get(agent) ?? 0) + tokens)
     const at = g.q * QUARTER
     const t = bar === "hour" ? hourStart(at) : zone.dayStart(at)
-    const slot = `${t}|${key}`
+    const slot = `${t}|${g.model}|${agent}`
     const row = folded.get(slot) ?? {
-      key,
+      model: g.model,
+      agent,
       t,
       input: 0,
       output: 0,
@@ -50,24 +66,37 @@ export function foldTotals(
     row.cost += g.cost
     folded.set(slot, row)
   }
-  // Largest model first, so colours stay put as the range changes.
-  const order = [...totals].sort(
-    byCountThenName(
-      ([, count]) => count,
-      ([key]) => key,
-    ),
-  )
-  const index = new Map(order.map(([key], i) => [key, i]))
-  const indexOf = (key: string) => {
-    const m = index.get(key)
-    if (m === undefined) {
-      throw new Error(`Model ${key} has usage rows but no total`)
-    }
-    return m
+  const modelOrder = rank(modelTotal)
+  const agentOrder = rank(agentTotal)
+  const modelAt = new Map(modelOrder.map(([key], i) => [key, i]))
+  const agentAt = new Map(agentOrder.map(([key], i) => [key, i]))
+  const inSessions = new Map<string, Set<string>>()
+  for (const s of sessions) {
+    const name = s.agent || UNKNOWN_AGENT
+    const ids = inSessions.get(name) ?? new Set<string>()
+    ids.add(s.session)
+    inSessions.set(name, ids)
   }
-  const models: Array<ModelInfo> = order.map(([key]) => modelOf(key))
+  const agentSessions = agentOrder.map(([name]) => inSessions.get(name) ?? new Set<string>())
+  const models: Array<ModelInfo> = modelOrder.map(([key]) => modelOf(key))
+  const agents: Array<AgentInfo> = agentOrder.map(([name], i) => ({
+    name,
+    sessions: agentSessions[i]?.size ?? 0,
+  }))
   const rows: Array<Slice> = [...folded.values()]
-    .map(({ key, ...r }) => ({ m: indexOf(key), ...r }))
-    .sort((a, b) => a.t - b.t || a.m - b.m)
-  return boundTotals(models, rows)
+    .map(({ model, agent, ...r }) => ({
+      m: indexOf(modelAt, model),
+      a: indexOf(agentAt, agent),
+      ...r,
+    }))
+    .sort((a, b) => a.t - b.t || a.m - b.m || a.a - b.a)
+  return boundTotals(models, agents, agentSessions, rows)
+}
+
+function indexOf(index: Map<string, number>, key: string): number {
+  const i = index.get(key)
+  if (i === undefined) {
+    throw new Error(`${key} has usage rows but no total`)
+  }
+  return i
 }

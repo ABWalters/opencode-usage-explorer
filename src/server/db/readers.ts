@@ -5,7 +5,7 @@ import { readMeta } from "./readers/meta.ts"
 import { sessionDataset } from "./readers/session.ts"
 import { readSessionUsage } from "./readers/sessions.ts"
 import { createToolCalls } from "./readers/tool-calls.ts"
-import { readQuarterModels } from "./readers/totals.ts"
+import { readTotals } from "./readers/totals.ts"
 import type { Reader } from "./serve.ts"
 import type { Range } from "./usage-sql.ts"
 
@@ -25,7 +25,7 @@ const tools = createToolCalls()
  */
 export const readers: Record<string, Reader> = {
   meta: (db) => readMeta(db),
-  totals: (db, range: Range) => readQuarterModels(db, range),
+  totals: (db, range: Range) => readTotals(db, range),
   sessions: (db, range: Range) => readSessionUsage(db, range),
   session: (db, i: SessionInput) => sessionDataset(db, i.req, new Map(i.rates), i.now, i.window),
   toolCalls: (db, req: ToolCallsRequest) => tools.breakdown(db, req),

@@ -3,7 +3,7 @@ import { readSession } from "./session-kit.ts"
 import { boundTotals } from "../src/server/totals-bounds.ts"
 import type { ModelInfo } from "../src/wire/shared.ts"
 import type { Slice } from "../src/wire/totals.ts"
-import { MODELS_MAX } from "../src/wire/shared.ts"
+import { AGENT_NAMES_MAX, MODELS_MAX } from "../src/wire/shared.ts"
 import { SLICES_MAX } from "../src/wire/totals.ts"
 import { validOutput } from "./contract-kit.ts"
 import { sessionsAt, totalsAt } from "./usage-kit.ts"
@@ -16,8 +16,14 @@ import { TotalsRequest } from "../src/wire/totals.ts"
 const NOW = Date.UTC(2026, 10, 10, 15, 30)
 const models = (n: number): Array<ModelInfo> =>
   Array.from({ length: n }, (_, i) => ({ key: `p/m${i}`, provider: "p", id: `m${i}` }))
-const slice = (m: number, t: number, input = 1): Slice => ({
+const agentList = (n: number) =>
+  Array.from({ length: n }, (_, i) => ({ name: `a${i}`, sessions: 1 }))
+/** Each agent in a session of its own, unless `share` puts agents `from` and up in one session. */
+const sessionSets = (n: number, share = n) =>
+  Array.from({ length: n }, (_, i) => new Set([i >= share ? "shared" : `s${i}`]))
+const slice = (m: number, t: number, input = 1, a = 0): Slice => ({
   m,
+  a,
   t,
   input,
   output: 0,
@@ -41,7 +47,7 @@ const rejection = async (p: Promise<unknown>) => {
 describe("totals bounds", () => {
   test("models past the limit fold into one 'other', keeping every total", () => {
     const rows = models(260).flatMap((_, m) => [slice(m, 1000, m + 1), slice(m, 2000, 2)])
-    const out = boundTotals(models(260), rows)
+    const out = boundTotals(models(260), agentList(1), sessionSets(1), rows)
     expect(out.models).toHaveLength(MODELS_MAX)
     expect(out.models.slice(0, MODELS_MAX - 1)).toEqual(models(260).slice(0, MODELS_MAX - 1))
     expect(out.models.at(-1)?.key).toBe("other/other")
@@ -57,7 +63,7 @@ describe("totals bounds", () => {
     const ms = models(50)
     const rows = Array.from({ length: 200 }, (_, d) => ms.map((_, m) => slice(m, d * DAY))).flat()
     expect(rows.length).toBeGreaterThan(SLICES_MAX)
-    const out = boundTotals(ms, rows)
+    const out = boundTotals(ms, agentList(1), sessionSets(1), rows)
     expect(out.rows.length).toBeLessThanOrEqual(SLICES_MAX)
     const first = out.rows[0]?.t
     expect(out.rows.filter((r) => r.t === first)).toHaveLength(ms.length)
@@ -134,5 +140,27 @@ describe("time range bounds", () => {
     expect(TotalsRequest.safeParse(req(FROM + MONTH + 1)).success).toBe(false)
     expect(SessionsRequest.safeParse(sessionReq(FROM + MONTH)).success).toBe(true)
     expect(SessionsRequest.safeParse(sessionReq(FROM + 400 * DAY)).success).toBe(false)
+  })
+})
+
+describe("totals bounds, agents", () => {
+  test("agents past the limit fold into one 'other', keeping every total", () => {
+    const n = AGENT_NAMES_MAX + 10
+    const rows = Array.from({ length: n }, (_, a) => slice(0, 1000, a + 1, a))
+    const out = boundTotals(models(1), agentList(n), sessionSets(n), rows)
+    expect(out.agents).toHaveLength(AGENT_NAMES_MAX)
+    expect(out.agents.at(-1)).toEqual({ name: "other", sessions: n - (AGENT_NAMES_MAX - 1) })
+    expect(out.rows.every((r) => r.a < AGENT_NAMES_MAX)).toBe(true)
+    expect(sum(out.rows)).toBe(sum(rows))
+    expect(out.rows.filter((r) => r.a === AGENT_NAMES_MAX - 1)).toHaveLength(1)
+  })
+
+  test("agents folded into 'other' count a shared session once", () => {
+    const n = AGENT_NAMES_MAX + 10
+    const folded = AGENT_NAMES_MAX - 1
+    const rows = Array.from({ length: n }, (_, a) => slice(0, 1000, a + 1, a))
+    // Agents from index `folded` up are folded; the 11 of them share one session.
+    const out = boundTotals(models(1), agentList(n), sessionSets(n, folded), rows)
+    expect(out.agents.at(-1)).toEqual({ name: "other", sessions: 1 })
   })
 })

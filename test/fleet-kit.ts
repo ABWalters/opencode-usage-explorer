@@ -17,6 +17,7 @@ export const model = (key: string): ModelInfo => {
 /** A slice of `tokens` input tokens on model index `m` at time `t`. */
 export const slice = (m: number, t: number, tokens: number): Slice => ({
   m,
+  a: 0,
   t,
   input: tokens,
   output: 0,
@@ -28,6 +29,7 @@ export const slice = (m: number, t: number, tokens: number): Slice => ({
 
 export const totalsOf = (models: Array<string>, rows: Array<Slice>): Totals => ({
   models: models.map(model),
+  agents: [{ name: "build", sessions: 1 }],
   rows,
 })
 

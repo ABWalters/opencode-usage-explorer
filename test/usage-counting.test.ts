@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { sessionDataset } from "../src/server/db/readers/session.ts"
 import { readSessionUsage } from "../src/server/db/readers/sessions.ts"
-import { readQuarterModels } from "../src/server/db/readers/totals.ts"
+import { readTotals } from "../src/server/db/readers/totals.ts"
 import { fixture, opus } from "./server-fixture.ts"
 
 /** The usage definition: what counts as one message's usage (see `usage.counting-rules`). */
@@ -34,7 +34,7 @@ function forked() {
 
 describe("fork copies", () => {
   test("a forked session's copied messages are counted once, in Totals", async () => {
-    expect(sum(readQuarterModels(forked(), range))).toBe(10 + 20 + 1 + 2 + 4)
+    expect(sum(readTotals(forked(), range).groups)).toBe(10 + 20 + 1 + 2 + 4)
   })
 
   test("and in the session list", async () => {
@@ -63,7 +63,7 @@ describe("negative token counts", () => {
       ...usage(100),
       tokens: { input: 100, output: -7, reasoning: 0, cache: { read: -50, write: 0 } },
     })
-    const [row] = readQuarterModels(f.db, range)
+    const [row] = readTotals(f.db, range).groups
     expect(row).toMatchObject({ input: 200, output: 0, cacheRead: 0 })
     const req = { id: "s", models: [] }
     const ds = sessionDataset(f.db, req, new Map(), 9999)
@@ -79,7 +79,7 @@ describe("compaction messages", () => {
     const f = fixture([["s", "", "S", "build", "0"]])
     f.msg("s", "assistant", 1000, usage(5))
     f.msg("s", "compaction", 2000, usage(7))
-    expect(sum(readQuarterModels(f.db, range))).toBe(5)
+    expect(sum(readTotals(f.db, range).groups)).toBe(5)
     const { rows } = readSessionUsage(f.db, range)
     expect(rows.map((r) => [r.sid, r.tokens])).toEqual([["s", 5]])
     const ds = sessionDataset(f.db, { id: "s", models: [] }, new Map(), 9999)

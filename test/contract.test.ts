@@ -24,6 +24,7 @@ describe("contract", () => {
   test("an output with an unbounded list is rejected", () => {
     const rows = Array.from({ length: 7000 }, () => ({
       m: 0,
+      a: 0,
       t: 0,
       input: 0,
       output: 0,
@@ -34,9 +35,10 @@ describe("contract", () => {
     }))
     const result = TokenUsageRPC.methods.totals.output["~standard"].validate({
       models: [],
+      agents: [],
       rows,
     }) as { issues?: Array<unknown> }
     expect(result.issues?.length).toBeGreaterThan(0)
-    validOutput("totals", { models: [], rows: rows.slice(0, 10) })
+    validOutput("totals", { models: [], agents: [], rows: rows.slice(0, 10) })
   })
 })

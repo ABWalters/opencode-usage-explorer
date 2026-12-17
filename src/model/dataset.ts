@@ -6,7 +6,7 @@ import type { Slice } from "../wire/totals.ts"
 /**
  * One assistant message. Subagent sessions are rolled into their root session. Rows
  * are read on the server and aggregated into a `SessionDetail`; they never go over the wire. As a
- * `Slice`, `m` indexes `Dataset.models` here.
+ * `Slice`, `m` indexes `Dataset.models` and `a` indexes `Dataset.agentNames` here.
  */
 export type Row = Slice & {
   /** Index into `Dataset.sessions` (the root session). */
@@ -50,5 +50,7 @@ export type Dataset = {
   sessions: Array<SessionInfo>
   /** Every session in the tree, subagents included, whether or not it sent a message. */
   units: Array<UnitInfo>
+  /** Agent names as recorded on the messages; `Row.a` indexes this. "unknown" when none. */
+  agentNames: Array<string>
   rows: Array<Row>
 }

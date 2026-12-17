@@ -35,6 +35,7 @@ describe("readSession", () => {
       s: 0,
       u: 0,
       m: 1,
+      a: 0,
       t: 1000,
       e: 1000,
       input: 5,

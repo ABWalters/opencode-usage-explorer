@@ -20,6 +20,7 @@ const make = (units: Array<UnitInfo>, rows: Dataset["rows"]): Dataset => ({
   models: [{ key: "p/a", provider: "p", id: "a" }],
   sessions: [{ id: "root", title: "Root", tools: {}, compactions: 0 }],
   units: [unit({ id: "root", depth: 0, parent: -1 }), ...units],
+  agentNames: ["build"],
   rows,
 })
 

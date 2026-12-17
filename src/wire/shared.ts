@@ -25,6 +25,9 @@ export const ModelInfo = z.object({
 export const MODELS_MAX = 200
 export const modelKeys = list(str, MODELS_MAX)
 
+/** The most distinct agents one Totals response or session split lists. */
+export const AGENT_NAMES_MAX = 50
+
 // Payload types, derived from the schemas above.
 export type Rate = z.infer<typeof Rate>
 export type ModelInfo = z.infer<typeof ModelInfo>

@@ -1,3 +1,4 @@
+import { createAgentIndex, UNKNOWN_AGENT } from "../../../model/agent-key.ts"
 import { modelKey } from "../../../model/model-key.ts"
 import type { Database } from "bun:sqlite"
 import type { Dataset, Row, SessionInfo } from "../../../model/dataset.ts"
@@ -33,6 +34,7 @@ export function sessionDataset(
 
   const { models, indexOf: addModel } = createModelIndex(req.models, rates)
 
+  const { names: agentNames, indexOf: addAgent } = createAgentIndex()
   const rows: Array<Row> = []
   for (const r of readSessionRows(db, ids, window)) {
     if (!r.provider || !r.model) {
@@ -42,6 +44,7 @@ export function sessionDataset(
       s: 0,
       u: unitOf.get(r.session) as number,
       m: addModel(modelKey(r.provider, r.model)),
+      a: addAgent(r.agent || UNKNOWN_AGENT),
       t: r.time,
       e: Math.max(r.time, r.done ?? 0),
       input: r.input ?? 0,
@@ -61,5 +64,5 @@ export function sessionDataset(
     tools: window ? {} : readToolCounts(db, ids),
     compactions: readCompactions(db, ids, window),
   }
-  return { now, models, sessions: [info], units, rows }
+  return { now, models, sessions: [info], units, agentNames, rows }
 }

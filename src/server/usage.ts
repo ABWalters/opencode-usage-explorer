@@ -12,7 +12,7 @@ import { createDbClient } from "./db/client.ts"
 import { DbError, missingDatabase, withVersions } from "./db/errors.ts"
 import { resolvedPath } from "./db/open.ts"
 import type { SessionUsage } from "./db/readers/sessions.ts"
-import type { QuarterRow } from "./db/readers/totals.ts"
+import type { TotalsRead } from "./db/readers/totals.ts"
 import type { SessionInput } from "./db/readers.ts"
 import { windowProblem } from "../shared/time.ts"
 import { parseRates } from "./rates.ts"
@@ -77,7 +77,7 @@ export function createUsage(opts: UsageOptions) {
     },
     totals: async ({ tz, from, to, bar }: TotalsRequest) => {
       assertWindow(from, to)
-      return foldTotals(await read<Array<QuarterRow>>("totals", { from, to }), tz, bar)
+      return foldTotals(await read<TotalsRead>("totals", { from, to }), tz, bar)
     },
     sessions: async (input: SessionsRequest) => {
       const { from, to } = input
