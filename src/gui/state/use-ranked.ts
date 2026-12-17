@@ -2,7 +2,7 @@ import { createEffect, createSignal, on } from "solid-js"
 import type { Accessor } from "solid-js"
 import type { Call, SortKey } from "../../wire/tools.ts"
 import type { CallsPage } from "../../wire/tools.ts"
-import { errorMessage } from "./error-message.ts"
+import { createLatestRequest } from "./latest-request.ts"
 import type { ListFn } from "./use-tool-calls.ts"
 
 /** Calls per page of the ranked list: "Show more" asks for the next one. */
@@ -19,27 +19,21 @@ export function useRanked(list: ListFn, query: Accessor<Ranking>) {
   const [total, setTotal] = createSignal<number>()
   const [error, setError] = createSignal<string>()
   const [loading, setLoading] = createSignal(false)
-  let seq = 0
+  const latest = createLatestRequest()
 
   const fetchFrom = (offset: number) => {
-    const id = ++seq
     setLoading(true)
     const page: Promise<CallsPage> = list({ ...query(), offset, limit: RANK_PAGE })
-    page.then(
+    latest.track(
+      page,
       (p) => {
-        if (id !== seq) {
-          return
-        }
         setCalls((prev) => (offset === 0 ? p.calls : [...prev, ...p.calls]))
         setTotal(p.total)
         setError(undefined)
         setLoading(false)
       },
-      (error_: unknown) => {
-        if (id !== seq) {
-          return
-        }
-        setError(errorMessage(error_))
+      (message) => {
+        setError(message)
         setLoading(false)
       },
     )

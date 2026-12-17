@@ -1,6 +1,6 @@
 import { createEffect, createSignal, on, onCleanup } from "solid-js"
 import type { Accessor } from "solid-js"
-import { errorMessage } from "./error-message.ts"
+import { createLatestRequest } from "./latest-request.ts"
 
 /**
  * Loads on mount and whenever `key` changes (an `undefined` key loads nothing). A load that finishes
@@ -11,34 +11,29 @@ export function createLoad<K, V>(key: Accessor<K | undefined>, fetch: (key: K) =
   const [data, setData] = createSignal<V>()
   const [error, setError] = createSignal<string>()
   const [loading, setLoading] = createSignal(false)
-  let seq = 0
+  const latest = createLatestRequest()
   const run = () => {
     const k = key()
-    const id = ++seq
     if (k === undefined) {
+      latest.cancel()
       return setLoading(false)
     }
     setLoading(true)
-    fetch(k).then(
+    latest.track(
+      fetch(k),
       (value) => {
-        if (id !== seq) {
-          return
-        }
         setData(() => value)
         setError(undefined)
         setLoading(false)
       },
-      (error_: unknown) => {
-        if (id !== seq) {
-          return
-        }
-        setError(errorMessage(error_))
+      (message) => {
+        setError(message)
         setLoading(false)
       },
     )
   }
   createEffect(on(key, () => run()))
-  onCleanup(() => seq++)
+  onCleanup(() => latest.cancel())
   return {
     data,
     error,

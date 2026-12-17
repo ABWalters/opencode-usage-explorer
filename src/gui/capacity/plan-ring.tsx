@@ -1,6 +1,7 @@
-import { createSignal, onCleanup, Show } from "solid-js"
+import { createSignal, Show } from "solid-js"
 import { readingOf } from "../../model/ring.ts"
 import type { Limits } from "../state/use-capacity.ts"
+import { dismissible } from "../ui/dismiss.ts"
 import { LimitsMenu, LimitsTip, MENU_ID } from "./limits-card.tsx"
 import { Ring } from "./ring.tsx"
 
@@ -12,20 +13,13 @@ export function PlanRing(props: { limits: Limits }) {
   const [tip, setTip] = createSignal(false)
   const [menu, setMenu] = createSignal(false)
   let root: HTMLDivElement | undefined
-  const away = (e: Event) => root && !e.composedPath().includes(root) && setMenu(false)
-  const key = (e: KeyboardEvent) => {
-    if (e.key !== "Escape" || !menu()) {
-      return
-    }
+  const close = (byEscape: boolean) => {
     setMenu(false)
-    root?.querySelector<HTMLElement>(".tu-ring")?.focus()
+    if (byEscape) {
+      root?.querySelector<HTMLElement>(".tu-ring")?.focus()
+    }
   }
-  document.addEventListener("pointerdown", away)
-  document.addEventListener("keydown", key)
-  onCleanup(() => {
-    document.removeEventListener("pointerdown", away)
-    document.removeEventListener("keydown", key)
-  })
+  dismissible(() => root, menu, close)
   const l = () => props.limits
   return (
     <div class="tu-ringwrap" ref={root}>

@@ -1,7 +1,8 @@
-import { createSignal, onCleanup, Show } from "solid-js"
+import { createSignal, Show } from "solid-js"
 import { canStepBack, canStepForward, stepPeriod } from "../../model/period.ts"
 import type { Period } from "../../model/period.ts"
 import { periodLabel } from "../copy/period.ts"
+import { dismissible } from "../ui/dismiss.ts"
 import { Caret } from "./glyphs.tsx"
 import { PeriodMenu } from "./period-menu.tsx"
 
@@ -31,14 +32,7 @@ export function PeriodPill(props: { period: Period; now: number; onChange: (p: P
       trigger?.focus()
     }
   }
-  const away = (e: Event) => root && !e.composedPath().includes(root) && close()
-  const key = (e: KeyboardEvent) => e.key === "Escape" && open() && close(true)
-  document.addEventListener("pointerdown", away)
-  document.addEventListener("keydown", key)
-  onCleanup(() => {
-    document.removeEventListener("pointerdown", away)
-    document.removeEventListener("keydown", key)
-  })
+  dismissible(() => root, open, close)
   const toggle = () => {
     setOpen(!open())
     if (open()) {
