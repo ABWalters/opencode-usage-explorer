@@ -169,6 +169,20 @@ helpers, no imports), `src/wire/` (schemas for each call), `src/model/` (pure lo
 selection), `preview/` (harness). Behaviour is specified in [`docs/specs/`](docs/specs/index.md), decisions in
 [`docs/decisions/`](docs/decisions/).
 
+### Preview a checkout
+
+In the checkout or worktree you want to see, run `pnpm install` once, then `pnpm preview` and open
+`http://localhost:5191/`.
+
+- **Synthetic data:** add `?machines=one&theme=light` to the URL. It is the same fake data in every
+  checkout, so two checkouts compare directly.
+- **Your own database:** leave `machines` out and run `pnpm preview-api` in a second terminal. It
+  reads the database read-only.
+- **Screen size:** add `&width=420` for the narrow layout (default 760).
+
+To compare two builds, make a worktree for each (`git worktree add --detach <dir> <ref>`) and run
+each preview with its own port, for example `pnpm preview --port 5193`.
+
 ## Contributing
 
 Issues and PRs are welcome. Run `pnpm check && pnpm test` before you push. `pnpm format` fixes
