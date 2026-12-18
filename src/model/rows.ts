@@ -9,13 +9,11 @@ export const rowTokens = (r: TokenFields) =>
   r.input + r.output + r.reasoning + r.cacheRead + r.cacheWrite
 export const rowValue = (r: Slice, metric: Metric) => (metric === "cost" ? r.cost : rowTokens(r))
 
-/** Rows inside the range, optionally for one model (index into `Dataset.models`). */
+/** Rows inside the range, optionally only those `keep` accepts. */
 export function rowsIn<T extends Slice>(
   rows: Array<T>,
   range: { start: number; end: number },
-  model: number | null = null,
+  keep?: (r: T) => boolean,
 ): Array<T> {
-  return rows.filter(
-    (r) => r.t >= range.start && r.t <= range.end && (model === null || r.m === model),
-  )
+  return rows.filter((r) => r.t >= range.start && r.t <= range.end && (!keep || keep(r)))
 }

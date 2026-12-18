@@ -6,7 +6,7 @@ export type Basis = "relative" | "calendar"
 /** The length of the range: a month, a week or a day. */
 export type Span = "month" | "week" | "day"
 
-/** What the period pill picks: how to count, how long, and how many calendar periods back. */
+/** What the period pill picks: how to count, how long, and how many periods back it has stepped. */
 export type Period = { basis: Basis; span: Span; offset: number }
 
 /** Rolling week: the last 7 days, ending now. */
@@ -21,18 +21,20 @@ export const PERIOD_BASES: Array<Basis> = ["relative", "calendar"]
 export const periodSpans = (basis: Basis): Array<Span> =>
   basis === "relative" ? ["day", "week", "month"] : ["day", "week"]
 
-/** Rolling ranges end now and do not step; calendar ranges step one span at a time. */
-export const canStepBack = (p: Period) => p.basis === "calendar"
-/** There is nothing after the current calendar period. */
-export const canStepForward = (p: Period) => p.basis === "calendar" && p.offset < 0
-
-/** One calendar span back (-1) or forward (+1); rolling and the current period stay put. */
+/** Every period steps back; a rolling one by its own length. */
+export const canStepBack = (_p: Period) => true
+/** There is nothing after the current period. */
+export const canStepForward = (p: Period) => p.offset < 0
+/** One step back (-1) or forward (+1); the current period cannot go forward. */
 export function stepPeriod(p: Period, dir: -1 | 1): Period {
-  if (dir < 0 ? !canStepBack(p) : !canStepForward(p)) {
+  if (dir > 0 && !canStepForward(p)) {
     return p
   }
   return { ...p, offset: p.offset + dir }
 }
+
+/** The same period ending now. */
+export const backToNow = (p: Period): Period => ({ ...p, offset: 0 })
 
 export const samePeriod = (a: Period, b: Period) =>
   a.basis === b.basis && a.span === b.span && a.offset === b.offset

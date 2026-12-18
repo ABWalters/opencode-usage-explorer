@@ -148,7 +148,7 @@ The system SHALL show the hovered or clicked lane's card with the agent, title, 
 
 ### Requirement: Summary loaded on selection `usage.session-load-summary`
 
-When a session is selected, the system SHALL load only its summary (drivers, agents, idle gaps, days), not its messages.
+When a session is selected, the system SHALL load only its summary (drivers, agents, idle gaps, days and day slices, see `usage.session-slices`), not its messages.
 
 #### Scenario: Very large session
 

@@ -60,6 +60,10 @@
   font-weight: 700;
   white-space: nowrap;
 }
+.tu .tu-token-glyph {
+  display: block;
+  flex: none;
+}
 .tu .tu-dollar {
   font-size: 14px;
   font-weight: 700;

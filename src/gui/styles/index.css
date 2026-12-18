@@ -10,7 +10,9 @@
 @import "./totals.css";
 @import "./model-bars.css";
 @import "./models-table.css";
-@import "./sessions-grid.css";
+@import "./group.css";
+@import "./model-view.css";
+@import "./token-stack.css";
 @import "./session-detail.css";
 @import "./session-tabs.css";
 @import "./tool-calls.css";

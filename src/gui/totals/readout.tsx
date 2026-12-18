@@ -1,34 +1,43 @@
-import { For } from "solid-js"
-import type { BucketTotals } from "../../model/buckets.ts"
-import { modelColor } from "../ui/model-color.ts"
+import { Show } from "solid-js"
 import { format } from "../../model/format.ts"
 import type { Metric } from "../../model/unit.ts"
-import type { ModelInfo } from "../../wire/shared.ts"
 
-/** The hovered bar's title, total and the models that make it up. */
+/**
+ * The line above the chart: the period (or the focused row over it) and its total, then the
+ * average bar and the peak bar. It describes the period, not the hovered bar. Replaces the figures
+ * while the next period loads.
+ */
 export function Readout(props: {
-  active: BucketTotals | undefined
+  /** The period's name, prefixed by a focused agent when the chart is filtered by it. */
+  title: string
+  total: number
+  average: number
+  peak?: { title: string; total: number }
   metric: Metric
-  models: Array<ModelInfo>
-  shown: (i: number) => boolean
+  /** "a day" or "an hour". */
+  perBar: string
+  loadingText?: string
 }) {
-  const active = () => props.active
-  const present = () =>
-    props.models.map((_, i) => i).filter((i) => props.shown(i) && (active()?.perModel[i] ?? 0) > 0)
   return (
     <div class="tu-readout" aria-live="polite">
-      <span class="tu-readout-title">{active()?.title}</span>
-      <strong>{format(active()?.total ?? 0, props.metric)}</strong>
-      <span class="tu-readout-models">
-        <For each={present()}>
-          {(i) => (
-            <span>
-              <i style={{ background: modelColor(i) }} />
-              {props.models[i]?.id} {format(active()?.perModel[i] ?? 0, props.metric)}
-            </span>
-          )}
-        </For>
-      </span>
+      <Show
+        when={!props.loadingText}
+        fallback={<span class="tu-readout-title">{props.loadingText}</span>}
+      >
+        <span class="tu-readout-title">{props.title}</span>
+        <b class="tu-readout-total">{format(props.total, props.metric)}</b>
+        <span class="tu-dim">
+          avg {format(props.average, props.metric)} {props.perBar}
+          <Show when={props.peak}>
+            {(p) => (
+              <>
+                {" "}
+                · peak {p().title} {format(p().total, props.metric)}
+              </>
+            )}
+          </Show>
+        </span>
+      </Show>
     </div>
   )
 }

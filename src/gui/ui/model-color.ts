@@ -13,3 +13,15 @@ const NO_MODEL = "var(--muted)"
 export function modelColor(index: number): string {
   return Number.isInteger(index) && index >= 0 ? `var(--tu-m${index % 8})` : NO_MODEL
 }
+
+/** How much ink an agent's colour carries, by index in the Totals agent list (largest first). */
+const AGENT_INK = [84, 58, 36, 20]
+
+/**
+ * Agent colours are a ramp of the ink colour, darkest for the largest agent, so they never
+ * compete with the model palette. Agents past the ramp share its lightest step.
+ */
+export function agentColor(index: number): string {
+  const ink = AGENT_INK[Math.min(Math.max(index, 0), AGENT_INK.length - 1)]
+  return `color-mix(in srgb, var(--ink) ${ink}%, var(--bg))`
+}

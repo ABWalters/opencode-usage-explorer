@@ -4,6 +4,7 @@ import { join } from "node:path"
 import { registerUsage } from "../src/server/rpc.ts"
 import type { ServerContext } from "../src/server/rpc.ts"
 import { createUsage } from "../src/server/usage.ts"
+import type { SessionRequest } from "../src/wire/session.ts"
 import type { SessionsRequest } from "../src/wire/sessions.ts"
 import type { TotalsRequest } from "../src/wire/totals.ts"
 import { withTempDir } from "./tmp-kit.ts"
@@ -33,6 +34,10 @@ export const totalsAt = (db: Database, req: TotalsRequest) => withUsage(db, 0, (
 
 export const sessionsAt = (db: Database, now: number, req: SessionsRequest) =>
   withUsage(db, now, (u) => u.sessions(req))
+
+/** One root session's full summary, slices included, as the RPC answers it. */
+export const sessionAt = (db: Database, now: number, req: SessionRequest) =>
+  withUsage(db, now, (u) => u.session(req))
 
 /** Registers the real handlers on a fake host and returns them by method name. */
 export async function handlers(options: unknown, version?: string) {

@@ -1,20 +1,24 @@
 import type { Dataset } from "./dataset.ts"
 import type { Day } from "../wire/session.ts"
-import { startOfDay, weekStart } from "./dates.ts"
+import { weekStart } from "./dates.ts"
+import { DAY } from "../shared/time.ts"
+import { zoneOf } from "./zone.ts"
 import { rowTokens } from "./rows.ts"
 
 export type { Day } from "../wire/session.ts"
 
 /** Every calendar day from the session's first message to its last, empty ones included. */
-export function daysOf(ds: Dataset): Array<Day> {
+export function daysOf(ds: Dataset, zone = zoneOf()): Array<Day> {
+  // 36 hours after a local midnight is always inside the next day, whatever the clocks did.
+  const nextDay = (start: number) => zone.dayStart(start + 1.5 * DAY)
   if (!ds.rows.length) {
     return []
   }
   const byDay = new Map<number, Day>()
   for (const r of ds.rows) {
-    const start = startOfDay(r.t)
-    const end = startOfDay(r.t, 1)
-    const d = byDay.get(start) ?? emptyDay(start)
+    const start = zone.dayStart(r.t)
+    const end = nextDay(start)
+    const d = byDay.get(start) ?? emptyDay(start, end)
     d.active = true
     d.cost += r.cost
     d.tokens += rowTokens(r)
@@ -25,15 +29,15 @@ export function daysOf(ds: Dataset): Array<Day> {
   }
   const out: Array<Day> = []
   const lastDay = Math.max(...byDay.keys())
-  for (let s = Math.min(...byDay.keys()); s <= lastDay; s = startOfDay(s, 1)) {
-    out.push(byDay.get(s) ?? emptyDay(s))
+  for (let s = Math.min(...byDay.keys()); s <= lastDay; s = nextDay(s)) {
+    out.push(byDay.get(s) ?? emptyDay(s, nextDay(s)))
   }
   return out
 }
 
-const emptyDay = (start: number): Day => ({
+const emptyDay = (start: number, end: number): Day => ({
   start,
-  end: startOfDay(start, 1),
+  end,
   active: false,
   cost: 0,
   tokens: 0,

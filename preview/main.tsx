@@ -2,14 +2,15 @@ import { render } from "solid-js/web"
 import type { UsageApi } from "../src/fleet/types.ts"
 import { UsageView } from "../src/gui/panel.tsx"
 import "../src/gui/styles/index.css"
+import { GROUPS } from "../src/model/group.ts"
 import { createFakeApi } from "./fake.ts"
 import type { CapacityScenario } from "./fake.ts"
 import "./themes.css"
 
-// ?theme=dark|light|forest (default dark), ?width=<px> (default 760), ?height=<px> (default 900).
+// ?theme=dark|light|forest (default dark), ?width=<px> (default 760), ?height=<px> (default the viewport height).
 const params = new URLSearchParams(location.search)
 const width = Number(params.get("width") ?? 760)
-const height = Number(params.get("height") ?? 900)
+const height = Number(params.get("height") ?? window.innerHeight)
 const panel = document.getElementById("panel") as HTMLElement
 panel.style.cssText = `width:${width}px;height:${height}px`
 
@@ -29,12 +30,13 @@ const call = async <T,>(path: string, body: unknown): Promise<T> => {
   }
   return (await response.json()) as T
 }
-// ?machines=one|two|offline swaps the real-DB API for the fake fleet (preview/fake.ts);
+// ?machines=one|two|offline|slow swaps the real-DB API for the fake fleet (preview/fake.ts);
 // ?machine=<server id> opens that machine first (e.g. ssh:host-b).
 const fakeFleet = {
   one: "populated",
   two: "two-machines",
   offline: "host-b-offline",
+  slow: "slow",
 } as const
 const fake = params.get("machines") as keyof typeof fakeFleet | null
 // The real-DB API has no credentials to read limits with: they come from the fake fleet,
@@ -57,7 +59,10 @@ const api: UsageApi =
         toolCallList: (_server, req) => call("/toolCallList", req),
       }
 
+// ?group=model|session opens that grouping first.
+const group = GROUPS.find((g) => g === params.get("group"))
+
 render(
-  () => <UsageView api={api} machine={params.get("machine") ?? undefined} />,
+  () => <UsageView api={api} group={group} machine={params.get("machine") ?? undefined} />,
   document.getElementById("root") as HTMLElement,
 )

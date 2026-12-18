@@ -1,10 +1,11 @@
 import { createSignal } from "solid-js"
+import { DEFAULT_GROUP } from "../../model/group.ts"
+import type { GroupBy } from "../../model/group.ts"
 import { DEFAULT_PERIOD } from "../../model/period.ts"
 import type { Period } from "../../model/period.ts"
 import type { Metric } from "../../model/unit.ts"
+import type { Focus } from "../../model/model-view.ts"
 import { observeWidth } from "./resize.ts"
-
-export type View = "totals" | "sessions"
 
 /** Narrow means the wrapper is at most this wide (CSS `@container` uses the same number). */
 const NARROW_PX = 640
@@ -18,31 +19,42 @@ export const TOP_ROWS = 8
 
 export type Ui = ReturnType<typeof createUi>
 
-/** What the user has picked, plus the hovered bar and the measured width. */
-export function createUi(initialView?: View) {
+/**
+ * What the user has picked, plus the hovered bar and the measured width. The focus is a row of the
+ * Model view's tables; `day` is the picked bar's start (ms), kept across Model and Session. A
+ * change of grouping, period or unit clears the focus; a change of period clears the day.
+ */
+export function createUi(initialGroup?: GroupBy) {
   const [width, setWidth] = createSignal(900)
-  const [view, setView] = createSignal<View>(initialView ?? "totals")
+  const [group, setGroup] = createSignal<GroupBy>(initialGroup ?? DEFAULT_GROUP)
   const [period, setPeriod] = createSignal<Period>(DEFAULT_PERIOD)
   const [metric, setMetric] = createSignal<Metric>("tokens")
-  const [model, setModel] = createSignal<number | null>(null)
+  const [focus, setFocus] = createSignal<Focus | null>(null)
+  const [day, setDay] = createSignal<number | null>(null)
   const [hover, setHover] = createSignal<number | null>(null)
-  /** Changing the range resets the hovered bar. */
-  const resetHover =
+  /** Picking something else resets the hovered bar and the focus. */
+  const reset =
     <T>(set: (v: T) => void) =>
     (v: T) => {
       set(v)
       setHover(null)
+      setFocus(null)
     }
   return {
-    view,
-    setView,
+    group,
+    setGroup: reset(setGroup),
     period,
-    setPeriod: resetHover(setPeriod),
-    span: () => period().span,
+    /** A new period has other bars, so the selected day goes with the focus. */
+    setPeriod: (p: Period) => {
+      reset(setPeriod)(p)
+      setDay(null)
+    },
     metric,
-    setMetric,
-    model,
-    setModel,
+    setMetric: reset(setMetric),
+    focus,
+    setFocus,
+    day,
+    setDay,
     hover,
     setHover,
     narrow: () => width() <= NARROW_PX,

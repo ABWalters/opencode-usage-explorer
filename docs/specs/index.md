@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Token usage shows the user's real OpenCode token and cost usage over time, per agent, per model and per session, and how much of their Claude and Codex subscription limits is left. It is read in OpenCode Desktop's side panel. This file holds the panel's entry points, usage source and definitions, header and view state. Related specs: `machines.md` (machine selection and timeouts), `data.md` (data contract and the 30-day window), `loading.md` (loading, reloads, refresh and failures), `totals.md` (periods, chart), `group-by.md` (group by agent, model and session, focus, mix bars, narrow layout), `session-detail.md` (session detail, cost drivers, timeline), `plan-limits.md` and `plan-limits-reading.md` (plan limits ring and how limits are read), and `tool-calls.md` and `tool-calls-grouping.md` (tool calls and how they are grouped).
+Token usage shows the user's real OpenCode token and cost usage over time, per model and per session, and how much of their Claude and Codex subscription limits is left. It is read in OpenCode Desktop's side panel. This file holds the panel's entry points, usage source and definitions, header and view state. Related specs: `machines.md` (machine selection and timeouts), `data.md` (data contract and the 30-day window), `loading.md` (loading, reloads, refresh and failures), `totals.md` (periods, chart), `group-by.md` (group by model and session, day selection, cross-filter, donut, narrow layout), `session-detail.md` (session detail, cost drivers, timeline), `plan-limits.md` and `plan-limits-reading.md` (plan limits ring and how limits are read), and `tool-calls.md` and `tool-calls-grouping.md` (tool calls and how they are grouped).
 
 ## Requirements
 
@@ -114,7 +114,7 @@ The system SHALL show cost as the cost OpenCode recorded for each message, not a
 
 ### Requirement: Header order `usage.header-order`
 
-The system SHALL show the Group by control (Agent, Model or Session) at the left of the header, the machine selector after it when more than one machine is listed, and the plan limits ring at the right edge.
+The system SHALL show the Group by control (Model or Session) at the left of the header, the machine selector after it when more than one machine is listed, and the plan limits ring at the right edge.
 
 #### Scenario: Header with one machine
 
@@ -166,4 +166,4 @@ The system SHALL reset the period, unit, group-by and focus to their defaults ea
 
 - **GIVEN** the user changed the unit to cost and grouped by Session
 - **WHEN** the panel is reopened
-- **THEN** it shows tokens grouped by Agent on the rolling 7-day period
+- **THEN** it shows tokens grouped by Model on the rolling 7-day period

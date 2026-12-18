@@ -18043,7 +18043,119 @@
         "cost": 106.8,
         "first": 1772533260000,
         "last": 1774953420000,
-        "model": 0
+        "model": 0,
+        "days": [
+          {
+            "day": 1772496000000,
+            "tokens": 18,
+            "cost": 0.3
+          },
+          {
+            "day": 1772582400000,
+            "tokens": 21,
+            "cost": 0.4
+          },
+          {
+            "day": 1772755200000,
+            "tokens": 32,
+            "cost": 0.6
+          },
+          {
+            "day": 1772841600000,
+            "tokens": 71031,
+            "cost": 14.3
+          },
+          {
+            "day": 1772928000000,
+            "tokens": 84818,
+            "cost": 14.8
+          },
+          {
+            "day": 1773014400000,
+            "tokens": 98690,
+            "cost": 14.1
+          },
+          {
+            "day": 1773100800000,
+            "tokens": 53,
+            "cost": 0.3
+          },
+          {
+            "day": 1773273600000,
+            "tokens": 49,
+            "cost": 0.5
+          },
+          {
+            "day": 1773360000000,
+            "tokens": 56,
+            "cost": 0.6
+          },
+          {
+            "day": 1773532800000,
+            "tokens": 67,
+            "cost": 0.1
+          },
+          {
+            "day": 1773619200000,
+            "tokens": 70,
+            "cost": 0.2
+          },
+          {
+            "day": 1773792000000,
+            "tokens": 81,
+            "cost": 0.4
+          },
+          {
+            "day": 1773878400000,
+            "tokens": 88,
+            "cost": 0.5
+          },
+          {
+            "day": 1774051200000,
+            "tokens": 95,
+            "cost": 0
+          },
+          {
+            "day": 1774137600000,
+            "tokens": 91,
+            "cost": 0.1
+          },
+          {
+            "day": 1774310400000,
+            "tokens": 98,
+            "cost": 0.3
+          },
+          {
+            "day": 1774396800000,
+            "tokens": 105,
+            "cost": 0.4
+          },
+          {
+            "day": 1774569600000,
+            "tokens": 15804,
+            "cost": 15
+          },
+          {
+            "day": 1774656000000,
+            "tokens": 29644,
+            "cost": 14.9
+          },
+          {
+            "day": 1774742400000,
+            "tokens": 43340,
+            "cost": 14
+          },
+          {
+            "day": 1774828800000,
+            "tokens": 57296,
+            "cost": 14.7
+          },
+          {
+            "day": 1774915200000,
+            "tokens": 137,
+            "cost": 0.3
+          }
+        ]
       },
       {
         "id": "r2",
@@ -18052,7 +18164,84 @@
         "cost": 53.3,
         "first": 1772446440000,
         "last": 1774914240000,
-        "model": 0
+        "model": 0,
+        "days": [
+          {
+            "day": 1772409600000,
+            "tokens": 14,
+            "cost": 0.2
+          },
+          {
+            "day": 1772668800000,
+            "tokens": 28,
+            "cost": 0.5
+          },
+          {
+            "day": 1772841600000,
+            "tokens": 35385,
+            "cost": 7.4
+          },
+          {
+            "day": 1772928000000,
+            "tokens": 42340,
+            "cost": 7.4
+          },
+          {
+            "day": 1773014400000,
+            "tokens": 49211,
+            "cost": 7.2
+          },
+          {
+            "day": 1773187200000,
+            "tokens": 49,
+            "cost": 0.4
+          },
+          {
+            "day": 1773446400000,
+            "tokens": 63,
+            "cost": 0
+          },
+          {
+            "day": 1773705600000,
+            "tokens": 77,
+            "cost": 0.3
+          },
+          {
+            "day": 1773964800000,
+            "tokens": 91,
+            "cost": 0.6
+          },
+          {
+            "day": 1774224000000,
+            "tokens": 98,
+            "cost": 0.2
+          },
+          {
+            "day": 1774483200000,
+            "tokens": 112,
+            "cost": 0.5
+          },
+          {
+            "day": 1774569600000,
+            "tokens": 7733,
+            "cost": 7.1
+          },
+          {
+            "day": 1774656000000,
+            "tokens": 14657,
+            "cost": 7
+          },
+          {
+            "day": 1774742400000,
+            "tokens": 21685,
+            "cost": 7.7
+          },
+          {
+            "day": 1774828800000,
+            "tokens": 28483,
+            "cost": 6.8
+          }
+        ]
       }
     ],
     "total": {
@@ -18069,7 +18258,19 @@
         "cost": 16.6,
         "first": 1774700040000,
         "last": 1774808100000,
-        "model": 0
+        "model": 0,
+        "days": [
+          {
+            "day": 1774656000000,
+            "tokens": 14620,
+            "cost": 6.8
+          },
+          {
+            "day": 1774742400000,
+            "tokens": 29268,
+            "cost": 9.8
+          }
+        ]
       },
       {
         "id": "r2",
@@ -18078,7 +18279,19 @@
         "cost": 8.4,
         "first": 1774700100000,
         "last": 1774807199999.9998,
-        "model": 0
+        "model": 0,
+        "days": [
+          {
+            "day": 1774656000000,
+            "tokens": 6949,
+            "cost": 2.8
+          },
+          {
+            "day": 1774742400000,
+            "tokens": 14684,
+            "cost": 5.6
+          }
+        ]
       }
     ],
     "total": {
@@ -18095,7 +18308,54 @@
         "cost": 38.3,
         "first": 1792756740000,
         "last": 1793663940000,
-        "model": 2
+        "model": 2,
+        "days": [
+          {
+            "day": 1792713600000,
+            "tokens": 147,
+            "cost": 0
+          },
+          {
+            "day": 1792800000000,
+            "tokens": 42283,
+            "cost": 5.8
+          },
+          {
+            "day": 1792886400000,
+            "tokens": 47465,
+            "cost": 5.2
+          },
+          {
+            "day": 1792972800000,
+            "tokens": 52647,
+            "cost": 5.3
+          },
+          {
+            "day": 1793059200000,
+            "tokens": 165,
+            "cost": 0.4
+          },
+          {
+            "day": 1793318400000,
+            "tokens": 57840,
+            "cost": 5.4
+          },
+          {
+            "day": 1793404800000,
+            "tokens": 63197,
+            "cost": 5.6
+          },
+          {
+            "day": 1793491200000,
+            "tokens": 68204,
+            "cost": 5.6
+          },
+          {
+            "day": 1793577600000,
+            "tokens": 73386,
+            "cost": 5
+          }
+        ]
       }
     ],
     "total": {
@@ -18112,7 +18372,59 @@
         "cost": 151.3,
         "first": 1792800000000,
         "last": 1793660400000,
-        "model": -1
+        "model": -1,
+        "days": [
+          {
+            "day": 1792800000000,
+            "tokens": 168730,
+            "cost": 21.6
+          },
+          {
+            "day": 1792886400000,
+            "tokens": 189487,
+            "cost": 22.1
+          },
+          {
+            "day": 1792972800000,
+            "tokens": 210211,
+            "cost": 21.9
+          },
+          {
+            "day": 1793059200000,
+            "tokens": 165,
+            "cost": 0.4
+          },
+          {
+            "day": 1793145600000,
+            "tokens": 168,
+            "cost": 0.5
+          },
+          {
+            "day": 1793232000000,
+            "tokens": 175,
+            "cost": 0.6
+          },
+          {
+            "day": 1793318400000,
+            "tokens": 230990,
+            "cost": 21.3
+          },
+          {
+            "day": 1793404800000,
+            "tokens": 251703,
+            "cost": 21.8
+          },
+          {
+            "day": 1793491200000,
+            "tokens": 272278,
+            "cost": 22.1
+          },
+          {
+            "day": 1793577600000,
+            "tokens": 263611,
+            "cost": 19
+          }
+        ]
       }
     ],
     "total": {
@@ -18747,7 +19059,676 @@
         "first": 1774953420000,
         "last": 1774953425000.0002
       }
-    ]
+    ],
+    "slices": {
+      "models": [
+        {
+          "key": "anthropic/opus",
+          "provider": "anthropic",
+          "id": "opus"
+        },
+        {
+          "key": "google/gem",
+          "provider": "google",
+          "id": "gem"
+        },
+        {
+          "key": "openai/small",
+          "provider": "openai",
+          "id": "small"
+        }
+      ],
+      "agents": [
+        {
+          "name": "explore",
+          "sessions": 1
+        },
+        {
+          "name": "build",
+          "sessions": 1
+        }
+      ],
+      "rows": [
+        {
+          "m": 0,
+          "a": 0,
+          "t": 1772323200000,
+          "input": 1,
+          "output": 1,
+          "reasoning": 1,
+          "cacheRead": 3,
+          "cacheWrite": 1,
+          "cost": 0.1
+        },
+        {
+          "m": 1,
+          "a": 1,
+          "t": 1772496000000,
+          "input": 3,
+          "output": 3,
+          "reasoning": 0,
+          "cacheRead": 9,
+          "cacheWrite": 3,
+          "cost": 0.3
+        },
+        {
+          "m": 0,
+          "a": 0,
+          "t": 1772582400000,
+          "input": 4,
+          "output": 4,
+          "reasoning": 1,
+          "cacheRead": 12,
+          "cacheWrite": 0,
+          "cost": 0.4
+        },
+        {
+          "m": 2,
+          "a": 1,
+          "t": 1772755200000,
+          "input": 6,
+          "output": 6,
+          "reasoning": 0,
+          "cacheRead": 18,
+          "cacheWrite": 2,
+          "cost": 0.6
+        },
+        {
+          "m": 0,
+          "a": 0,
+          "t": 1772841600000,
+          "input": 4422,
+          "output": 55,
+          "reasoning": 12,
+          "cacheRead": 13266,
+          "cacheWrite": 6,
+          "cost": 3.3
+        },
+        {
+          "m": 0,
+          "a": 1,
+          "t": 1772841600000,
+          "input": 4374,
+          "output": 73,
+          "reasoning": 0,
+          "cacheRead": 13122,
+          "cacheWrite": 6,
+          "cost": 3.4
+        },
+        {
+          "m": 1,
+          "a": 0,
+          "t": 1772841600000,
+          "input": 2245,
+          "output": 34,
+          "reasoning": 7,
+          "cacheRead": 6735,
+          "cacheWrite": 21,
+          "cost": 1.9
+        },
+        {
+          "m": 1,
+          "a": 1,
+          "t": 1772841600000,
+          "input": 2214,
+          "output": 25,
+          "reasoning": 0,
+          "cacheRead": 6642,
+          "cacheWrite": 18,
+          "cost": 1.6
+        },
+        {
+          "m": 2,
+          "a": 0,
+          "t": 1772841600000,
+          "input": 2184,
+          "output": 39,
+          "reasoning": 6,
+          "cacheRead": 6552,
+          "cacheWrite": 12,
+          "cost": 2.1
+        },
+        {
+          "m": 2,
+          "a": 1,
+          "t": 1772841600000,
+          "input": 2232,
+          "output": 21,
+          "reasoning": 0,
+          "cacheRead": 6696,
+          "cacheWrite": 12,
+          "cost": 2
+        },
+        {
+          "m": 0,
+          "a": 0,
+          "t": 1772928000000,
+          "input": 5286,
+          "output": 72,
+          "reasoning": 12,
+          "cacheRead": 15858,
+          "cacheWrite": 6,
+          "cost": 3.6
+        },
+        {
+          "m": 0,
+          "a": 1,
+          "t": 1772928000000,
+          "input": 5238,
+          "output": 46,
+          "reasoning": 0,
+          "cacheRead": 15714,
+          "cacheWrite": 6,
+          "cost": 3.7
+        },
+        {
+          "m": 1,
+          "a": 0,
+          "t": 1772928000000,
+          "input": 2670,
+          "output": 30,
+          "reasoning": 6,
+          "cacheRead": 8010,
+          "cacheWrite": 18,
+          "cost": 1.7
+        },
+        {
+          "m": 1,
+          "a": 1,
+          "t": 1772928000000,
+          "input": 2646,
+          "output": 39,
+          "reasoning": 0,
+          "cacheRead": 7938,
+          "cacheWrite": 18,
+          "cost": 2.1
+        },
+        {
+          "m": 2,
+          "a": 0,
+          "t": 1772928000000,
+          "input": 2616,
+          "output": 20,
+          "reasoning": 6,
+          "cacheRead": 7848,
+          "cacheWrite": 12,
+          "cost": 1.9
+        },
+        {
+          "m": 2,
+          "a": 1,
+          "t": 1772928000000,
+          "input": 2664,
+          "output": 35,
+          "reasoning": 0,
+          "cacheRead": 7992,
+          "cacheWrite": 12,
+          "cost": 1.8
+        },
+        {
+          "m": 0,
+          "a": 0,
+          "t": 1773014400000,
+          "input": 6150,
+          "output": 45,
+          "reasoning": 12,
+          "cacheRead": 18450,
+          "cacheWrite": 6,
+          "cost": 3.9
+        },
+        {
+          "m": 0,
+          "a": 1,
+          "t": 1773014400000,
+          "input": 6111,
+          "output": 83,
+          "reasoning": 0,
+          "cacheRead": 18333,
+          "cacheWrite": 7,
+          "cost": 3.5
+        },
+        {
+          "m": 1,
+          "a": 0,
+          "t": 1773014400000,
+          "input": 3102,
+          "output": 33,
+          "reasoning": 6,
+          "cacheRead": 9306,
+          "cacheWrite": 18,
+          "cost": 1.5
+        },
+        {
+          "m": 1,
+          "a": 1,
+          "t": 1773014400000,
+          "input": 3078,
+          "output": 20,
+          "reasoning": 0,
+          "cacheRead": 9234,
+          "cacheWrite": 18,
+          "cost": 1.9
+        },
+        {
+          "m": 2,
+          "a": 0,
+          "t": 1773014400000,
+          "input": 3048,
+          "output": 45,
+          "reasoning": 6,
+          "cacheRead": 9144,
+          "cacheWrite": 12,
+          "cost": 1.7
+        },
+        {
+          "m": 2,
+          "a": 1,
+          "t": 1773014400000,
+          "input": 3096,
+          "output": 27,
+          "reasoning": 0,
+          "cacheRead": 9288,
+          "cacheWrite": 12,
+          "cost": 1.6
+        },
+        {
+          "m": 2,
+          "a": 0,
+          "t": 1773100800000,
+          "input": 10,
+          "output": 10,
+          "reasoning": 1,
+          "cacheRead": 30,
+          "cacheWrite": 2,
+          "cost": 0.3
+        },
+        {
+          "m": 0,
+          "a": 1,
+          "t": 1773273600000,
+          "input": 12,
+          "output": 1,
+          "reasoning": 0,
+          "cacheRead": 36,
+          "cacheWrite": 0,
+          "cost": 0.5
+        },
+        {
+          "m": 0,
+          "a": 0,
+          "t": 1773360000000,
+          "input": 13,
+          "output": 2,
+          "reasoning": 1,
+          "cacheRead": 39,
+          "cacheWrite": 1,
+          "cost": 0.6
+        },
+        {
+          "m": 1,
+          "a": 1,
+          "t": 1773532800000,
+          "input": 15,
+          "output": 4,
+          "reasoning": 0,
+          "cacheRead": 45,
+          "cacheWrite": 3,
+          "cost": 0.1
+        },
+        {
+          "m": 0,
+          "a": 0,
+          "t": 1773619200000,
+          "input": 16,
+          "output": 5,
+          "reasoning": 1,
+          "cacheRead": 48,
+          "cacheWrite": 0,
+          "cost": 0.2
+        },
+        {
+          "m": 2,
+          "a": 1,
+          "t": 1773792000000,
+          "input": 18,
+          "output": 7,
+          "reasoning": 0,
+          "cacheRead": 54,
+          "cacheWrite": 2,
+          "cost": 0.4
+        },
+        {
+          "m": 1,
+          "a": 0,
+          "t": 1773878400000,
+          "input": 19,
+          "output": 8,
+          "reasoning": 1,
+          "cacheRead": 57,
+          "cacheWrite": 3,
+          "cost": 0.5
+        },
+        {
+          "m": 0,
+          "a": 1,
+          "t": 1774051200000,
+          "input": 21,
+          "output": 10,
+          "reasoning": 0,
+          "cacheRead": 63,
+          "cacheWrite": 1,
+          "cost": 0
+        },
+        {
+          "m": 2,
+          "a": 0,
+          "t": 1774137600000,
+          "input": 22,
+          "output": 0,
+          "reasoning": 1,
+          "cacheRead": 66,
+          "cacheWrite": 2,
+          "cost": 0.1
+        },
+        {
+          "m": 0,
+          "a": 1,
+          "t": 1774310400000,
+          "input": 24,
+          "output": 2,
+          "reasoning": 0,
+          "cacheRead": 72,
+          "cacheWrite": 0,
+          "cost": 0.3
+        },
+        {
+          "m": 0,
+          "a": 0,
+          "t": 1774396800000,
+          "input": 25,
+          "output": 3,
+          "reasoning": 1,
+          "cacheRead": 75,
+          "cacheWrite": 1,
+          "cost": 0.4
+        },
+        {
+          "m": 0,
+          "a": 0,
+          "t": 1774569600000,
+          "input": 966,
+          "output": 75,
+          "reasoning": 12,
+          "cacheRead": 2898,
+          "cacheWrite": 6,
+          "cost": 3.5
+        },
+        {
+          "m": 0,
+          "a": 1,
+          "t": 1774569600000,
+          "input": 918,
+          "output": 60,
+          "reasoning": 0,
+          "cacheRead": 2754,
+          "cacheWrite": 6,
+          "cost": 3.6
+        },
+        {
+          "m": 1,
+          "a": 0,
+          "t": 1774569600000,
+          "input": 510,
+          "output": 15,
+          "reasoning": 6,
+          "cacheRead": 1530,
+          "cacheWrite": 18,
+          "cost": 2
+        },
+        {
+          "m": 1,
+          "a": 1,
+          "t": 1774569600000,
+          "input": 513,
+          "output": 40,
+          "reasoning": 0,
+          "cacheRead": 1539,
+          "cacheWrite": 21,
+          "cost": 2.3
+        },
+        {
+          "m": 2,
+          "a": 0,
+          "t": 1774569600000,
+          "input": 456,
+          "output": 27,
+          "reasoning": 6,
+          "cacheRead": 1368,
+          "cacheWrite": 12,
+          "cost": 1.5
+        },
+        {
+          "m": 2,
+          "a": 1,
+          "t": 1774569600000,
+          "input": 504,
+          "output": 20,
+          "reasoning": 0,
+          "cacheRead": 1512,
+          "cacheWrite": 12,
+          "cost": 2.1
+        },
+        {
+          "m": 0,
+          "a": 0,
+          "t": 1774656000000,
+          "input": 1858,
+          "output": 54,
+          "reasoning": 13,
+          "cacheRead": 5574,
+          "cacheWrite": 6,
+          "cost": 3.8
+        },
+        {
+          "m": 0,
+          "a": 1,
+          "t": 1774656000000,
+          "input": 1782,
+          "output": 55,
+          "reasoning": 0,
+          "cacheRead": 5346,
+          "cacheWrite": 6,
+          "cost": 3.9
+        },
+        {
+          "m": 1,
+          "a": 0,
+          "t": 1774656000000,
+          "input": 942,
+          "output": 40,
+          "reasoning": 6,
+          "cacheRead": 2826,
+          "cacheWrite": 18,
+          "cost": 1.8
+        },
+        {
+          "m": 1,
+          "a": 1,
+          "t": 1774656000000,
+          "input": 918,
+          "output": 27,
+          "reasoning": 0,
+          "cacheRead": 2754,
+          "cacheWrite": 18,
+          "cost": 1.5
+        },
+        {
+          "m": 2,
+          "a": 0,
+          "t": 1774656000000,
+          "input": 888,
+          "output": 30,
+          "reasoning": 6,
+          "cacheRead": 2664,
+          "cacheWrite": 12,
+          "cost": 2
+        },
+        {
+          "m": 2,
+          "a": 1,
+          "t": 1774656000000,
+          "input": 936,
+          "output": 45,
+          "reasoning": 0,
+          "cacheRead": 2808,
+          "cacheWrite": 12,
+          "cost": 1.9
+        },
+        {
+          "m": 0,
+          "a": 0,
+          "t": 1774742400000,
+          "input": 2694,
+          "output": 65,
+          "reasoning": 12,
+          "cacheRead": 8082,
+          "cacheWrite": 6,
+          "cost": 3.4
+        },
+        {
+          "m": 0,
+          "a": 1,
+          "t": 1774742400000,
+          "input": 2646,
+          "output": 72,
+          "reasoning": 0,
+          "cacheRead": 7938,
+          "cacheWrite": 6,
+          "cost": 3.5
+        },
+        {
+          "m": 1,
+          "a": 0,
+          "t": 1774742400000,
+          "input": 1374,
+          "output": 21,
+          "reasoning": 6,
+          "cacheRead": 4122,
+          "cacheWrite": 18,
+          "cost": 1.6
+        },
+        {
+          "m": 1,
+          "a": 1,
+          "t": 1774742400000,
+          "input": 1350,
+          "output": 30,
+          "reasoning": 0,
+          "cacheRead": 4050,
+          "cacheWrite": 18,
+          "cost": 2
+        },
+        {
+          "m": 2,
+          "a": 0,
+          "t": 1774742400000,
+          "input": 1320,
+          "output": 33,
+          "reasoning": 6,
+          "cacheRead": 3960,
+          "cacheWrite": 12,
+          "cost": 1.8
+        },
+        {
+          "m": 2,
+          "a": 1,
+          "t": 1774742400000,
+          "input": 1368,
+          "output": 15,
+          "reasoning": 0,
+          "cacheRead": 4104,
+          "cacheWrite": 12,
+          "cost": 1.7
+        },
+        {
+          "m": 0,
+          "a": 0,
+          "t": 1774828800000,
+          "input": 3558,
+          "output": 60,
+          "reasoning": 12,
+          "cacheRead": 10674,
+          "cacheWrite": 6,
+          "cost": 3.7
+        },
+        {
+          "m": 0,
+          "a": 1,
+          "t": 1774828800000,
+          "input": 3510,
+          "output": 45,
+          "reasoning": 0,
+          "cacheRead": 10530,
+          "cacheWrite": 6,
+          "cost": 3.8
+        },
+        {
+          "m": 1,
+          "a": 0,
+          "t": 1774828800000,
+          "input": 1806,
+          "output": 35,
+          "reasoning": 6,
+          "cacheRead": 5418,
+          "cacheWrite": 18,
+          "cost": 2.1
+        },
+        {
+          "m": 1,
+          "a": 1,
+          "t": 1774828800000,
+          "input": 1782,
+          "output": 33,
+          "reasoning": 0,
+          "cacheRead": 5346,
+          "cacheWrite": 18,
+          "cost": 1.8
+        },
+        {
+          "m": 2,
+          "a": 0,
+          "t": 1774828800000,
+          "input": 1752,
+          "output": 25,
+          "reasoning": 6,
+          "cacheRead": 5256,
+          "cacheWrite": 12,
+          "cost": 1.6
+        },
+        {
+          "m": 2,
+          "a": 1,
+          "t": 1774828800000,
+          "input": 1830,
+          "output": 48,
+          "reasoning": 0,
+          "cacheRead": 5490,
+          "cacheWrite": 14,
+          "cost": 1.7
+        },
+        {
+          "m": 1,
+          "a": 0,
+          "t": 1774915200000,
+          "input": 31,
+          "output": 9,
+          "reasoning": 1,
+          "cacheRead": 93,
+          "cacheWrite": 3,
+          "cost": 0.3
+        }
+      ]
+    }
   },
   "session r3 no models": {
     "id": "r3",
@@ -19153,7 +20134,812 @@
         "first": 1793577600000,
         "last": 1793663945000
       }
-    ]
+    ],
+    "slices": {
+      "models": [
+        {
+          "key": "anthropic/opus",
+          "provider": "anthropic",
+          "id": "opus"
+        },
+        {
+          "key": "google/gem",
+          "provider": "google",
+          "id": "gem"
+        },
+        {
+          "key": "openai/small",
+          "provider": "openai",
+          "id": "small"
+        }
+      ],
+      "agents": [
+        {
+          "name": "explore",
+          "sessions": 1
+        },
+        {
+          "name": "build",
+          "sessions": 1
+        },
+        {
+          "name": "plan",
+          "sessions": 1
+        }
+      ],
+      "rows": [
+        {
+          "m": 0,
+          "a": 2,
+          "t": 1792454400000,
+          "input": 32,
+          "output": 10,
+          "reasoning": 2,
+          "cacheRead": 96,
+          "cacheWrite": 0,
+          "cost": 0.4
+        },
+        {
+          "m": 0,
+          "a": 1,
+          "t": 1792540800000,
+          "input": 33,
+          "output": 0,
+          "reasoning": 0,
+          "cacheRead": 99,
+          "cacheWrite": 1,
+          "cost": 0.5
+        },
+        {
+          "m": 2,
+          "a": 0,
+          "t": 1792627200000,
+          "input": 34,
+          "output": 1,
+          "reasoning": 1,
+          "cacheRead": 102,
+          "cacheWrite": 2,
+          "cost": 0.6
+        },
+        {
+          "m": 1,
+          "a": 2,
+          "t": 1792713600000,
+          "input": 35,
+          "output": 2,
+          "reasoning": 2,
+          "cacheRead": 105,
+          "cacheWrite": 3,
+          "cost": 0
+        },
+        {
+          "m": 0,
+          "a": 0,
+          "t": 1792800000000,
+          "input": 7014,
+          "output": 73,
+          "reasoning": 12,
+          "cacheRead": 21042,
+          "cacheWrite": 6,
+          "cost": 3.5
+        },
+        {
+          "m": 0,
+          "a": 1,
+          "t": 1792800000000,
+          "input": 7002,
+          "output": 50,
+          "reasoning": 0,
+          "cacheRead": 21006,
+          "cacheWrite": 6,
+          "cost": 3.7
+        },
+        {
+          "m": 0,
+          "a": 2,
+          "t": 1792800000000,
+          "input": 6990,
+          "output": 60,
+          "reasoning": 24,
+          "cacheRead": 20970,
+          "cacheWrite": 6,
+          "cost": 3.2
+        },
+        {
+          "m": 1,
+          "a": 0,
+          "t": 1792800000000,
+          "input": 3534,
+          "output": 25,
+          "reasoning": 6,
+          "cacheRead": 10602,
+          "cacheWrite": 18,
+          "cost": 2
+        },
+        {
+          "m": 1,
+          "a": 1,
+          "t": 1792800000000,
+          "input": 3510,
+          "output": 45,
+          "reasoning": 0,
+          "cacheRead": 10530,
+          "cacheWrite": 18,
+          "cost": 1.7
+        },
+        {
+          "m": 1,
+          "a": 2,
+          "t": 1792800000000,
+          "input": 3486,
+          "output": 21,
+          "reasoning": 12,
+          "cacheRead": 10458,
+          "cacheWrite": 18,
+          "cost": 2.1
+        },
+        {
+          "m": 2,
+          "a": 0,
+          "t": 1792800000000,
+          "input": 3480,
+          "output": 15,
+          "reasoning": 6,
+          "cacheRead": 10440,
+          "cacheWrite": 12,
+          "cost": 1.5
+        },
+        {
+          "m": 2,
+          "a": 1,
+          "t": 1792800000000,
+          "input": 3528,
+          "output": 30,
+          "reasoning": 0,
+          "cacheRead": 10584,
+          "cacheWrite": 12,
+          "cost": 2.1
+        },
+        {
+          "m": 2,
+          "a": 2,
+          "t": 1792800000000,
+          "input": 3504,
+          "output": 39,
+          "reasoning": 12,
+          "cacheRead": 10512,
+          "cacheWrite": 12,
+          "cost": 1.8
+        },
+        {
+          "m": 0,
+          "a": 0,
+          "t": 1792886400000,
+          "input": 7915,
+          "output": 50,
+          "reasoning": 13,
+          "cacheRead": 23745,
+          "cacheWrite": 7,
+          "cost": 4
+        },
+        {
+          "m": 0,
+          "a": 1,
+          "t": 1792886400000,
+          "input": 7830,
+          "output": 75,
+          "reasoning": 0,
+          "cacheRead": 23490,
+          "cacheWrite": 6,
+          "cost": 3.9
+        },
+        {
+          "m": 0,
+          "a": 2,
+          "t": 1792886400000,
+          "input": 7854,
+          "output": 66,
+          "reasoning": 24,
+          "cacheRead": 23562,
+          "cacheWrite": 6,
+          "cost": 3.5
+        },
+        {
+          "m": 1,
+          "a": 0,
+          "t": 1792886400000,
+          "input": 3966,
+          "output": 39,
+          "reasoning": 6,
+          "cacheRead": 11898,
+          "cacheWrite": 18,
+          "cost": 1.8
+        },
+        {
+          "m": 1,
+          "a": 1,
+          "t": 1792886400000,
+          "input": 3942,
+          "output": 15,
+          "reasoning": 0,
+          "cacheRead": 11826,
+          "cacheWrite": 18,
+          "cost": 1.5
+        },
+        {
+          "m": 1,
+          "a": 2,
+          "t": 1792886400000,
+          "input": 3918,
+          "output": 35,
+          "reasoning": 12,
+          "cacheRead": 11754,
+          "cacheWrite": 18,
+          "cost": 1.9
+        },
+        {
+          "m": 2,
+          "a": 0,
+          "t": 1792886400000,
+          "input": 3912,
+          "output": 40,
+          "reasoning": 6,
+          "cacheRead": 11736,
+          "cacheWrite": 12,
+          "cost": 2
+        },
+        {
+          "m": 2,
+          "a": 1,
+          "t": 1792886400000,
+          "input": 3960,
+          "output": 33,
+          "reasoning": 0,
+          "cacheRead": 11880,
+          "cacheWrite": 12,
+          "cost": 1.9
+        },
+        {
+          "m": 2,
+          "a": 2,
+          "t": 1792886400000,
+          "input": 3936,
+          "output": 20,
+          "reasoning": 12,
+          "cacheRead": 11808,
+          "cacheWrite": 12,
+          "cost": 1.6
+        },
+        {
+          "m": 0,
+          "a": 0,
+          "t": 1792972800000,
+          "input": 8742,
+          "output": 74,
+          "reasoning": 12,
+          "cacheRead": 26226,
+          "cacheWrite": 6,
+          "cost": 3.4
+        },
+        {
+          "m": 0,
+          "a": 1,
+          "t": 1792972800000,
+          "input": 8694,
+          "output": 48,
+          "reasoning": 0,
+          "cacheRead": 26082,
+          "cacheWrite": 6,
+          "cost": 3.5
+        },
+        {
+          "m": 0,
+          "a": 2,
+          "t": 1792972800000,
+          "input": 8718,
+          "output": 50,
+          "reasoning": 24,
+          "cacheRead": 26154,
+          "cacheWrite": 6,
+          "cost": 3.8
+        },
+        {
+          "m": 1,
+          "a": 0,
+          "t": 1792972800000,
+          "input": 4398,
+          "output": 20,
+          "reasoning": 6,
+          "cacheRead": 13194,
+          "cacheWrite": 18,
+          "cost": 1.6
+        },
+        {
+          "m": 1,
+          "a": 1,
+          "t": 1792972800000,
+          "input": 4374,
+          "output": 40,
+          "reasoning": 0,
+          "cacheRead": 13122,
+          "cacheWrite": 18,
+          "cost": 2
+        },
+        {
+          "m": 1,
+          "a": 2,
+          "t": 1792972800000,
+          "input": 4350,
+          "output": 27,
+          "reasoning": 12,
+          "cacheRead": 13050,
+          "cacheWrite": 18,
+          "cost": 1.7
+        },
+        {
+          "m": 2,
+          "a": 0,
+          "t": 1792972800000,
+          "input": 4344,
+          "output": 21,
+          "reasoning": 6,
+          "cacheRead": 13032,
+          "cacheWrite": 12,
+          "cost": 1.8
+        },
+        {
+          "m": 2,
+          "a": 1,
+          "t": 1792972800000,
+          "input": 4392,
+          "output": 25,
+          "reasoning": 0,
+          "cacheRead": 13176,
+          "cacheWrite": 12,
+          "cost": 1.7
+        },
+        {
+          "m": 2,
+          "a": 2,
+          "t": 1792972800000,
+          "input": 4406,
+          "output": 50,
+          "reasoning": 14,
+          "cacheRead": 13218,
+          "cacheWrite": 14,
+          "cost": 2.4
+        },
+        {
+          "m": 1,
+          "a": 1,
+          "t": 1793059200000,
+          "input": 39,
+          "output": 6,
+          "reasoning": 0,
+          "cacheRead": 117,
+          "cacheWrite": 3,
+          "cost": 0.4
+        },
+        {
+          "m": 0,
+          "a": 0,
+          "t": 1793145600000,
+          "input": 40,
+          "output": 7,
+          "reasoning": 1,
+          "cacheRead": 120,
+          "cacheWrite": 0,
+          "cost": 0.5
+        },
+        {
+          "m": 0,
+          "a": 2,
+          "t": 1793232000000,
+          "input": 41,
+          "output": 8,
+          "reasoning": 2,
+          "cacheRead": 123,
+          "cacheWrite": 1,
+          "cost": 0.6
+        },
+        {
+          "m": 0,
+          "a": 0,
+          "t": 1793318400000,
+          "input": 9606,
+          "output": 47,
+          "reasoning": 12,
+          "cacheRead": 28818,
+          "cacheWrite": 6,
+          "cost": 3.7
+        },
+        {
+          "m": 0,
+          "a": 1,
+          "t": 1793318400000,
+          "input": 9558,
+          "output": 65,
+          "reasoning": 0,
+          "cacheRead": 28674,
+          "cacheWrite": 6,
+          "cost": 3.8
+        },
+        {
+          "m": 0,
+          "a": 2,
+          "t": 1793318400000,
+          "input": 9582,
+          "output": 78,
+          "reasoning": 24,
+          "cacheRead": 28746,
+          "cacheWrite": 6,
+          "cost": 3.4
+        },
+        {
+          "m": 1,
+          "a": 0,
+          "t": 1793318400000,
+          "input": 4830,
+          "output": 45,
+          "reasoning": 6,
+          "cacheRead": 14490,
+          "cacheWrite": 18,
+          "cost": 2.1
+        },
+        {
+          "m": 1,
+          "a": 1,
+          "t": 1793318400000,
+          "input": 4806,
+          "output": 21,
+          "reasoning": 0,
+          "cacheRead": 14418,
+          "cacheWrite": 18,
+          "cost": 1.8
+        },
+        {
+          "m": 1,
+          "a": 2,
+          "t": 1793318400000,
+          "input": 4782,
+          "output": 30,
+          "reasoning": 12,
+          "cacheRead": 14346,
+          "cacheWrite": 18,
+          "cost": 1.5
+        },
+        {
+          "m": 2,
+          "a": 0,
+          "t": 1793318400000,
+          "input": 4776,
+          "output": 35,
+          "reasoning": 6,
+          "cacheRead": 14328,
+          "cacheWrite": 12,
+          "cost": 1.6
+        },
+        {
+          "m": 2,
+          "a": 1,
+          "t": 1793318400000,
+          "input": 4866,
+          "output": 48,
+          "reasoning": 0,
+          "cacheRead": 14598,
+          "cacheWrite": 14,
+          "cost": 1.5
+        },
+        {
+          "m": 2,
+          "a": 2,
+          "t": 1793318400000,
+          "input": 4800,
+          "output": 15,
+          "reasoning": 12,
+          "cacheRead": 14400,
+          "cacheWrite": 12,
+          "cost": 1.9
+        },
+        {
+          "m": 0,
+          "a": 0,
+          "t": 1793404800000,
+          "input": 10470,
+          "output": 75,
+          "reasoning": 12,
+          "cacheRead": 31410,
+          "cacheWrite": 6,
+          "cost": 3.3
+        },
+        {
+          "m": 0,
+          "a": 1,
+          "t": 1793404800000,
+          "input": 10422,
+          "output": 60,
+          "reasoning": 0,
+          "cacheRead": 31266,
+          "cacheWrite": 6,
+          "cost": 3.4
+        },
+        {
+          "m": 0,
+          "a": 2,
+          "t": 1793404800000,
+          "input": 10446,
+          "output": 40,
+          "reasoning": 24,
+          "cacheRead": 31338,
+          "cacheWrite": 6,
+          "cost": 3.7
+        },
+        {
+          "m": 1,
+          "a": 0,
+          "t": 1793404800000,
+          "input": 5305,
+          "output": 25,
+          "reasoning": 7,
+          "cacheRead": 15915,
+          "cacheWrite": 21,
+          "cost": 2
+        },
+        {
+          "m": 1,
+          "a": 1,
+          "t": 1793404800000,
+          "input": 5238,
+          "output": 35,
+          "reasoning": 0,
+          "cacheRead": 15714,
+          "cacheWrite": 18,
+          "cost": 1.6
+        },
+        {
+          "m": 1,
+          "a": 2,
+          "t": 1793404800000,
+          "input": 5214,
+          "output": 33,
+          "reasoning": 12,
+          "cacheRead": 15642,
+          "cacheWrite": 18,
+          "cost": 2
+        },
+        {
+          "m": 2,
+          "a": 0,
+          "t": 1793404800000,
+          "input": 5208,
+          "output": 27,
+          "reasoning": 6,
+          "cacheRead": 15624,
+          "cacheWrite": 12,
+          "cost": 2.1
+        },
+        {
+          "m": 2,
+          "a": 1,
+          "t": 1793404800000,
+          "input": 5256,
+          "output": 20,
+          "reasoning": 0,
+          "cacheRead": 15768,
+          "cacheWrite": 12,
+          "cost": 2
+        },
+        {
+          "m": 2,
+          "a": 2,
+          "t": 1793404800000,
+          "input": 5232,
+          "output": 40,
+          "reasoning": 12,
+          "cacheRead": 15696,
+          "cacheWrite": 12,
+          "cost": 1.7
+        },
+        {
+          "m": 0,
+          "a": 0,
+          "t": 1793491200000,
+          "input": 11334,
+          "output": 48,
+          "reasoning": 12,
+          "cacheRead": 34002,
+          "cacheWrite": 6,
+          "cost": 3.6
+        },
+        {
+          "m": 0,
+          "a": 1,
+          "t": 1793491200000,
+          "input": 11286,
+          "output": 55,
+          "reasoning": 0,
+          "cacheRead": 33858,
+          "cacheWrite": 6,
+          "cost": 3.7
+        },
+        {
+          "m": 0,
+          "a": 2,
+          "t": 1793491200000,
+          "input": 11310,
+          "output": 79,
+          "reasoning": 24,
+          "cacheRead": 33930,
+          "cacheWrite": 6,
+          "cost": 4
+        },
+        {
+          "m": 1,
+          "a": 0,
+          "t": 1793491200000,
+          "input": 5694,
+          "output": 40,
+          "reasoning": 6,
+          "cacheRead": 17082,
+          "cacheWrite": 18,
+          "cost": 1.7
+        },
+        {
+          "m": 1,
+          "a": 1,
+          "t": 1793491200000,
+          "input": 5670,
+          "output": 27,
+          "reasoning": 0,
+          "cacheRead": 17010,
+          "cacheWrite": 18,
+          "cost": 2.1
+        },
+        {
+          "m": 1,
+          "a": 2,
+          "t": 1793491200000,
+          "input": 5646,
+          "output": 25,
+          "reasoning": 12,
+          "cacheRead": 16938,
+          "cacheWrite": 18,
+          "cost": 1.8
+        },
+        {
+          "m": 2,
+          "a": 0,
+          "t": 1793491200000,
+          "input": 5640,
+          "output": 30,
+          "reasoning": 6,
+          "cacheRead": 16920,
+          "cacheWrite": 12,
+          "cost": 1.9
+        },
+        {
+          "m": 2,
+          "a": 1,
+          "t": 1793491200000,
+          "input": 5688,
+          "output": 45,
+          "reasoning": 0,
+          "cacheRead": 17064,
+          "cacheWrite": 12,
+          "cost": 1.8
+        },
+        {
+          "m": 2,
+          "a": 2,
+          "t": 1793491200000,
+          "input": 5664,
+          "output": 21,
+          "reasoning": 12,
+          "cacheRead": 16992,
+          "cacheWrite": 12,
+          "cost": 1.5
+        },
+        {
+          "m": 0,
+          "a": 0,
+          "t": 1793577600000,
+          "input": 12198,
+          "output": 65,
+          "reasoning": 12,
+          "cacheRead": 36594,
+          "cacheWrite": 6,
+          "cost": 3.9
+        },
+        {
+          "m": 0,
+          "a": 1,
+          "t": 1793577600000,
+          "input": 12150,
+          "output": 72,
+          "reasoning": 0,
+          "cacheRead": 36450,
+          "cacheWrite": 6,
+          "cost": 3.3
+        },
+        {
+          "m": 0,
+          "a": 2,
+          "t": 1793577600000,
+          "input": 12174,
+          "output": 41,
+          "reasoning": 24,
+          "cacheRead": 36522,
+          "cacheWrite": 6,
+          "cost": 3.6
+        },
+        {
+          "m": 1,
+          "a": 0,
+          "t": 1793577600000,
+          "input": 6126,
+          "output": 21,
+          "reasoning": 6,
+          "cacheRead": 18378,
+          "cacheWrite": 18,
+          "cost": 1.5
+        },
+        {
+          "m": 1,
+          "a": 1,
+          "t": 1793577600000,
+          "input": 6102,
+          "output": 30,
+          "reasoning": 0,
+          "cacheRead": 18306,
+          "cacheWrite": 18,
+          "cost": 1.9
+        },
+        {
+          "m": 1,
+          "a": 2,
+          "t": 1793577600000,
+          "input": 6078,
+          "output": 39,
+          "reasoning": 12,
+          "cacheRead": 18234,
+          "cacheWrite": 18,
+          "cost": 1.6
+        },
+        {
+          "m": 2,
+          "a": 0,
+          "t": 1793577600000,
+          "input": 6072,
+          "output": 33,
+          "reasoning": 6,
+          "cacheRead": 18216,
+          "cacheWrite": 12,
+          "cost": 1.7
+        },
+        {
+          "m": 2,
+          "a": 1,
+          "t": 1793577600000,
+          "input": 6120,
+          "output": 15,
+          "reasoning": 0,
+          "cacheRead": 18360,
+          "cacheWrite": 12,
+          "cost": 1.6
+        },
+        {
+          "m": 2,
+          "a": 2,
+          "t": 1793577600000,
+          "input": 6096,
+          "output": 35,
+          "reasoning": 12,
+          "cacheRead": 18288,
+          "cacheWrite": 12,
+          "cost": 2
+        }
+      ]
+    }
   },
   "sessionDay r1": {
     "models": [

@@ -1,12 +1,11 @@
 import { describe, expect, test } from "bun:test"
-import { readSession } from "./session-kit.ts"
 import { boundTotals } from "../src/server/totals-bounds.ts"
 import type { ModelInfo } from "../src/wire/shared.ts"
 import type { Slice } from "../src/wire/totals.ts"
 import { AGENT_NAMES_MAX, MODELS_MAX } from "../src/wire/shared.ts"
 import { SLICES_MAX } from "../src/wire/totals.ts"
 import { validOutput } from "./contract-kit.ts"
-import { sessionsAt, totalsAt } from "./usage-kit.ts"
+import { sessionAt, sessionsAt, totalsAt } from "./usage-kit.ts"
 import { fixture, tokens } from "./server-fixture.ts"
 import { DAY } from "../src/shared/time.ts"
 import { DbError } from "../src/server/db/errors.ts"
@@ -90,7 +89,7 @@ describe("totals bounds", () => {
 })
 
 describe("session models bound", () => {
-  test("a tree with more models than the limit shares the last entry", () => {
+  test("a tree with more models than the limit shares the last entry", async () => {
     const f = fixture([["root", "", "Root", "build", "0"]])
     for (let i = 0; i < 230; i++) {
       f.msg("root", "assistant", 1000 + i, {
@@ -101,9 +100,8 @@ describe("session models bound", () => {
       })
     }
     const req = { id: "root", models: ["p/m5", "p/m0"] }
-    const s = validOutput("session", readSession(f.db, req, new Map(), 1)) as ReturnType<
-      typeof readSession
-    >
+    const s = await sessionAt(f.db, 1, req)
+    validOutput("session", s)
     expect(s.models).toHaveLength(MODELS_MAX)
     expect(s.models.slice(0, 2).map((m) => m.key)).toEqual(["p/m5", "p/m0"])
     expect(s.models.at(-1)?.key).toBe("other/other")

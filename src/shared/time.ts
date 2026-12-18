@@ -10,8 +10,8 @@ export const DAY = 24 * HOUR
 /** Midnight UTC of the day containing `ms`. */
 export const utcDayStart = (ms: number) => Math.floor(ms / DAY) * DAY
 
-/** The longest time range any data call that scans messages may cover. */
-const MAX_WINDOW_DAYS = 30
+/** The longest time range any data call that scans messages may cover, in days. */
+export const MAX_WINDOW_DAYS = 30
 export const MAX_WINDOW_MS = MAX_WINDOW_DAYS * DAY
 
 /** Why `[from, to]` cannot be read, in one sentence for the user; undefined when it can. */

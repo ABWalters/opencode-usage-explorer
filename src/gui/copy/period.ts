@@ -7,6 +7,8 @@ const ROLLING: Record<Span, string> = {
   week: "last 7 days",
   day: "last 24 hours",
 }
+/** A rolling period that has stepped back no longer ends now: just its length. */
+const STEPPED: Record<Span, string> = { month: "30 days", week: "7 days", day: "24 hours" }
 /** A calendar period is a day or a week; a calendar month is never offered (it can pass 30 days). */
 const calendarName = (span: Span) => (span === "day" ? "today" : "this week")
 
@@ -14,7 +16,7 @@ const calendarName = (span: Span) => (span === "day" ? "today" : "this week")
 export function rangeName(range: Pick<Range, "basis" | "span" | "offset">): string {
   const { basis, span, offset } = range
   if (basis === "relative") {
-    return ROLLING[span]
+    return offset < 0 ? STEPPED[span] : ROLLING[span]
   }
   if (offset >= 0) {
     return calendarName(span)

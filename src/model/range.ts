@@ -19,20 +19,28 @@ export type Range = {
   buckets: Array<Bucket>
   basis: Basis
   span: Span
-  /** Calendar periods back from the current one (-1 = the one before); 0 for rolling ranges. */
+  /** Periods back from the current one (-1 = the one before). */
   offset: number
 }
 
 /**
- * Where the range starts and ends (ms, inclusive). Only calendar ranges can lie in the past, and
- * they are a day or a week. No range is longer than `MAX_WINDOW_MS`: a rolling 30 days that spans a
- * clock change would otherwise run an hour or two over.
+ * Where the range starts and ends (ms, inclusive). A rolling range ends now, or, stepped back
+ * `offset` lengths, at the end of the same span earlier (days align to midnight, a day of hours
+ * to the hour). A calendar range starts at midnight or that Monday. No range is longer than
+ * `MAX_WINDOW_MS`: a rolling 30 days that spans a clock change would otherwise run over.
  */
 function bounds(basis: Basis, span: Span, now: number, offset: number) {
   if (basis === "relative") {
+    const days = span === "week" ? 7 : 30
     const start =
-      span === "day" ? startOfHour(now) - 23 * HOUR : startOfDay(now, span === "week" ? -6 : -29)
-    return { start: Math.max(start, now - MAX_WINDOW_MS), end: now }
+      span === "day"
+        ? startOfHour(now) - 23 * HOUR + offset * 24 * HOUR
+        : startOfDay(now, 1 - days + offset * days)
+    if (offset === 0) {
+      return { start: Math.max(start, now - MAX_WINDOW_MS), end: now }
+    }
+    const end = span === "day" ? start + 24 * HOUR - 1 : startOfDay(start, days) - 1
+    return { start, end: Math.min(end, start + MAX_WINDOW_MS) }
   }
   const start = span === "day" ? startOfDay(now, offset) : weekStart(now, offset)
   const after = startOfDay(start, span === "day" ? 1 : 7)
@@ -40,13 +48,12 @@ function bounds(basis: Basis, span: Span, now: number, offset: number) {
 }
 
 /**
- * The bars behind the chart and the time window the view covers. Rolling ranges and the current
- * calendar period end at `now`; a calendar period `offset` back (-1 = the one before) covers the
- * whole period. Month and week are daily bars, day is hourly bars. Rolling counts back 30 days,
+ * The bars behind the chart and the time window the view covers. The current period ends at
+ * `now`; one `offset` back (-1 = the one before) covers the whole period. Month and week are daily bars, day is hourly bars. Rolling counts back 30 days,
  * 7 days or 24 hours; calendar starts at the 1st, that Monday or midnight.
  */
 export function rangeFor(basis: Basis, span: Span, now: number, offset = 0): Range {
-  const { start, end } = bounds(basis, span, now, basis === "calendar" ? offset : 0)
+  const { start, end } = bounds(basis, span, now, offset)
   const buckets: Array<Bucket> = []
   if (span === "day") {
     for (let at = start; at <= end; at += HOUR) {
@@ -78,6 +85,6 @@ export function rangeFor(basis: Basis, span: Span, now: number, offset = 0): Ran
     buckets,
     basis,
     span,
-    offset: basis === "calendar" ? offset : 0,
+    offset,
   }
 }

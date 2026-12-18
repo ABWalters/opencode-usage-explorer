@@ -1,5 +1,6 @@
 import * as z from "zod/mini"
 import { AGENT_NAMES_MAX, list, MODELS_MAX, ModelInfo, modelKeys, num, str } from "./shared.ts"
+import { Totals } from "./totals.ts"
 
 export const Driver = z.object({
   key: z.enum(["output", "cacheWrite", "cacheRead", "input"]),
@@ -89,6 +90,8 @@ export const SessionRequest = z.object({
   /** The root session's id. */
   id: str,
   models: modelKeys,
+  /** The viewer's IANA time zone, for the days; this machine's zone when absent. */
+  tz: z.optional(str),
 })
 
 /** One root session as the detail view needs it: the summary, never the per-message rows. */
@@ -101,6 +104,13 @@ export const SessionSummary = z.object({
   detail: z.nullable(SessionDetail),
   /** Every calendar day from the first message to the last, empty ones included. */
   days: list(Day, DAYS_MAX),
+  /**
+   * The session tree's usage over its whole life, bucketed by local day in the request's zone: one
+   * slice per model, agent and day, in the Totals shape. Its models and agents are listed here, so
+   * indexes are local to this response. Its tokens and cost add up to the detail's, unless the
+   * bounds below cut old days.
+   */
+  slices: Totals,
 })
 
 /** The same session restricted to the messages that started in [from, to): one day of it. */

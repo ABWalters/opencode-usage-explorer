@@ -6,7 +6,7 @@ import { str } from "./shared.ts"
  * the fleet shows the machine as "Update Usage Explorer on this machine". Bump it on any change
  * that a client could misread.
  */
-export const CONTRACT_VERSION = 3
+export const CONTRACT_VERSION = 5
 
 /** Which machine a server runs on, which database it reads and which contract it speaks. */
 export const Info = z.object({

@@ -1,7 +1,11 @@
-import { createSignal, onCleanup } from "solid-js"
+import { createSignal, For, onCleanup } from "solid-js"
+import { periodDates } from "../../model/period.ts"
+import type { Period } from "../../model/period.ts"
+import { rangeFor } from "../../model/range.ts"
 import type { Metric } from "../../model/unit.ts"
-import { rippleCols } from "../state/ui.ts"
-import { RippleGrid } from "../ui/ripple.tsx"
+import { countingText } from "../copy/group.ts"
+import { unitToggle } from "../copy/unit.ts"
+import { TokenStack } from "../ui/token-stack.tsx"
 import { PixelDigits } from "./pixel-digits.tsx"
 
 const still = () =>
@@ -24,10 +28,14 @@ function ScrambleDigits(props: { metric: Metric }) {
 }
 
 /**
- * The Totals loading state: the hero as scrambling pixels and a rippling grid for the sections below, nothing else.
- * Invisible spacers keep the real layout's heights, so the content doesn't jump when it arrives.
+ * The first Totals load: the hero as scrambling pixels, then the chart as an empty axis with the
+ * token stack playing, and no table. Invisible spacers keep the real layout's heights, so the
+ * content doesn't jump when it arrives.
  */
-export function TotalsSkeleton(props: { metric: Metric; narrow: boolean }) {
+export function TotalsSkeleton(props: { metric: Metric; period: Period }) {
+  const now = Date.now()
+  const range = () => rangeFor(props.period.basis, props.period.span, now, props.period.offset)
+  const step = () => Math.ceil(range().buckets.length / 16)
   return (
     <div class="tu-skeleton-totals">
       <section class="tu-hero">
@@ -35,8 +43,36 @@ export function TotalsSkeleton(props: { metric: Metric; narrow: boolean }) {
         <i class="sk-ghost sk-period" aria-hidden="true" />
         <i class="sk-ghost sk-caption" aria-hidden="true" />
       </section>
-      <section>
-        <RippleGrid cols={rippleCols(props.narrow)} rows={7} label="Loading usage" />
+      <section class="tu-chart" data-loading>
+        <div class="tu-section-head">
+          <h2>
+            {unitToggle(props.metric).label} per {range().bar}
+          </h2>
+        </div>
+        <div class="tu-readout">
+          <span class="tu-readout-title">{countingText(periodDates(props.period, now))}</span>
+        </div>
+        <div class="tu-plot" style={{ "--n": range().buckets.length }}>
+          <div class="tu-axis">
+            <span />
+            <span />
+            <span>0</span>
+          </div>
+          <div class="tu-area">
+            <div class="tu-grid" aria-hidden="true" />
+            <TokenStack columns={range().buckets.length} label="Loading usage" />
+            <div class="tu-bars" />
+            <div class="tu-xlabels" style={{ "--n": range().buckets.length }}>
+              <For each={range().buckets}>
+                {(b, i) => (
+                  <span data-shown={(range().buckets.length - 1 - i()) % step() === 0 || undefined}>
+                    {b.label}
+                  </span>
+                )}
+              </For>
+            </div>
+          </div>
+        </div>
       </section>
     </div>
   )

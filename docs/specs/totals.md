@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The usage total for a chosen period in Token usage, the period choices and how they step, and the bars. How the figures are grouped (agent, model or session) is in `group-by.md`.
+The usage total for a chosen period in Token usage, the period choices and how they step, and the bars. How the figures are grouped (model or session), the day selection and the breakdown tables are in `group-by.md`.
 
 ## Requirements
 
@@ -115,13 +115,13 @@ The system SHALL draw hourly bars for a one-day period and daily bars for a week
 
 ### Requirement: Bar readout `usage.totals-readout`
 
-The system SHALL show a readout with the title and total of the hovered bar, or of the latest bar when no bar is hovered, listing the models that make it up.
+The system SHALL show a readout above the bars with the period's total, its average bar and its peak bar. Hovering a bar shows that bar's card instead (see `usage.model-day-hover`).
 
 #### Scenario: Changing the period
 
-- **GIVEN** a bar is hovered
+- **GIVEN** a bar is selected
 - **WHEN** the period changes
-- **THEN** the hover is cleared and the readout shows the latest bar
+- **THEN** the selection is cleared and the readout describes the new period
 
 ### Requirement: Bars stacked by model `usage.totals-model-stack`
 

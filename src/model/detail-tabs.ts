@@ -1,22 +1,24 @@
 import type { SessionDetail } from "./session-detail.ts"
 
-export type DetailTab = "drivers" | "timeline" | "tools"
+export type DetailTab = "agents" | "drivers" | "timeline" | "tools"
 
 export type TabState = { id: DetailTab; enabled: boolean }
 
 /** Which tabs the session detail offers, and whether each has anything to show. */
 export function detailTabs(d: SessionDetail, dayCount: number): Array<TabState> {
   return [
+    // By agent comes first, and only exists for a session that dispatched subagents.
+    { id: "agents", enabled: d.agents.length > 1 },
     { id: "drivers", enabled: d.tokens > 0 || d.cost > 0 },
     { id: "timeline", enabled: dayCount > 1 || d.agents.length > 1 },
     { id: "tools", enabled: d.tools.length > 0 },
   ]
 }
 
-/** The tab to show: the wanted one if it has data, else the first that does. */
-export function resolveTab(tabs: Array<TabState>, wanted: DetailTab): DetailTab {
+/** The tab to show: the picked one if it has data, else the first that does. */
+export function resolveTab(tabs: Array<TabState>, picked: DetailTab | null): DetailTab {
   const on = tabs.filter((t) => t.enabled)
-  return on.find((t) => t.id === wanted)?.id ?? on[0]?.id ?? wanted
+  return on.find((t) => t.id === picked)?.id ?? on[0]?.id ?? picked ?? "drivers"
 }
 
 const STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }

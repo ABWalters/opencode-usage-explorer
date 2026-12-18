@@ -12,14 +12,12 @@ import type {
   SessionSummary,
 } from "../../wire/session.ts"
 import type { SessionListItem, SessionsData, SessionsRequest } from "../../wire/sessions.ts"
-import { createField } from "./field.ts"
 import { createGate, createLoad, FIRST_LOAD, RELOAD } from "./load.ts"
 import { TOP_ROWS } from "./ui.ts"
 import { useToolCalls } from "./use-tool-calls.ts"
 
-/** How many sessions the grid tries to draw: fewer in a narrow panel, where blocks get small. */
+/** How many sessions the list shows (fewer in a narrow panel), and how many to ask for. */
 const TOP_WIDE = 20
-/** How many sessions to ask for per metric; the grid shows fewer. */
 const LIMIT = TOP_WIDE
 
 const sameJson = <T>(a: T, b: T) => JSON.stringify(a) === JSON.stringify(b)
@@ -37,27 +35,24 @@ type SessionsInput = {
   models: Accessor<Array<ModelInfo>>
   range: Accessor<Range>
   metric: Accessor<Metric>
-  model: Accessor<number | null>
   narrow: Accessor<boolean>
   /** Changes on every periodic refresh: a list that failed is asked for again. */
   refreshed: Accessor<unknown>
 }
 
 /**
- * The Sessions view's state: the top sessions in range, the block field and the selected session's
- * detail. One session is always selected. A session that leaves the field gives way to the first.
+ * Group by Session's state: the top sessions in range and the selected session's detail. One
+ * session is always selected. A session that leaves the list gives way to the first.
  */
 export function useSessions(source: SessionsSource, input: SessionsInput) {
   const request = createMemo<SessionsRequest | undefined>(
     () => {
-      const i = input.model()
-      const model = i === null ? undefined : input.models()[i]?.key
       return {
         from: input.range().start,
         to: input.range().end,
         models: input.models().map((m) => m.key),
-        ...(model ? { model } : {}),
         limit: LIMIT,
+        tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
       }
     },
     undefined,
@@ -70,7 +65,7 @@ export function useSessions(source: SessionsSource, input: SessionsInput) {
   const listSkeleton = createGate(() => !list.data() && !list.error(), FIRST_LOAD)
   const listDim = createGate(() => list.loading() && !!list.data(), RELOAD)
 
-  const top = createMemo(() => {
+  const ranked = createMemo(() => {
     const data = list.data()
     if (!data) {
       return { top: [] as Array<SessionListItem>, total: 0 }
@@ -81,21 +76,26 @@ export function useSessions(source: SessionsSource, input: SessionsInput) {
       .sort((a, b) => b[m] - a[m] || a.first - b.first)
     return { top: all.slice(0, input.narrow() ? TOP_ROWS : TOP_WIDE), total: data.total[m] }
   })
-  const field = createField(() => top().top, input.metric)
 
   const [picked, setPicked] = createSignal<string | null>(null)
   const current = createMemo<SessionListItem | null>(() => {
-    const shown = field.boxes()
-    return (shown.find((b) => b.s.id === picked()) ?? shown[0])?.s ?? null
+    const shown = ranked().top
+    return shown.find((s) => s.id === picked()) ?? shown[0] ?? null
   })
 
   /** The detail tab the user picked; it stays while other sessions are selected. */
-  const [detailTab, setDetailTab] = createSignal<DetailTab>("drivers")
+  const [detailTab, setDetailTab] = createSignal<DetailTab | null>(null)
 
   const detailKey = createMemo<SessionRequest | undefined>(
     () => {
       const c = current()
-      return c ? { id: c.id, models: input.models().map((m) => m.key) } : undefined
+      return c
+        ? {
+            id: c.id,
+            models: input.models().map((m) => m.key),
+            tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          }
+        : undefined
     },
     undefined,
     { equals: sameJson },
@@ -106,7 +106,7 @@ export function useSessions(source: SessionsSource, input: SessionsInput) {
   /** The list entry the detail on screen belongs to: the selected one, or the previous one while the next loads. */
   const detailTop = (): SessionListItem => {
     const id = detail.data()?.id
-    const top = field.boxes().find((b) => b.s.id === id)?.s ?? current()
+    const top = ranked().top.find((s) => s.id === id) ?? current()
     if (!top) {
       throw new Error("No session is selected, so there is no detail to show.")
     }
@@ -125,11 +125,9 @@ export function useSessions(source: SessionsSource, input: SessionsInput) {
     listDim,
     listLoading: list.loading,
     retryList: list.retry,
-    total: () => top().total,
-    shown: field.shown,
-    boxes: field.boxes,
-    height: field.height,
-    observeField: field.observe,
+    /** The sessions the list shows, largest first, and how many had usage in the range. */
+    rows: () => ranked().top,
+    total: () => ranked().total,
     current,
     pick: (id: string) => setPicked(id),
     detailReady: () => !detail.error() && !!detail.data() && !detailSkeleton(),
@@ -146,6 +144,11 @@ export function useSessions(source: SessionsSource, input: SessionsInput) {
       return data
     },
     detailTop,
+    /** The selected session's days, once its detail is the one on screen. */
+    detailDays: () => {
+      const d = detail.data()
+      return d && d.id === current()?.id ? d.days : undefined
+    },
     /** One day of the selected session, for the Timeline tab's day view. */
     loadDay: source.day,
     detailTab,

@@ -1,19 +1,24 @@
 import { topSessions } from "../model/top-sessions.ts"
 import type { SessionTally } from "../model/top-sessions.ts"
+import { addDay, dayBuckets } from "../model/session-days.ts"
+import { zoneOf } from "../model/zone.ts"
 import type { SessionsData, SessionsRequest } from "../wire/sessions.ts"
 import { SESSIONS_MAX } from "../wire/sessions.ts"
 import type { SessionUsage } from "./db/readers/sessions.ts"
 import { rootOf } from "./db/readers/meta.ts"
 import { titleOf } from "../model/session-title.ts"
+import { QUARTER } from "../shared/time.ts"
 
 /**
- * The root sessions with the most usage, by tokens and by cost. Each session's usage rolls up to
- * its root through the session list, read at the same time as the usage.
+ * The root sessions with the most usage, by tokens and by cost, and each listed session's usage per
+ * local day in the viewer's zone. Each session's usage rolls up to its root through the session
+ * list, read at the same time as the usage; subagents' days roll up with their root's.
  */
 export function rankSessions({ rows, meta }: SessionUsage, req: SessionsRequest): SessionsData {
   const limit = Math.min(req.limit, SESSIONS_MAX)
   const parents = new Map(meta.map((s) => [s.id, s.parent_id]))
   const titles = new Map(meta.map((s) => [s.id, s.title]))
+  const dayOf = dayBuckets(zoneOf(req.tz))
 
   const byRoot = new Map<string, SessionTally>()
   for (const g of rows) {
@@ -30,6 +35,7 @@ export function rankSessions({ rows, meta }: SessionUsage, req: SessionsRequest)
       first: g.first,
       last: g.last,
       perModel: new Map(),
+      days: new Map(),
     }
     t.tokens += g.tokens
     t.cost += g.cost
@@ -39,6 +45,7 @@ export function rankSessions({ rows, meta }: SessionUsage, req: SessionsRequest)
     m.tokens += g.tokens
     m.cost += g.cost
     t.perModel.set(key, m)
+    addDay(t.days, dayOf(g.q * QUARTER), g.tokens, g.cost)
     byRoot.set(root, t)
   }
 

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { startOfDay } from "../src/model/dates.ts"
 import { dayDetail, sliceDay } from "../src/model/day-slice.ts"
+import { zoneOf } from "../src/model/zone.ts"
 import { activeNear, daysOf, latestActive, weeksOf } from "../src/model/days.ts"
 import type { Dataset, UnitInfo } from "../src/model/dataset.ts"
 import { at, NOW, row } from "./fixtures.ts"
@@ -36,6 +37,22 @@ const ds = make(
     row({ u: 0, t: at(10, 6, 9), e: at(10, 6, 10), input: 40, cost: 4 }),
   ],
 )
+
+describe("daysOf in a viewer's zone", () => {
+  // 10 Nov 03:00 UTC is still 9 Nov in Los Angeles (UTC-8), and 10 Nov in Berlin.
+  const msg = make(
+    [],
+    [row({ t: Date.UTC(2026, 10, 10, 3), e: Date.UTC(2026, 10, 10, 4), input: 5 })],
+  )
+  test("a message lands on the viewer's day, not the server's", () => {
+    const la = daysOf(msg, zoneOf("America/Los_Angeles"))
+    expect(la.map((d) => d.start)).toEqual([Date.UTC(2026, 10, 9, 8)])
+    expect(la[0]?.end).toBe(Date.UTC(2026, 10, 10, 8))
+    expect(daysOf(msg, zoneOf("Europe/Berlin")).map((d) => d.start)).toEqual([
+      Date.UTC(2026, 10, 9, 23),
+    ])
+  })
+})
 
 describe("daysOf", () => {
   const days = daysOf(ds)

@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test"
 import { periodLabel } from "../src/gui/copy/period.ts"
-import { canStepBack, canStepForward, DEFAULT_PERIOD, stepPeriod } from "../src/model/period.ts"
+import {
+  backToNow,
+  canStepBack,
+  canStepForward,
+  DEFAULT_PERIOD,
+  stepPeriod,
+} from "../src/model/period.ts"
 import type { Period } from "../src/model/period.ts"
 import { periodSpans } from "../src/model/period.ts"
 import { rangeFor } from "../src/model/range.ts"
@@ -36,10 +42,17 @@ describe("rolling vs calendar labels", () => {
 })
 
 describe("stepping", () => {
-  test("rolling ranges do not step", () => {
-    expect(canStepBack(DEFAULT_PERIOD)).toBe(false)
+  test("a rolling range steps back by its own length and forward to now", () => {
+    expect(canStepBack(DEFAULT_PERIOD)).toBe(true)
     expect(canStepForward(DEFAULT_PERIOD)).toBe(false)
-    expect(stepPeriod(DEFAULT_PERIOD, -1)).toBe(DEFAULT_PERIOD)
+    expect(stepPeriod(DEFAULT_PERIOD, 1)).toBe(DEFAULT_PERIOD)
+    const back = stepPeriod(DEFAULT_PERIOD, -1)
+    expect(back).toEqual({ basis: "relative", span: "week", offset: -1 })
+    expect(stepPeriod(back, 1)).toEqual(DEFAULT_PERIOD)
+    expect(backToNow(stepPeriod(back, -1))).toEqual(DEFAULT_PERIOD)
+  })
+  test("a stepped rolling label names its length, not 'last'", () => {
+    expect(text({ basis: "relative", span: "week", offset: -1 })).toBe("7 days · 28 Oct – 3 Nov")
   })
   test("calendar steps back one span; forward is disabled at the current period", () => {
     const now = cal("week")
@@ -72,8 +85,20 @@ describe("calendar ranges back", () => {
     expect(r.buckets).toHaveLength(24)
     expect(r.end).toBe(at(2026, 11, 10) - 1)
   })
-  test("a rolling range ignores the offset", () => {
-    expect(rangeFor("relative", "week", NOW, -3)).toEqual(rangeFor("relative", "week", NOW))
+  test("a rolling week back is the 7 days before, ending where the last one began", () => {
+    const now = rangeFor("relative", "week", NOW)
+    const back = rangeFor("relative", "week", NOW, -1)
+    expect(back.buckets).toHaveLength(7)
+    expect(back.end).toBe(now.start - 1)
+  })
+  test("a rolling day back is the 24 hours before; 30 days back stays within 30 days", () => {
+    const now = rangeFor("relative", "day", NOW)
+    const back = rangeFor("relative", "day", NOW, -1)
+    expect(back.buckets).toHaveLength(24)
+    expect(back.end).toBe(now.start - 1)
+    const month = rangeFor("relative", "month", NOW, -1)
+    expect(month.end).toBe(rangeFor("relative", "month", NOW).start - 1)
+    expect(month.end - month.start).toBeLessThanOrEqual(MAX_WINDOW_MS)
   })
 })
 

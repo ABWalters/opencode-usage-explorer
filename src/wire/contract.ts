@@ -31,9 +31,15 @@ export const TokenUsageRPC = {
      * 60 s. `force` skips the cache, but never re-reads within 10 s.
      */
     capacity: { input: CapacityRequest, output: Capacity },
-    /** The largest sessions in a range (at most 50 per metric). */
+    /**
+     * The largest sessions in a range (at most 50 per metric), each with its usage per local day in
+     * `tz`. A range is at most 30 days.
+     */
     sessions: { input: SessionsRequest, output: SessionsData },
-    /** One root session's summary: drivers, agents, idle gaps, days. No per-message rows. */
+    /**
+     * One root session's summary: drivers, agents, idle gaps, days, and its day slices over its whole
+     * life (in `tz`). No per-message rows.
+     */
     session: { input: SessionRequest, output: SessionSummary },
     /** The same summary for the messages that started in one day of the session. */
     sessionDay: { input: SessionDayRequest, output: SessionDay },

@@ -2,7 +2,7 @@
 
 import { utcDayStart } from "../shared/time.ts"
 
-type Zone = {
+export type Zone = {
   timeZone: string
   /** Start of the local day containing `ms`. */
   dayStart: (ms: number) => number

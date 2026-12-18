@@ -15,6 +15,7 @@ const hostBSession: SessionSummary = {
   models: [],
   detail: null,
   days: [],
+  slices: { models: [], agents: [], rows: [] },
 }
 const withSessions: Fake = { ...hostB, sessions: hostBSessions, session: hostBSession }
 

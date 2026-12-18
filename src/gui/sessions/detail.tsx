@@ -19,6 +19,7 @@ import { DayView } from "../days/day-view.tsx"
 import type { ToolCallsState } from "../state/use-tool-calls.ts"
 import { Drivers } from "./drivers.tsx"
 import { Facts } from "./facts.tsx"
+import { ByAgent } from "./by-agent.tsx"
 import { DetailTabs } from "./tabs.tsx"
 import { ToolCalls } from "./tool-calls.tsx"
 import { titleOf } from "../../model/session-title.ts"
@@ -34,14 +35,16 @@ type SessionDetailProps = {
   range: Range
   metric: Metric
   /** The tab the user picked; one with no data falls back to the first that has some. */
-  tab: DetailTab
+  tab: DetailTab | null
   onTab: (tab: DetailTab) => void
   /** The per-call tool data for the Tool calls tab. */
   tools: ToolCallsState
+  /** An agent's colour by name, as the totals draw it. */
+  agentColor: (name: string) => string
   narrow: boolean
 }
 
-/** The session on screen: the tabs, the hero, then Cost drivers, Timeline or Tool calls. */
+/** The session on screen: the tabs, the hero, then By agent, Cost drivers, Timeline or Tool calls. */
 export function SessionDetailPanel(props: SessionDetailProps) {
   return (
     <Show when={props.summary.detail}>{(detail) => <DetailBody {...props} d={detail()} />}</Show>
@@ -99,6 +102,9 @@ function DetailBody(props: BodyProps) {
         id={`${idBase}-panel`}
         aria-labelledby={`${idBase}-tab-${active()}`}
       >
+        <Show when={active() === "agents"}>
+          <ByAgent d={props.d} metric={props.metric} colorOf={props.agentColor} />
+        </Show>
         <Show when={active() === "drivers"}>
           <Drivers d={props.d} />
           <Facts d={props.d} />

@@ -20,7 +20,7 @@ const Arrow = (props: { dir: -1 | 1; off: boolean; onClick: () => void }) => (
 
 /**
  * The period pill: "Last 7 days · 20 – 26 Nov ▾" opens one menu of rolling and calendar periods.
- * ‹ › sit outside it and step calendar periods; rolling ranges end now, so they are disabled.
+ * ‹ › sit outside it and step a period back, or forward again once it has stepped back.
  */
 export function PeriodPill(props: { period: Period; now: number; onChange: (p: Period) => void }) {
   const [open, setOpen] = createSignal(false)

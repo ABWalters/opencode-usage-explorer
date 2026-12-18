@@ -14,14 +14,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/demo.gif" alt="Demo: hovering the daily chart, switching tokens to cost, opening the plan limits popover, then Sessions and Tool calls" width="600">
+  <img src="docs/images/demo.gif" alt="Demo: Group by Model and Session, then the session tabs and the plan limits popover" width="600">
 </p>
 <p align="center"><sub>The demo and the smaller screenshots use synthetic preview data.</sub></p>
-
-<p align="center">
-  <img src="docs/images/totals.png" alt="Usage Explorer Totals view with synthetic preview data: tokens in the last 7 days, tokens per day by model, and a by-model table" width="720">
-</p>
-<p align="center"><sub>Totals on synthetic preview data.</sub></p>
 
 ## Install
 
@@ -40,14 +35,17 @@ page and in the **+** menu.
 
 ## What you get
 
-- **Totals.** Tokens or dollars for the last 24 hours, 7 or 30 days, or for today or this week. Step back
-  with the arrows, one day or one week at a time. A stacked per-day chart split by model, and a by-model
-  table with input, output, cache and cost.
-  Click a model to focus it. One click flips every number between tokens and cost.
+- **Totals, grouped your way.** Tokens or dollars for the last 24 hours, 7 or 30 days, or for today or
+  this week. A switch picks the lens: Group by Model (the default) or Session. In the Model view a
+  stacked chart, a donut and two tables (by model and by agent) follow it. Click a bar to select its
+  day, and a row to focus it; each filters the other.
+  Step back and forward with the arrows (a rolling period steps by its own length), and use
+  "Back to now" to return. One click flips every number between tokens and cost.
 - **Plan limits ring.** Your Claude and Codex 5-hour and weekly windows, with the time to reset, in
   one ring in the header. Hover for a tooltip, click for every window. Amber from 80% used, red at 100%.
-- **Sessions.** A block grid of your biggest sessions (area is tokens or cost). Pick one to see its
-  cost drivers (output, cache read, cache write, input), cache hit rate, duration and message count.
+- **Sessions.** Group by Session ranks your top-level sessions, with subagent usage included in the
+  parent. Pick one for By agent (when it dispatched subagents), cost drivers, cache hit rate, duration
+  and message count.
 - **Subagent timeline.** Every subagent lane on one time axis, nested under its parent, with idle gaps.
   Subagent usage rolls up into the root session.
 - **Tool calls.** Which tools ran, how often, how long, how many failed, and the slowest calls.
@@ -60,7 +58,7 @@ page and in the **+** menu.
 
 <p align="center">
   <img src="docs/images/plan-limits.png" alt="The plan limits popover showing Claude and Codex 5-hour and weekly windows" width="420">
-  <img src="docs/images/sessions-cost-drivers.png" alt="Sessions block grid and a session's cost drivers" width="420">
+  <img src="docs/images/sessions-cost-drivers.png" alt="A session's cost drivers under the ranked sessions list" width="420">
 </p>
 <p align="center">
   <img src="docs/images/tool-calls.png" alt="Tool calls by time with webfetch grouped by host and the slowest calls" width="420">
@@ -131,8 +129,8 @@ are always shown.
 **Why do plan limits not show?** You need to be signed in to Claude or Codex through OpenCode.
 A provider you have not connected shows as signed out; a failing endpoint shows the reason.
 
-**How far back does it go?** Each Totals or Sessions view covers at most 30 days. Step back by calendar
-day or week to see older days. Session detail covers the whole session. The limit keeps live reads
+**How far back does it go?** Each view covers at most 30 days. Step back with the
+arrows to see older periods, one window at a time. Session detail covers the whole session. The limit keeps live reads
 fast (see [the decision](docs/decisions/2026-12-16-live-reads-capped-at-30-days.md)).
 
 **Does it slow OpenCode down?** The plugin reads the database live in a background Worker, so a slow

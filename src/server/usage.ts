@@ -13,7 +13,7 @@ import { DbError, missingDatabase, withVersions } from "./db/errors.ts"
 import { resolvedPath } from "./db/open.ts"
 import type { SessionUsage } from "./db/readers/sessions.ts"
 import type { TotalsRead } from "./db/readers/totals.ts"
-import type { SessionInput } from "./db/readers.ts"
+import type { SessionDetailRead, SessionInput } from "./db/readers.ts"
 import { windowProblem } from "../shared/time.ts"
 import { parseRates } from "./rates.ts"
 import { rankSessions } from "./sessions.ts"
@@ -62,13 +62,12 @@ export function createUsage(opts: UsageOptions) {
     })
   }
   const rates = async () => [...parseRates(await opts.listModels().catch(() => []))]
+  const sessionInput = async (
+    req: SessionRequest,
+    window?: SessionInput["window"],
+  ): Promise<SessionInput> => ({ req, rates: await rates(), now: now(), window })
   const dataset = async (req: SessionRequest, window?: SessionInput["window"]) =>
-    read<Dataset>("session", {
-      req,
-      rates: await rates(),
-      now: now(),
-      window,
-    } satisfies SessionInput)
+    read<Dataset>("session", await sessionInput(req, window))
   return {
     close: () => client.close(),
     info: async (): Promise<Info> => {
@@ -84,7 +83,14 @@ export function createUsage(opts: UsageOptions) {
       assertWindow(from, to)
       return rankSessions(await read<SessionUsage>("sessions", { from, to }), input)
     },
-    session: async (input: SessionRequest) => summarize(await dataset(input)),
+    session: async (input: SessionRequest) => {
+      // One Worker read for both, so the detail and the slices come from the same snapshot.
+      const detail = await read<SessionDetailRead>("sessionDetail", await sessionInput(input))
+      return {
+        ...summarize(detail.dataset, input.tz),
+        slices: foldTotals(detail.slices, input.tz, "day"),
+      }
+    },
     sessionDay: async (input: SessionDayRequest) => {
       const { from, to } = input
       return summarizeDay(await dataset(input, { from, to }), from, to)

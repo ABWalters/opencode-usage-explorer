@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { TokenUsageRPC } from "../src/wire/contract.ts"
+import { SESSION_DAYS_MAX } from "../src/wire/sessions.ts"
 import { validInput, validOutput } from "./contract-kit.ts"
 
 describe("contract", () => {
@@ -19,6 +20,31 @@ describe("contract", () => {
     validInput("toolCallList", { id: "s", sort: "slowest", offset: 0, limit: 10 })
     const bad = TokenUsageRPC.methods.toolCallList.input["~standard"].validate({ id: "s" })
     expect((bad as { issues?: Array<unknown> }).issues?.length).toBeGreaterThan(0)
+  })
+
+  test("sessions take an optional zone, and a session's days are bounded", () => {
+    validInput("sessions", { from: 0, to: 1, models: [], limit: 5 })
+    validInput("sessions", { from: 0, to: 1, models: [], limit: 5, tz: "Europe/Berlin" })
+    const badZone = TokenUsageRPC.methods.sessions.input["~standard"].validate({
+      from: 0,
+      to: 1,
+      models: [],
+      limit: 5,
+      tz: 5,
+    }) as { issues?: Array<unknown> }
+    expect(badZone.issues?.length).toBeGreaterThan(0)
+
+    const day = { day: 0, tokens: 1, cost: 0 }
+    const item = { id: "s", title: "", tokens: 1, cost: 0, first: 0, last: 1, model: -1 }
+    const session = (days: Array<typeof day>) => ({
+      sessions: [{ ...item, days }],
+      total: { tokens: 1, cost: 0 },
+    })
+    validOutput("sessions", session(Array.from({ length: SESSION_DAYS_MAX }, () => day)))
+    const tooMany = TokenUsageRPC.methods.sessions.output["~standard"].validate(
+      session(Array.from({ length: SESSION_DAYS_MAX + 1 }, () => day)),
+    ) as { issues?: Array<unknown> }
+    expect(tooMany.issues?.length).toBeGreaterThan(0)
   })
 
   test("an output with an unbounded list is rejected", () => {

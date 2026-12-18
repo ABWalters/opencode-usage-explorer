@@ -10,8 +10,11 @@ const enabled = (d: SessionDetail, days = 1) =>
     .map((t) => t.id)
 
 describe("detailTabs", () => {
-  test("a one-day session with no subagents has no timeline", () => {
+  test("a one-day session with no subagents has no timeline and no By agent", () => {
     expect(enabled(make())).toEqual(["drivers", "tools"])
+  })
+  test("a session with subagents lists By agent first", () => {
+    expect(enabled(make({ agents: [{}, {}] as SessionDetail["agents"] }))[0]).toBe("agents")
   })
   test("subagents or several days enable the timeline", () => {
     expect(enabled(make({ agents: [{}, {}] as SessionDetail["agents"] }))).toContain("timeline")

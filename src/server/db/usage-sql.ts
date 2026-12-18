@@ -20,11 +20,12 @@ export const rangeParams = (r: Range) => [Math.ceil(r.from), Math.floor(r.to)]
 export const tokenCount = (path: string) => `max(0, coalesce(json_extract(m.data, '${path}'), 0))`
 
 /**
- * One row per counted message with its usage pulled out of the JSON.
+ * The CTE `m`: one row per counted message with usage, pulled out of the JSON, for the messages
+ * that `span` (a SQL condition on `m`) selects.
  * MATERIALIZED is load-bearing: without it SQLite re-parses each message's JSON for every column a
  * later GROUP BY touches, which is about 5x slower.
  */
-export const USAGE = `WITH m AS MATERIALIZED (
+export const usageCte = (span: string) => `WITH m AS MATERIALIZED (
   SELECT m.session_id AS s, m.time_created AS t,
     json_extract(m.data, '$.model.providerID') AS p, json_extract(m.data, '$.model.id') AS id,
     coalesce(json_extract(m.data, '$.agent'), '') AS agent,
@@ -35,8 +36,11 @@ export const USAGE = `WITH m AS MATERIALIZED (
     ${tokenCount("$.tokens.cache.read")} AS cacheRead,
     ${tokenCount("$.tokens.cache.write")} AS cacheWrite
   FROM ${COUNTED_FROM}
-  WHERE ${COUNTED_WHERE} AND m.time_created >= ? AND m.time_created <= ?
+  WHERE ${COUNTED_WHERE} AND ${span}
     AND json_extract(m.data, '$.tokens') IS NOT NULL)`
+
+/** The usage CTE for messages with a time in the range (two bound parameters, see `rangeParams`). */
+export const USAGE = usageCte("m.time_created >= ? AND m.time_created <= ?")
 
 /**
  * Where a tool call is stored. One form keeps an assistant message's calls inline, in

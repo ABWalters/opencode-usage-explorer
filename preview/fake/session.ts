@@ -1,5 +1,8 @@
 import { summarize, summarizeDay } from "../../src/model/summary.ts"
 import type { Dataset, Row, SessionInfo } from "../../src/model/dataset.ts"
+import type { TotalsRead } from "../../src/server/db/readers/totals.ts"
+import { foldTotals } from "../../src/server/totals.ts"
+import { QUARTER } from "../../src/shared/time.ts"
 import type { ModelInfo } from "../../src/wire/shared.ts"
 import type {
   SessionDay,
@@ -13,9 +16,32 @@ import type { Fixture, StoredRow, StoredSession } from "../fixtures/model.ts"
 import { modelInfo } from "./model.ts"
 import { titleOf } from "../../src/model/session-title.ts"
 
-/** The Session call: one root session's summary, as the server builds it from the same rows. */
+/** The Session call: one root session's summary and its day slices, as the server builds them. */
 export function sessionOf(fx: Fixture, req: SessionRequest): SessionSummary {
-  return summarize(datasetOf(fx, req))
+  const ds = datasetOf(fx, req)
+  return { ...summarize(ds, req.tz), slices: foldTotals(groupsOf(ds), req.tz, "day") }
+}
+
+/** The dataset's messages as the server's grouped slice read gives them, for the same fold. */
+function groupsOf(ds: Dataset): TotalsRead {
+  const groups = ds.rows.map((r) => ({
+    q: Math.floor(r.t / QUARTER),
+    model: ds.models[r.m]?.key ?? "",
+    agent: ds.agentNames[r.a] ?? "",
+    input: r.input,
+    output: r.output,
+    reasoning: r.reasoning,
+    cacheRead: r.cacheRead,
+    cacheWrite: r.cacheWrite,
+    cost: r.cost,
+  }))
+  const sessions = new Map<string, { agent: string; session: string }>()
+  for (const r of ds.rows) {
+    const agent = ds.agentNames[r.a] ?? ""
+    const session = ds.units[r.u]?.id ?? ""
+    sessions.set(`${agent}|${session}`, { agent, session })
+  }
+  return { groups, sessions: [...sessions.values()] }
 }
 
 /** The SessionDay call: the same rows restricted to [from, to), summarised as the server does. */

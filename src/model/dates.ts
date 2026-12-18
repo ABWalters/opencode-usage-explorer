@@ -36,9 +36,6 @@ export const shortDate = (ms: number) =>
 /** Local midnight of the Monday of the week containing `ms`, shifted by `weeks` weeks. */
 export const weekStart = (ms: number, weeks = 0) => startOfDay(ms, -weekday(ms) + 7 * weeks)
 
-/** Local date like `9 Oct`. */
-export const fmtDay = shortDate
-
 /** Local weekday and date like `Tue 17 Nov`. */
 export const dayName = (ms: number) => `${WEEKDAYS[weekday(ms)]} ${shortDate(ms)}`
 

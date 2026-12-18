@@ -81,9 +81,12 @@
   color: var(--muted);
 }
 
-/* Clear controls share the link style of the Retry control (ui/ui.css). */
-.tu .tu-clear {
-  color: var(--ink);
+/* A link-style control, as the Retry control (ui/ui.css). */
+.tu .tu-link {
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+.tu .tu-link:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { duration, elapsed, fmtMs, span } from "../src/model/duration.ts"
-import { compact, money } from "../src/model/format.ts"
+import { barShare, compact, money, niceMax } from "../src/model/format.ts"
 import { DAY, HOUR, MINUTE, SECOND } from "../src/shared/time.ts"
 
 describe("duration formats round first, then pick the unit", () => {
@@ -54,5 +54,20 @@ describe("compact and money round before choosing the unit", () => {
     expect(money(4.5)).toBe("$4.50")
     expect(money(45.25)).toBe("$45.3")
     expect(money(456.7)).toBe("$457")
+  })
+})
+
+describe("bar scale", () => {
+  test("a bar is its share of the axis maximum, capped at the chart height", () => {
+    expect(barShare(5, 10)).toBe(0.5)
+    expect(barShare(10, 10)).toBe(1)
+    expect(barShare(12, 10)).toBe(1)
+    expect(barShare(-1, 10)).toBe(0)
+    expect(barShare(3, 0)).toBe(0)
+  })
+  test("the axis maximum always holds the largest bar", () => {
+    for (const total of [0.4, 1, 1.01, 7.3, 999, 1000, 4.3e9]) {
+      expect(barShare(total, niceMax(total))).toBeLessThanOrEqual(1)
+    }
   })
 })

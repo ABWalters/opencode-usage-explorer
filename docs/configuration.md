@@ -54,9 +54,9 @@ To see the file OpenCode uses, run `opencode debug paths` and look at `db`.
 - Every read is live. It goes to the database each time you open or change a view. Nothing is
   cached on disk.
 - Reads run in a background Worker, so a slow read does not hold up the OpenCode server.
-- Totals and Sessions cover at most 30 days per read. Rolling periods are Last 24 hours, Last 7 days
-  and Last 30 days. Calendar periods are Today and This week; step back with the arrows, one day or
-  one week per read.
+- Every Totals and Sessions read covers at most 30 days. Rolling periods are Last 24 hours, Last 7
+  days and Last 30 days. Calendar periods are Today and This week. The arrows step back and forward
+  by the period's own length; "Back to now" returns to the current one.
 - Session detail covers the whole session, not a time range.
 - Only assistant messages count as usage, as in OpenCode's own stats. Compaction messages do not
   count. A fork's copied messages count once. A negative token count counts as zero.

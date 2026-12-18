@@ -8,7 +8,7 @@ import { pickServer } from "./machines.ts"
 import { createSchedule } from "./refresh.ts"
 import type { ScheduleOptions } from "./refresh.ts"
 import { createUi } from "./ui.ts"
-import type { View } from "./ui.ts"
+import type { GroupBy } from "../../model/group.ts"
 import { useCapacity } from "./use-capacity.ts"
 import { useMachines } from "./use-machines.ts"
 import { useSessions } from "./use-sessions.ts"
@@ -16,22 +16,22 @@ import { useTotals } from "./use-totals.ts"
 
 export type UsageOptions = ScheduleOptions & {
   api: UsageApi
-  /** The view on first mount; the header switches it afterwards. Defaults to Totals. */
-  view?: View
+  /** The grouping on first mount; the header switches it afterwards. Defaults to Model. */
+  group?: GroupBy
   /** The machine (server id) on first mount; the selector switches it afterwards. Defaults to local. */
   machine?: string
 }
 
 /**
  * Composes the usage state. The only module handed a `UsageApi`: it passes each request on to the
- * state that needs it, and nothing else reads the API. `view` and `machine` are read
+ * state that needs it, and nothing else reads the API. `group` and `machine` are read
  * once, at mount. Plan limits load on their own schedule: the machine does not matter to them.
  * Every refresh probes the machines, then loads the selected one's Totals for the period on
  * screen; choosing or stepping to another period loads just that period's Totals.
  */
 export function useUsage(options: UsageOptions) {
   const { api } = options
-  const ui = createUi(options.view)
+  const ui = createUi(options.group)
   const [chosen, setChosen] = createSignal<string | undefined>(options.machine)
   const fleet = useMachines(() => api.machines())
   const selected = createMemo(() => pickServer(chosen(), fleet.machines(), api.defaultServer()))
@@ -67,7 +67,8 @@ export function useUsage(options: UsageOptions) {
     if (server !== scope) {
       scope = server
       totals.reset()
-      ui.setModel(null)
+      ui.setFocus(null)
+      ui.setDay(null)
     }
     loadTotals()
   }
@@ -86,7 +87,7 @@ export function useUsage(options: UsageOptions) {
 
   createEffect(on(ui.period, () => options.visible?.() !== false && loadTotals(), { defer: true }))
 
-  /** The Sessions state, made only when the Sessions view is on screen. */
+  /** The Group by Session state, made only while that grouping is on screen. */
   const sessions = (models: Accessor<Array<ModelInfo>>, range: Accessor<Range>) => {
     // Body mounts only once a server has answered, so the selection is always set here.
     const server = selected() ?? ""
@@ -102,7 +103,6 @@ export function useUsage(options: UsageOptions) {
         models,
         range,
         metric: ui.metric,
-        model: ui.model,
         narrow: ui.narrow,
         refreshed: () => totals.data()?.now,
       },

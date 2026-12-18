@@ -13,40 +13,41 @@ export type Bucket = {
 }
 
 export type BucketTotals = Bucket & {
-  /** Metric value per model index. */
-  perModel: Array<number>
+  /** Metric value per group index (agent or model). */
+  parts: Array<number>
   total: number
 }
 
-/** One entry per bar of the range: the metric summed per model. */
+/** One entry per bar of the range: the metric summed per group, `key` giving a row's group. */
 export function bucketTotals(
   rows: Array<Slice>,
   range: Range,
   metric: Metric,
-  modelCount: number,
-  model: number | null = null,
+  groupCount: number,
+  key: (r: Slice) => number,
+  keep?: (r: Slice) => boolean,
 ): Array<BucketTotals> {
   const out = range.buckets.map((b) => ({
     ...b,
-    perModel: Array.from({ length: modelCount }, () => 0),
+    parts: Array.from({ length: groupCount }, () => 0),
     total: 0,
   }))
   let cursor = 0
   // Rows inside the range always land in a bar: the last bar ends after `range.end`.
-  for (const r of rowsIn(rows, range, model).sort((a, b) => a.t - b.t)) {
+  for (const r of rowsIn(rows, range, keep).sort((a, b) => a.t - b.t)) {
     while (cursor < out.length - 1 && r.t >= (out[cursor] as BucketTotals).end) {
       cursor++
     }
     const b = out[cursor] as BucketTotals
     const v = rowValue(r, metric)
-    b.perModel[r.m] = b.perModel[r.m] + v
+    b.parts[key(r)] = (b.parts[key(r)] ?? 0) + v
     b.total += v
   }
   return out
 }
 
-export type ModelTotals = {
-  model: number
+export type GroupTotals = {
+  group: number
   tokens: number
   input: number
   output: number
@@ -54,10 +55,14 @@ export type ModelTotals = {
   cost: number
 }
 
-/** Per-model totals for the rows. Output includes reasoning; cache is reads plus writes. Models with no activity are dropped. */
-export function modelTotals(rows: Array<Slice>, modelCount: number): Array<ModelTotals> {
-  const out: Array<ModelTotals> = Array.from({ length: modelCount }, (_, model) => ({
-    model,
+/** Per-group totals for the rows. Output includes reasoning; cache is reads plus writes. Groups with no activity are dropped. */
+export function groupTotals(
+  rows: Array<Slice>,
+  groupCount: number,
+  key: (r: Slice) => number,
+): Array<GroupTotals> {
+  const out: Array<GroupTotals> = Array.from({ length: groupCount }, (_, group) => ({
+    group,
     tokens: 0,
     input: 0,
     output: 0,
@@ -65,7 +70,10 @@ export function modelTotals(rows: Array<Slice>, modelCount: number): Array<Model
     cost: 0,
   }))
   for (const r of rows) {
-    const t = out[r.m]
+    const t = out[key(r)]
+    if (!t) {
+      continue
+    }
     t.input += r.input
     t.output += r.output + r.reasoning
     t.cache += r.cacheRead + r.cacheWrite

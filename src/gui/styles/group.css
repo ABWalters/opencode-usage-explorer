@@ -1,0 +1,121 @@
+/* Group by: the chips, the session list and a session's agent split. */
+.tu .tu-round {
+  border-radius: 50%;
+}
+.tu .tu-models td button .tu-round {
+  border-radius: 50%;
+}
+.tu .tu-stack span[data-dim] {
+  opacity: 0.22;
+}
+
+.tu .tu-focus-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px 2px 10px;
+  border-radius: 999px;
+  background: var(--accent-tint);
+  color: var(--ink);
+}
+.tu .tu-focus-chip i {
+  width: 8px;
+  height: 8px;
+  flex: none;
+}
+.tu .tu-focus-chip button {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: var(--accent-text);
+}
+.tu .tu-focus-chip button:hover {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+/* Sessions: top-level sessions only, one line each. */
+.tu .tu-sessions td {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.tu .tu-rank {
+  width: 14px;
+  flex: none;
+  color: var(--muted);
+  text-align: right;
+}
+.tu .tu-models td button.tu-sess {
+  width: 100%;
+  gap: 10px;
+  text-align: left;
+}
+.tu .tu-sessions .tu-share-bar {
+  width: 120px;
+}
+.tu .tu-sessions td:has(.tu-share-bar) {
+  padding-right: 0;
+}
+.tu .tu-sessions td.tu-num {
+  padding-left: 12px;
+}
+
+/* A session's usage by agent: name, bar, value, share. */
+.tu .tu-agentsplit {
+  display: grid;
+  gap: 6px;
+}
+.tu .tu-agentrow {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 64px 40px;
+  align-items: center;
+  gap: 12px;
+}
+.tu .tu-agentrow .tu-share-bar {
+  display: block;
+  width: auto;
+  margin: 0;
+}
+.tu .tu-agentname {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--ink);
+}
+.tu .tu-agentname i {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+}
+
+@container (max-width: 640px) {
+  .tu .tu-legend {
+    display: none;
+  }
+  .tu .tu-sessions .tu-share-bar {
+    width: 64px;
+  }
+  .tu .tu-agentrow {
+    grid-template-columns: 80px minmax(0, 1fr) 56px 36px;
+    gap: 8px;
+  }
+}
+
+.tu .tu-explorer {
+  display: grid;
+  gap: 28px;
+}
+
+.tu .tu-head-left h2 {
+  white-space: nowrap;
+}
+.tu .tu-head-left .tu-hint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tu .tu-section-head .tu-head-left {
+  min-width: 0;
+}

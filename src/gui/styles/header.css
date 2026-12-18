@@ -1,5 +1,5 @@
-/* The top row: Mode and the machine at the left, the plan limits ring at the right edge of the same
-   column. Mode, machine and ring share one row down to 420 px. */
+/* The top row: Group by and the machine at the left, the plan limits ring at the right edge of the same
+   column. Group by, machine and ring share one row down to 420 px. */
 .tu .tu-top {
   display: flex;
   align-items: center;
@@ -22,15 +22,25 @@
   margin-right: calc(-1 * var(--ring-overhang));
 }
 
-/* The mode switch: a segmented pill (ui/ui.css) of fixed width, in the header's padding. */
+/* The Group by control: a label, then a segmented pill (ui/ui.css) of equal slots sized to the
+   longest word. */
+.tu .tu-label {
+  color: var(--muted);
+}
 .tu .tu-mode {
-  width: var(--tu-pill);
+  width: max-content;
+  grid-auto-columns: 1fr;
   flex: none;
 }
-/* The two labels size to their words, as before the shared pill: no ellipsis in the header. */
 .tu .tu-mode > button {
   min-width: auto;
-  padding: 2px 8px;
+  padding: 2px 12px;
   overflow: visible;
   text-overflow: clip;
+}
+
+@container (max-width: 640px) {
+  .tu .tu-label {
+    display: none;
+  }
 }

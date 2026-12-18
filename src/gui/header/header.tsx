@@ -1,18 +1,16 @@
 import { Show } from "solid-js"
+import { GROUPS } from "../../model/group.ts"
 import { PlanRing } from "../capacity/plan-ring.tsx"
+import { GROUP_BY, GROUP_LABEL } from "../copy/group.ts"
 import { MachineSelect } from "../machine/select.tsx"
-import type { View } from "../state/ui.ts"
 import type { Usage } from "../state/use-usage.ts"
 import { Segmented } from "./segmented.tsx"
 
-const VIEWS: Array<{ id: View; label: string }> = [
-  { id: "totals", label: "Totals" },
-  { id: "sessions", label: "Sessions" },
-]
+const OPTIONS = GROUPS.map((id) => ({ id, label: GROUP_LABEL[id] }))
 
 /**
- * One row, one column: Mode and the machine at the left, the plan limits ring at the right edge.
- * Mode is hidden while the selected machine is offline (`controls` false); the ring always shows.
+ * One row, one column: Group by and the machine at the left, the plan limits ring at the right edge.
+ * Group by is hidden while the selected machine is offline (`controls` false); the ring always shows.
  */
 export function Header(props: { usage: Usage; controls: boolean }) {
   const { ui, machines, selected, pick, capacity } = props.usage
@@ -20,7 +18,8 @@ export function Header(props: { usage: Usage; controls: boolean }) {
     <header class="tu-top">
       <div class="tu-top-left">
         <Show when={props.controls}>
-          <Segmented label="Mode" options={VIEWS} value={ui.view()} onPick={ui.setView} />
+          <span class="tu-label">{GROUP_BY}</span>
+          <Segmented label={GROUP_BY} options={OPTIONS} value={ui.group()} onPick={ui.setGroup} />
         </Show>
         <Show when={machines().length > 1}>
           <MachineSelect machines={machines()} selected={selected()} onPick={pick} />

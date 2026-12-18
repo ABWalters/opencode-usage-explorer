@@ -10,7 +10,7 @@ export const readSession = (
   req: SessionRequest,
   rates: Map<string, Rate>,
   now: number,
-) => summarize(sessionDataset(db, req, rates, now))
+) => summarize(sessionDataset(db, req, rates, now), req.tz)
 
 /** One day of a session's detail. */
 export function readSessionDay(

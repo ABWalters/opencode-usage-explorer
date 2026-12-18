@@ -1,0 +1,70 @@
+/* The loading animation over the chart: token blocks fall into each column and stack into bars. */
+.tu .tu-chart[data-loading] .tu-stack {
+  opacity: 0.18;
+}
+.tu .tu-stack {
+  transition: opacity 0.15s ease;
+}
+.tu .tu-tokens {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  height: var(--plot-h);
+  pointer-events: none;
+}
+.tu .tu-tokens-col {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  padding: 0 clamp(1px, 12%, 6px);
+  overflow: hidden;
+}
+.tu .tu-tokens i {
+  display: block;
+  flex: none;
+  height: 10px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 72%, var(--bg));
+  opacity: 0;
+  animation: tu-token-drop 2.8s infinite both;
+  animation-delay: calc(var(--r) * 130ms + var(--c) * 55ms);
+}
+.tu .tu-tokens i:nth-child(even) {
+  background: color-mix(in srgb, var(--accent) 42%, var(--bg));
+}
+@keyframes tu-token-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--plot-h)));
+    animation-timing-function: cubic-bezier(0.5, 0, 1, 0.6);
+  }
+  6% {
+    opacity: 1;
+  }
+  15% {
+    transform: translateY(0);
+    animation-timing-function: ease-out;
+  }
+  18% {
+    transform: translateY(-3px);
+    animation-timing-function: ease-in;
+  }
+  21%,
+  80% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  90%,
+  100% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tu .tu-tokens i {
+    animation: none;
+    opacity: 0.45;
+  }
+}

@@ -72,3 +72,7 @@ export function niceMax(value: number) {
   const step = [1, 2, 2.5, 5].find((s) => s * unit >= value) ?? 10
   return step * unit
 }
+
+/** A bar's height as a share of the chart, from 0 to 1: a bar never climbs past the axis maximum. */
+export const barShare = (total: number, max: number) =>
+  max > 0 ? Math.min(1, Math.max(0, total / max)) : 0

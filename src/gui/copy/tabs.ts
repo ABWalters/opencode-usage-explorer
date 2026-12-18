@@ -1,6 +1,7 @@
 import type { DetailTab } from "../../model/detail-tabs.ts"
 
 export const TAB_LABEL: Record<DetailTab, string> = {
+  agents: "By agent",
   drivers: "Cost drivers",
   timeline: "Timeline",
   tools: "Tool calls",

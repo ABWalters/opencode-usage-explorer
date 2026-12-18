@@ -1,6 +1,8 @@
 import type { SessionListItem } from "../wire/sessions.ts"
+import { dayList } from "./session-days.ts"
+import type { DayUsage } from "./session-days.ts"
 
-/** One root session's usage in a range, with what it spent per model. */
+/** One root session's usage in a range, with what it spent per model and per local day. */
 export type SessionTally = {
   id: string
   title: string
@@ -9,6 +11,8 @@ export type SessionTally = {
   first: number
   last: number
   perModel: Map<string, { tokens: number; cost: number }>
+  /** Keyed by the local day's start, ms. */
+  days: Map<number, DayUsage>
 }
 
 /**
@@ -37,6 +41,7 @@ export function topSessions(tallies: Array<SessionTally>, models: Array<string>,
         first: t.first,
         last: t.last,
         model: top ? models.indexOf(top) : -1,
+        days: dayList(t.days),
       })
     }
     return all.length

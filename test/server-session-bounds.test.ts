@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { AGENTS_KEEP, keptAgents } from "../src/model/bound.ts"
 import { readSession, readSessionDay } from "./session-kit.ts"
+import { sessionAt } from "./usage-kit.ts"
 import type { AgentRow } from "../src/wire/session.ts"
 import { AGENTS_MAX, DAYS_MAX, IDLE_MAX } from "../src/wire/session.ts"
 import { bytesOf, RESPONSE_MAX_BYTES, validOutput } from "./contract-kit.ts"
@@ -102,9 +103,10 @@ describe("the bounds of a session that is larger than the lists", () => {
     expect(detail.idle.length).toBeLessThanOrEqual(IDLE_MAX)
   })
 
-  test("the summary validates against the contract and stays under the response budget", () => {
-    validOutput("session", summary)
-    expect(bytesOf(summary)).toBeLessThan(RESPONSE_MAX_BYTES)
+  test("the summary validates against the contract and stays under the response budget", async () => {
+    const full = await sessionAt(db, 1, { id: "root", ...MODELS })
+    validOutput("session", full)
+    expect(bytesOf(full)).toBeLessThan(RESPONSE_MAX_BYTES)
   })
 
   test("a day of the same tree is bounded too", () => {
