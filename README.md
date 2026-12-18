@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>See where your OpenCode tokens and dollars went, and how much Claude and Codex subscription is left.</b><br>
-  Per model, per session, per tool call. A side panel for OpenCode Desktop.
+  Per model, per session, per tool call. A Rune panel for OpenCode Desktop.
 </p>
 
 <p align="center">
@@ -10,7 +10,7 @@
   <a href="https://www.npmjs.com/package/opencode-usage-explorer"><img alt="npm downloads" src="https://img.shields.io/npm/dm/opencode-usage-explorer?style=flat-square"></a>
   <a href="https://github.com/ABWalters/opencode-usage-explorer/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/ABWalters/opencode-usage-explorer?style=flat-square"></a>
   <a href="./LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-yellow?style=flat-square"></a>
-  <img alt="OpenCode 2.x" src="https://img.shields.io/badge/OpenCode-2.x%20only-blue?style=flat-square">
+  <img alt="OpenCode 2.6.4" src="https://img.shields.io/badge/OpenCode-2.6.4-blue?style=flat-square">
 </p>
 
 <p align="center">
@@ -25,18 +25,37 @@
 
 ## Install
 
+Build this checkout before installing it:
+
 ```sh
-opencode plugin add opencode-usage-explorer
+pnpm install --frozen-lockfile
+pnpm build
 ```
 
-Restart OpenCode Desktop, open a session and press `ctrl+cmd+U` (`ctrl+alt+U` on Linux and Windows).
-Or run **Open token usage** from the command palette. The panel also has a launcher on the New tab
-page and in the **+** menu.
+Add the checkout path to `plugins` in `opencode.json` or `opencode.jsonc`:
 
-> **OpenCode 2.x only.** Usage Explorer is written for the V2 plugin API (`@opencode/plugin` 2.x)
-> and has no V1 build. See [Supported OpenCode](#supported-opencode). The side panel needs **OpenCode Desktop**: GUI plugins
-> do not load in the terminal UI or in a plain `opencode serve` web page. The server half (the data
-> RPC) works in any 2.x server.
+```json
+{
+  "plugins": ["/path/to/opencode-usage-explorer"]
+}
+```
+
+The package exposes its Rune plugin through `./gui-experimental`. OpenCode
+Desktop discovers it and asks you to enable **OpenCode Usage Explorer** with
+the `embeds` and `server-rpc` permissions. Review and allow those permissions,
+then restart Desktop. Open a session and run **Open token usage** from the
+command palette or press `ctrl+cmd+U` on macOS and `ctrl+alt+U` on
+Linux/Windows.
+
+For a direct folder install, copy the built `gui` directory contents
+(`plugin.toml`, `init.js`, and `bundle.js`) into
+`$XDG_DATA_HOME/rune-opencode.stable/plugins/token-usage/` (default:
+`~/.local/share/rune-opencode.stable/plugins/token-usage/`). Desktop asks for the
+same trust approval on its next launch. This installs only the Rune panel; the
+server part must also be loaded from the package through the OpenCode `plugins`
+configuration shown above.
+
+This checkout has not been published as an installable package.
 
 ## What you get
 
@@ -76,21 +95,37 @@ page and in the **+** menu.
 
 ## Supported OpenCode
 
-Usage Explorer supports the latest OpenCode release only. At the time of writing that is
-OpenCode 2.4.2, with database migration `20261209143635_add_env_secret`.
+This Rune package targets OpenCode Desktop 2.6.4 (Rune contract 1.22) and the
+matching `@opencode/plugin` 2.6.4 server API. Other releases are not verified.
 
 If your OpenCode database does not match what the plugin reads, the panel shows one message in
 place of the data. It names the missing item. Plan limits keep working.
 
-The GUI is loaded by the export name `./gui-experimental`, which OpenCode loads. The plugin also
-uses experimental OpenCode host APIs, so a change in OpenCode can break the panel.
+The GUI loads from the package export `./gui-experimental`, which points to
+`gui/plugin.toml`. The bundled view makes no network, credential, or database
+calls. The host brokers only named `token-usage.data` RPC operations through
+the selected connected server.
 
 |                                          |                                                            |
 | ---------------------------------------- | ---------------------------------------------------------- |
-| OpenCode 2.x Desktop (latest release)    | Full panel                                                 |
-| OpenCode 2.x server (any client)         | Data RPC only (`token-usage.data`)                         |
-| Older OpenCode releases and OpenCode 1.x | Not supported                                              |
+| OpenCode Desktop 2.6.4                  | Target Rune panel; runtime proof pending                   |
+| OpenCode server 2.6.4 (any client)      | Data RPC target; runtime proof pending                     |
+| Other releases and OpenCode 1.x         | Not verified / not supported                               |
 | Runtime                                  | The OpenCode server (Bun). Database reads run in a Worker. |
+
+### Recovery
+
+- **Plugin is not listed:** confirm Desktop is 2.6.4, rebuild with `pnpm build`,
+  and restart Desktop.
+- **Trust prompt appears again:** Desktop asks again when a plugin file changes.
+  Review the listed `embeds` and `server-rpc` permissions and approve the new
+  files.
+- **Blank or unavailable panel:** close and reopen the panel. If it stays
+  blank, restart Desktop and check the plugin entry under Settings → Extensions
+  → Plugins.
+- **No usage data:** confirm the server has loaded this package and the selected
+  machine is connected. The embed reports server and schema errors without
+  reading a database itself.
 
 ## Configuration
 
@@ -160,8 +195,8 @@ opencode api post "/api/rpc/token-usage.data/totals?location[directory]=$HOME" -
 
 ```sh
 pnpm install
-pnpm dev             # rebuild gui-experimental.cjs on save
-pnpm build           # build the GUI bundle
+pnpm dev             # build the Rune package
+pnpm build           # build gui/bundle.js from the Solid view
 pnpm typecheck
 pnpm test            # bun test, TZ=UTC
 pnpm check           # typecheck, oxlint, oxfmt --check, fallow and the ownership check
@@ -170,7 +205,8 @@ pnpm preview-api     # same harness on your real database, served on :5192
 ```
 
 Load a local checkout with `"plugins": ["/path/to/opencode-usage-explorer"]` in `opencode.jsonc`. Layout:
-`index.ts` (server entry), `gui.tsx` (GUI entry), `src/wire/contract.ts` (RPC), `src/shared/` (constants and
+`index.ts` (server entry), `gui/plugin.toml` and `gui/init.js` (Rune entry and host bridge),
+`src/gui/rune-app.tsx` (embedded Solid entry), `src/wire/contract.ts` (RPC), `src/shared/` (constants and
 helpers, no imports), `src/wire/` (schemas for each call), `src/model/` (pure logic, no I/O),
 `src/server/` (RPC, options, plan limits), `src/server/db/` (the only code that reads the database), `src/gui/` (panel), `src/gui/ui/` (shared building blocks), `src/fleet/` (machine
 selection), `preview/` (harness). Behaviour is specified in [`docs/specs/`](docs/specs/index.md), decisions in

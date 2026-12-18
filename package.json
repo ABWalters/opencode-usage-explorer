@@ -30,21 +30,21 @@
   "packageManager": "pnpm@12.21.0",
   "files": [
     "index.ts",
-    "gui-experimental.cjs",
     "src",
     "!src/**/*.test.*",
-    "!src/gui",
+    "gui",
+    "!gui/usage.raw.js",
     "LICENSE",
     "README.md"
   ],
   "exports": {
     ".": "./index.ts",
     "./rpc": "./src/wire/contract.ts",
-    "./gui-experimental": "./gui-experimental.cjs"
+    "./gui-experimental": "./gui/plugin.toml"
   },
   "scripts": {
-    "build": "vite build",
-    "dev": "vite build --watch",
+    "build": "vite build --config rune.vite.config.ts && bun scripts/package-rune.ts",
+    "dev": "pnpm build",
     "typecheck": "tsc --noEmit",
     "test": "TZ=UTC bun test",
     "preview": "vite --config preview/vite.config.ts",
@@ -69,7 +69,7 @@
   },
   "devDependencies": {
     "@cloudflare/oxlint-config": "0.3.0",
-    "@opencode/plugin": "2.3.2",
+    "@opencode/plugin": "2.6.4",
     "@types/bun": "^1.4.4",
     "fallow": "3.58.0",
     "oxfmt": "0.83.0",

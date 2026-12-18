@@ -37,7 +37,7 @@ export function UsageView(props: UsageViewProps) {
     <div
       class="tu-wrap"
       ref={ui.observe}
-      style={props.font ? { "--tu-font": props.font } : undefined}
+      style={props.font?.trim() ? { "--tu-font": `${props.font}, var(--tu-mono)` } : undefined}
     >
       <div class="tu" data-narrow={ui.narrow() || undefined}>
         <Header usage={usage} controls={!usage.offline()} />
