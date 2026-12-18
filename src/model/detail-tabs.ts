@@ -1,14 +1,21 @@
 import type { SessionDetail } from "./session-detail.ts"
 
-export type DetailTab = "agents" | "drivers" | "timeline" | "tools"
+export type DetailTab = "breakdown" | "drivers" | "timeline" | "tools"
 
 export type TabState = { id: DetailTab; enabled: boolean }
 
-/** Which tabs the session detail offers, and whether each has anything to show. */
-export function detailTabs(d: SessionDetail, dayCount: number): Array<TabState> {
+/**
+ * Which tabs the session detail offers, and whether each has anything to show. `breakdown` says
+ * the session used more than one model or agent (see `breakdownShown`).
+ */
+export function detailTabs(
+  d: SessionDetail,
+  dayCount: number,
+  breakdown: boolean,
+): Array<TabState> {
   return [
-    // By agent comes first, and only exists for a session that dispatched subagents.
-    { id: "agents", enabled: d.agents.length > 1 },
+    // Breakdown comes first, and only exists for a session that used more than one model or agent.
+    { id: "breakdown", enabled: breakdown },
     { id: "drivers", enabled: d.tokens > 0 || d.cost > 0 },
     { id: "timeline", enabled: dayCount > 1 || d.agents.length > 1 },
     { id: "tools", enabled: d.tools.length > 0 },

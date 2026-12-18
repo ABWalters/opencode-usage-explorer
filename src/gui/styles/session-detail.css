@@ -49,6 +49,10 @@
   font-size: 28px;
   line-height: 1.2;
 }
+/* The whole session's value sits on its own line under a day's total. */
+.tu .tu-detail-whole {
+  flex-basis: 100%;
+}
 .tu .tu-split {
   display: flex;
   gap: 2px;

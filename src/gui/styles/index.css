@@ -12,6 +12,7 @@
 @import "./models-table.css";
 @import "./group.css";
 @import "./model-view.css";
+@import "./session-map.css";
 @import "./token-stack.css";
 @import "./session-detail.css";
 @import "./session-tabs.css";

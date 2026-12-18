@@ -1,6 +1,6 @@
 # One group-by panel replaces the Totals and Sessions views
 
-2026-12-17 · amends [Every read is live and covers at most 30 days](2026-12-16-live-reads-capped-at-30-days.md) · specs [docs/specs/group-by.md](../specs/group-by.md), [totals.md](../specs/totals.md), [session-detail.md](../specs/session-detail.md) · design [docs/design/usage-views/](../design/usage-views/README.md)
+2026-12-17 · amends [Every read is live and covers at most 30 days](2026-12-16-live-reads-capped-at-30-days.md) · amended by [Group by is Model or Session, and agents live in the Model view](2026-12-17-model-session-views.md) · specs [docs/specs/group-by.md](../specs/group-by.md), [totals.md](../specs/totals.md), [session-detail.md](../specs/session-detail.md) · design [docs/design/usage-views/](../design/usage-views/README.md)
 
 ## Decision
 

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { agentColor } from "../src/gui/ui/model-color.ts"
 import { bucketTotals, groupTotals } from "../src/model/buckets.ts"
-import { agentOf, dayValues, modelOf, sessionBars } from "../src/model/group.ts"
+import { agentOf, modelOf } from "../src/model/group.ts"
 import { rangeFor } from "../src/model/range.ts"
 import { rowsIn } from "../src/model/rows.ts"
 import { at, NOW, row } from "./fixtures.ts"
@@ -54,25 +54,6 @@ describe("groupTotals", () => {
     expect(a).toMatchObject({ group: 2, tokens: 25, input: 11, output: 5, cache: 9, cost: 1.5 })
     expect(b).toBeUndefined()
     expect(groupTotals(some, 2, modelOf).map((g) => g.group)).toEqual([0, 1])
-  })
-})
-
-describe("sessionBars", () => {
-  const bars = bucketTotals(rows, rangeFor("calendar", "week", NOW), "tokens", 1, () => 0)
-  const days = [{ start: bars[1]?.start ?? 0, value: 40 }]
-  test("a daily bar takes the selected session's day, the rest is the remainder", () => {
-    const out = sessionBars(bars, days, 0.1, false)
-    expect(out[1]?.parts).toEqual([40, 110])
-    expect(out[0]?.parts).toEqual([0, 1000])
-  })
-  test("an hourly bar takes the session's share of the whole range", () => {
-    const hourly = bucketTotals(rows, rangeFor("calendar", "day", NOW), "tokens", 1, () => 0)
-    const bar = sessionBars(hourly, [], 0.5, true)[9]
-    expect(bar?.parts).toEqual([(bar?.total ?? 0) / 2, (bar?.total ?? 0) / 2])
-  })
-  test("dayValues picks the metric", () => {
-    const d = { start: 5, tokens: 7, cost: 2 } as never
-    expect(dayValues([d], "cost")).toEqual([{ start: 5, value: 2 }])
   })
 })
 

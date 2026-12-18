@@ -18,12 +18,14 @@ export function FilterLine(props: {
   whole: number
   metric: Metric
   loading?: boolean
+  /** Shown with nothing selected; defaults to the Model view's hint. */
+  hint?: string
 }) {
   return (
     <div class="tu-filter" data-loading={props.loading || undefined}>
       <Show
         when={props.day !== undefined || props.focus}
-        fallback={<span class="tu-dim">{FILTER_HINT}</span>}
+        fallback={<span class="tu-dim">{props.hint ?? FILTER_HINT}</span>}
       >
         <Show when={props.day}>
           {(d) => (

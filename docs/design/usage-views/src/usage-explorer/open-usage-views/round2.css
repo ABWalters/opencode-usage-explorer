@@ -1,0 +1,347 @@
+/* Round 2 · the lens after review. Prefix r2-. Tokens and type from the plugin (.tu). */
+.tu .r2-label {
+  color: var(--muted);
+}
+
+/* A step loads: old figures dim to the plugin's 0.55; the bars fade under the token stack. */
+.tu .r2-hero,
+.tu .r2-body,
+.tu .r2-filter {
+  transition: opacity 0.15s ease;
+}
+.tu .r2-hero[data-loading],
+.tu .r2-body[data-loading],
+.tu .r2-filter[data-loading] {
+  opacity: 0.55;
+}
+.tu .tu-chart[data-loading] .uv-stack {
+  opacity: 0.18;
+}
+.tu .r2-bars > .ld-stack {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+}
+
+/* The filter line: body-size text, 28 px chips with a 24 px clear target. Fixed height. */
+.tu .r2-filter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  min-height: 30px;
+  margin-top: -10px;
+  font-size: 13px;
+}
+.tu .r2-filter-hint {
+  color: var(--muted);
+}
+.tu .r2-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 3px 0 12px;
+  border-radius: 999px;
+  background: var(--accent-tint);
+  color: var(--ink);
+  font-weight: 600;
+}
+.tu .r2-chip button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--accent-text);
+  font-size: 15px;
+  line-height: 1;
+}
+.tu .r2-chip button:hover {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.tu .r2-chip-day {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.tu .r2-filter-share {
+  color: var(--text);
+}
+.tu .r2-filter-share b {
+  color: var(--ink);
+}
+
+/* Day columns are buttons: hover lifts one, a pick keeps the accent, the rest step back. */
+.tu .r2-col {
+  position: relative;
+  padding: 0;
+  border-radius: 4px 4px 0 0;
+  cursor: pointer;
+}
+.tu .r2-col .uv-stack {
+  border-radius: 4px 4px 0 0;
+  transition: opacity 0.12s ease;
+}
+.tu .r2-col:hover .uv-stack,
+.tu .r2-col[data-hover] .uv-stack {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.tu .r2-col[data-picked] .uv-stack {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.tu .r2-col[data-picked] .uv-x {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+.tu .r2-col[data-off] .uv-stack {
+  opacity: 0.35;
+}
+.tu .r2-col[data-off][data-hover] .uv-stack {
+  opacity: 0.8;
+}
+.tu .r2-col:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* The hover preview, beside its bar. */
+.tu .r2-tip {
+  top: 12px;
+  left: calc(100% - 2px);
+  z-index: 5;
+  display: grid;
+  gap: 6px;
+  width: 232px;
+  padding: 12px 14px;
+  text-align: left;
+  pointer-events: none;
+}
+.tu .r2-tip[data-flip] {
+  left: auto;
+  right: calc(100% - 2px);
+}
+.tu .r2-tip-head {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink);
+}
+.tu .r2-tip-row {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto 4ch;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+}
+.tu .r2-tip-row .uv-sq,
+.tu .r2-tip-row .uv-dot {
+  width: 8px;
+  height: 8px;
+}
+.tu .r2-tip-foot {
+  padding-top: 6px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+}
+
+/* Tables: the name column takes the slack; rows are clickable. */
+.tu .r2-rows {
+  width: 100%;
+}
+.tu .r2-rows tbody td:first-child {
+  width: 100%;
+}
+.tu .r2-rows tbody tr {
+  cursor: pointer;
+}
+.tu .r2-rows tbody tr:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.tu .r2-share {
+  white-space: nowrap;
+}
+.tu .r2-share .tu-share-bar {
+  width: 96px;
+}
+.tu .r2-share .tu-dim {
+  display: inline-block;
+  width: 4ch;
+  margin-left: 8px;
+  text-align: right;
+}
+.tu .r2-body {
+  display: grid;
+  gap: 32px;
+}
+.tu .r2-rows tbody tr[data-selected] td {
+  color: var(--ink);
+  font-weight: 700;
+}
+.tu .r2-rows tbody tr[data-selected] td:first-child {
+  box-shadow:
+    -10px 0 0 var(--raise),
+    inset 3px 0 0 var(--c);
+  padding-left: 10px;
+}
+
+/* A selected day puts its donut beside the lead table, which is its legend. */
+.tu .r2-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 28px;
+}
+.tu .r2-table[data-donut] .r2-split {
+  grid-template-columns: 150px minmax(0, 1fr);
+}
+.tu .r2-donut {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 150px;
+  height: 150px;
+  margin: 0;
+}
+.tu .r2-donut svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(0deg);
+}
+.tu .r2-donut circle {
+  fill: none;
+  stroke-width: 13;
+}
+.tu .r2-donut .r2-donut-track {
+  stroke: var(--l0);
+}
+.tu .r2-donut circle[data-dim] {
+  opacity: 0.22;
+}
+.tu .r2-donut figcaption {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+.tu .r2-donut figcaption b {
+  color: var(--ink);
+  font-size: 18px;
+}
+
+/* Session view: a slim day strip, then the map, then the opened session. */
+.tu .r2-strip-wrap {
+  display: grid;
+  gap: 12px;
+}
+.tu .r2-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+}
+.tu .r2-strip-day {
+  display: grid;
+  grid-template-rows: 44px auto;
+  padding: 0;
+  cursor: pointer;
+}
+.tu .r2-strip-bar {
+  display: flex;
+  align-items: flex-end;
+  padding: 0 4px;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 4px 4px 0 0;
+}
+.tu .r2-strip-bar i {
+  display: block;
+  width: 100%;
+  min-height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: color-mix(in srgb, var(--ink) 34%, var(--bg));
+}
+.tu .r2-strip-day:hover .r2-strip-bar {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.tu .r2-strip-day[data-picked] .r2-strip-bar {
+  background: var(--accent-tint);
+}
+.tu .r2-strip-day[data-picked] .r2-strip-bar i {
+  background: var(--accent);
+}
+.tu .r2-strip-day[data-picked] .uv-x {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+.tu .r2-strip-day[data-off] .r2-strip-bar i {
+  opacity: 0.45;
+}
+.tu .r2-map {
+  display: grid;
+  gap: 10px;
+  margin-top: -6px;
+}
+.tu .r2-map .tu-field-note {
+  margin: 0;
+}
+.tu .tu-block.r2-rest {
+  border-style: dashed;
+  background: var(--raise);
+  color: var(--text);
+  cursor: default;
+}
+/* Hovering a strip day: that bar darkens; the map lights the day's sessions, the rest fade. */
+.tu .r2-strip-day[data-hover] .r2-strip-bar {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.tu .r2-strip-day[data-hover] .r2-strip-bar i {
+  background: color-mix(in srgb, var(--ink) 62%, var(--bg));
+}
+.tu .r2-strip-now {
+  color: var(--text);
+}
+.tu .r2-strip-now b {
+  color: var(--ink);
+}
+.tu .tu-block {
+  transition: opacity 0.12s ease;
+}
+.tu .tu-block[data-lit] {
+  background: color-mix(in srgb, var(--c) 34%, var(--bg));
+}
+.tu .tu-block[data-dim] {
+  opacity: 0.3;
+}
+
+/* The opened session: the plugin's detail; its Breakdown tab is the Model view's block. */
+.tu .r2-detail {
+  row-gap: 14px;
+}
+.tu .r2-breakdown {
+  gap: 32px;
+  padding-top: 6px;
+}
+
+@container (max-width: 640px) {
+  .tu .r2-label {
+    display: none;
+  }
+  .tu .r2-table[data-donut] .r2-split {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 14px;
+  }
+  .tu .r2-share .tu-share-bar {
+    width: 48px;
+  }
+  .tu .r2-tip {
+    width: 200px;
+  }
+  .tu .r2-filter {
+    font-size: 12px;
+  }
+}

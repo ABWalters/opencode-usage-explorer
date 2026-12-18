@@ -1,0 +1,173 @@
+/* Session view: a slim day strip, then the block map of the largest sessions. */
+
+/* The strip: one bar per day (or hour) of the period, each a button. The explorer's one column may
+   shrink to the panel: an auto column would grow to the strip's widest content, which is wider. */
+.tu .tu-explorer {
+  grid-template-columns: minmax(0, 1fr);
+}
+.tu .tu-days-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+/* The head stays one line whatever the panel width: the hovered text ellipsises rather than
+   wrapping, so the bars never move under the pointer. */
+.tu .tu-days-wrap > .tu-section-head {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.tu .tu-days-wrap > .tu-section-head h2 {
+  flex: none;
+  white-space: nowrap;
+}
+.tu .tu-days-head-note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Tracks may shrink below a label's width (minmax 0): a 30-day strip at a narrow panel keeps every
+   day inside the panel. The labels thin out in the component, so no bar is ever pushed out.
+   Its own class: `.tu-days` is the Daily view's ribbon, with a wider gap. */
+.tu .tu-days-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.tu .tu-days-day {
+  display: grid;
+  grid-template-rows: 44px auto;
+  gap: 6px;
+  /* A button in a grid shrinks to its content, so fill the track explicitly. */
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.tu .tu-days-day[data-static] {
+  cursor: default;
+}
+.tu .tu-days-bar {
+  display: flex;
+  align-items: flex-end;
+  padding: 0 4px;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 4px 4px 0 0;
+}
+.tu .tu-days-bar i {
+  display: block;
+  width: 100%;
+  min-height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: color-mix(in srgb, var(--ink) 34%, var(--bg));
+}
+/* A label may be wider than its bar: it is centred on the bar and the labels' cadence keeps
+   neighbours apart, so it is never clipped. The button's own box stays the bar's track. */
+.tu .tu-days-x {
+  justify-self: center;
+  width: max-content;
+  font-size: 12px;
+  text-align: center;
+  white-space: nowrap;
+}
+.tu .tu-days-day:not([data-static]):hover .tu-days-bar {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+/* Hovering a strip day: its bar darkens. The map lights that day's sessions. Placed before the
+   picked rules, so a picked bar keeps the accent while the pointer is on it. */
+.tu .tu-days-day[data-hover] .tu-days-bar i {
+  background: color-mix(in srgb, var(--ink) 62%, var(--bg));
+}
+.tu .tu-days-day[data-picked] .tu-days-bar {
+  background: var(--accent-tint);
+}
+.tu .tu-days-day[data-picked] .tu-days-bar i {
+  background: var(--accent);
+}
+.tu .tu-days-day[data-picked] .tu-days-x {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+.tu .tu-days-day[data-off] .tu-days-bar i {
+  opacity: 0.45;
+}
+
+/* The block map: a note, then the field of blocks sized by the metric. */
+.tu .tu-field-note {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  margin: 0 0 10px;
+  /* One line whatever the notice does: the text ellipsises rather than wrapping under it. */
+  white-space: nowrap;
+}
+.tu .tu-field-note-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tu .tu-field {
+  position: relative;
+  width: 100%;
+}
+.tu .tu-block {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--c);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--c) 20%, var(--bg));
+  color: var(--ink);
+  text-align: center;
+  overflow: hidden;
+  transition: opacity 0.12s ease;
+}
+.tu .tu-block:hover {
+  background: color-mix(in srgb, var(--c) 34%, var(--bg));
+}
+.tu .tu-block[data-selected] {
+  background: color-mix(in srgb, var(--c) 42%, var(--bg));
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+/* A hovered day lights its sessions; the others fade. */
+.tu .tu-block[data-lit] {
+  background: color-mix(in srgb, var(--c) 34%, var(--bg));
+}
+.tu .tu-block[data-dim] {
+  opacity: 0.3;
+}
+/* The day's usage outside the drawn sessions: dashed, grey, and not clickable. */
+.tu .tu-block-rest {
+  border-style: dashed;
+  background: var(--raise);
+  color: var(--text);
+  cursor: default;
+}
+.tu .tu-block-title {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--ink);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.tu .tu-block-date {
+  font-size: 11px;
+  /* Blocks are tinted with the model colour, so their text leans on ink, not the grey tokens. */
+  color: color-mix(in srgb, var(--ink) 88%, var(--bg));
+}

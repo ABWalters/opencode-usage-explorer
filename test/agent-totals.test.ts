@@ -1,6 +1,4 @@
 import { describe, expect, test } from "bun:test"
-import { summarize } from "../src/model/summary.ts"
-import { sessionDataset } from "../src/server/db/readers/session.ts"
 import { UNKNOWN_AGENT } from "../src/model/agent-key.ts"
 import { fixture, opus, small, tokens, tree } from "./server-fixture.ts"
 import { sessionsAt, totalsAt } from "./usage-kit.ts"
@@ -63,18 +61,5 @@ describe("sessions list with subagents", () => {
     const { sessions } = await sessionsAt(tree(), 10_000, all)
     expect(sessions.map((s) => s.id).sort()).toEqual(["other", "root"])
     expect(sessions.find((s) => s.id === "root")?.cost).toBe(1 + 2 + 3)
-  })
-})
-
-describe("session detail by agent", () => {
-  test("splits the tree by the agent on each message", () => {
-    const ds = sessionDataset(tree(), { id: "root", models: [] }, new Map(), 9999)
-    const split = summarize(ds).detail?.split
-    expect(split?.map((s) => [s.agent, s.cost]).sort()).toEqual([
-      ["build", 1],
-      ["explore", 3],
-      ["worker", 2],
-    ])
-    expect(split?.reduce((n, s) => n + s.cost, 0)).toBe(6)
   })
 })

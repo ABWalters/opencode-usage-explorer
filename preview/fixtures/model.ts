@@ -8,16 +8,11 @@ export type Catalog = ModelInfo & {
   price: Rate
 }
 
-/** Models in fixture order. `rate` is set only on some, as OpenCode's model API lists it for some models. */
+/**
+ * Models in fixture order, the Storyboard cast's order (`fixtures/cast.ts` refers to them by index).
+ * `rate` is set only on some, as OpenCode's model API lists it for some models.
+ */
 export const CATALOG: Array<Catalog> = [
-  {
-    key: "anthropic/claude-opus-5-5",
-    provider: "anthropic",
-    id: "claude-opus-5-5",
-    reasoning: true,
-    price: [5, 25, 0.5, 6.25],
-    rate: [5, 25, 0.5, 6.25],
-  },
   {
     key: "anthropic/claude-sonnet-5-5",
     provider: "anthropic",
@@ -27,18 +22,26 @@ export const CATALOG: Array<Catalog> = [
     rate: [3, 15, 0.3, 3.75],
   },
   {
+    key: "anthropic/claude-opus-5-5",
+    provider: "anthropic",
+    id: "claude-opus-5-5",
+    reasoning: true,
+    price: [5, 25, 0.5, 6.25],
+    rate: [5, 25, 0.5, 6.25],
+  },
+  {
     key: "openai/gpt-6.1-sol",
     provider: "openai",
     id: "gpt-6.1-sol",
     reasoning: true,
-    price: [2.5, 12, 0.25, 0],
+    price: [1.25, 10, 0.125, 0],
   },
   {
     key: "google/gemini-4-flash",
     provider: "google",
     id: "gemini-4-flash",
     reasoning: false,
-    price: [0.3, 2.5, 0.03, 0.375],
+    price: [0.3, 2.5, 0.03, 0],
   },
 ]
 

@@ -13,11 +13,10 @@ import type {
 } from "../../wire/session.ts"
 import type { SessionListItem, SessionsData, SessionsRequest } from "../../wire/sessions.ts"
 import { createGate, createLoad, FIRST_LOAD, RELOAD } from "./load.ts"
-import { TOP_ROWS } from "./ui.ts"
+import { TOP_ROWS, TOP_WIDE } from "./ui.ts"
 import { useToolCalls } from "./use-tool-calls.ts"
 
-/** How many sessions the list shows (fewer in a narrow panel), and how many to ask for. */
-const TOP_WIDE = 20
+/** How many sessions to ask for: the most the list or the map can show. */
 const LIMIT = TOP_WIDE
 
 const sameJson = <T>(a: T, b: T) => JSON.stringify(a) === JSON.stringify(b)
@@ -78,9 +77,11 @@ export function useSessions(source: SessionsSource, input: SessionsInput) {
   })
 
   const [picked, setPicked] = createSignal<string | null>(null)
+  /** A picked session may be any listed one, such as a map block outside the ranked rows. */
   const current = createMemo<SessionListItem | null>(() => {
-    const shown = ranked().top
-    return shown.find((s) => s.id === picked()) ?? shown[0] ?? null
+    const id = picked()
+    const listed = list.data()?.sessions ?? []
+    return listed.find((s) => s.id === id) ?? ranked().top[0] ?? null
   })
 
   /** The detail tab the user picked; it stays while other sessions are selected. */
@@ -127,6 +128,8 @@ export function useSessions(source: SessionsSource, input: SessionsInput) {
     retryList: list.retry,
     /** The sessions the list shows, largest first, and how many had usage in the range. */
     rows: () => ranked().top,
+    /** Every session the read listed (the map draws its largest), before the list's cut. */
+    listed: () => list.data()?.sessions ?? [],
     total: () => ranked().total,
     current,
     pick: (id: string) => setPicked(id),
@@ -144,11 +147,6 @@ export function useSessions(source: SessionsSource, input: SessionsInput) {
       return data
     },
     detailTop,
-    /** The selected session's days, once its detail is the one on screen. */
-    detailDays: () => {
-      const d = detail.data()
-      return d && d.id === current()?.id ? d.days : undefined
-    },
     /** One day of the selected session, for the Timeline tab's day view. */
     loadDay: source.day,
     detailTab,

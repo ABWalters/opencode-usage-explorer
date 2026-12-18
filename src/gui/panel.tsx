@@ -13,6 +13,7 @@ import type { LoadedTotals } from "./state/use-totals.ts"
 import { dayAction, pickDay, pickFocus } from "../model/model-view.ts"
 import { placeTip } from "../model/tip-place.ts"
 import { chartTitle, countingText, perBar } from "./copy/group.ts"
+import { SESSION_FILTER_HINT } from "./copy/session-map.ts"
 import { periodLabel, rangeName } from "./copy/period.ts"
 import { EmptyRange, LoadError, OfflineNotice } from "./states/notices.tsx"
 import { TotalsSkeleton } from "./states/skeleton.tsx"
@@ -62,7 +63,9 @@ function Loading(props: { usage: Usage }) {
     <Show when={totals.error() || totals.skeleton()}>
       <Show
         when={totals.error()}
-        fallback={<TotalsSkeleton metric={ui.metric()} period={ui.period()} />}
+        fallback={
+          <TotalsSkeleton metric={ui.metric()} period={ui.period()} now={props.usage.now()} />
+        }
       >
         {(message) => <LoadError message={message()} retry={props.usage.retry} />}
       </Show>
@@ -70,13 +73,23 @@ function Loading(props: { usage: Usage }) {
   )
 }
 
-/** The loaded view: hero, then the grouping's figures. Group by Session has no filter line. */
+/**
+ * The loaded view: hero, filter line, then the grouping's figures. The hero and the filter line
+ * follow the selected day in both groupings; only Model has a focused row to name.
+ */
 function Body(props: { data: Accessor<LoadedTotals>; usage: Usage }) {
   const { ui, totals } = props.usage
   const model = createTotalsModel(props.data, ui)
   // The shown figures are for the previous period until the new one arrives: dim them after 150 ms.
   const loading = createGate(() => !samePeriod(props.data().period, ui.period()), RELOAD)
   const byModel = () => ui.group() === "model"
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === "Escape" && ui.day() !== null) {
+      ui.setDay(null)
+    }
+  }
+  onMount(() => document.addEventListener("keydown", onKey))
+  onCleanup(() => document.removeEventListener("keydown", onKey))
   return (
     <div class="tu-totals-wrap" data-loading={loading() || undefined}>
       <Show when={totals.error()}>
@@ -85,25 +98,24 @@ function Body(props: { data: Accessor<LoadedTotals>; usage: Usage }) {
         )}
       </Show>
       <Hero
-        total={byModel() ? model.heroTotal() : model.periodTotal()}
+        total={model.heroTotal()}
         metric={ui.metric()}
         period={ui.period()}
         now={props.data().now}
         onPeriod={ui.setPeriod}
         onMetric={ui.setMetric}
       />
-      <Show when={byModel()}>
-        <FilterLine
-          day={model.dayTitle()}
-          onClearDay={() => ui.setDay(null)}
-          focus={focusedRow(model, props.usage)}
-          onClearFocus={() => ui.setFocus(null)}
-          part={model.heroTotal()}
-          whole={model.periodTotal()}
-          metric={ui.metric()}
-          loading={loading()}
-        />
-      </Show>
+      <FilterLine
+        day={model.dayTitle()}
+        onClearDay={() => ui.setDay(null)}
+        focus={byModel() ? focusedRow(model, props.usage) : undefined}
+        onClearFocus={() => ui.setFocus(null)}
+        hint={byModel() ? undefined : SESSION_FILTER_HINT}
+        part={model.heroTotal()}
+        whole={model.periodTotal()}
+        metric={ui.metric()}
+        loading={loading()}
+      />
       <Show when={model.hasUsage()} fallback={<EmptyRange name={rangeName(model.rng())} />}>
         <Show
           when={byModel()}
@@ -140,7 +152,7 @@ function focusedRow(model: TotalsModel, usage: Usage) {
 
 /**
  * Group by Model: the period chart (or the selected day's bars), the filter line, then the donut
- * and the two tables. A click on a bar selects its day; Esc clears it.
+ * and the two tables. A click on a bar selects its day.
  */
 function ModelSections(props: {
   model: TotalsModel
@@ -152,13 +164,6 @@ function ModelSections(props: {
   const m = () => props.model
   const loadingText = () =>
     props.loading ? countingText(periodDates(ui.period(), props.data.now)) : undefined
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key === "Escape" && ui.day() !== null) {
-      ui.setDay(null)
-    }
-  }
-  onMount(() => document.addEventListener("keydown", onKey))
-  onCleanup(() => document.removeEventListener("keydown", onKey))
   const peak = () => {
     const b = m().bars()[m().stats().peak]
     return b ? { title: b.title, total: b.total } : undefined
@@ -171,7 +176,7 @@ function ModelSections(props: {
   return (
     <>
       <Chart
-        title={chartTitle(m().unit(), m().bar(), "model")}
+        title={chartTitle(m().unit(), m().bar())}
         readout={
           <Readout
             title={title()}
@@ -223,7 +228,7 @@ function ModelSections(props: {
         }}
       />
       <ModelTables
-        model={m()}
+        view={m()}
         metric={ui.metric()}
         focus={ui.focus()}
         onFocus={(f) => ui.setFocus(pickFocus(ui.focus(), f))}
@@ -237,7 +242,10 @@ function ModelSections(props: {
 const TIP_WIDTH = 232
 const TIP_WIDTH_NARROW = 200
 
-/** Mounted only while Group by Session is on screen, so its requests start and stop with it. */
+/**
+ * Mounted only while Group by Session is on screen, so its requests start and stop with it. The
+ * day strip picks the same selected day as the Model view.
+ */
 function SessionsSection(props: {
   usage: Usage
   data: Accessor<LoadedTotals>
@@ -255,6 +263,7 @@ function SessionsSection(props: {
       loading={props.loading}
       hover={ui.hover()}
       onHover={ui.setHover}
+      onPickDay={(start) => ui.setDay(pickDay(ui.day(), start))}
       agentColor={props.model.agentColorOf}
     />
   )

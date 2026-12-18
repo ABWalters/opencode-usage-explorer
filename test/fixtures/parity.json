@@ -18734,18 +18734,6 @@
           "created": 1772409600000
         }
       ],
-      "split": [
-        {
-          "agent": "explore",
-          "tokens": 201294,
-          "cost": 53.3
-        },
-        {
-          "agent": "build",
-          "tokens": 200397,
-          "cost": 53.6
-        }
-      ],
       "omittedAgents": 0
     },
     "days": [
@@ -19974,23 +19962,6 @@
           "created": 1792454400000
         }
       ],
-      "split": [
-        {
-          "agent": "explore",
-          "tokens": 539838,
-          "cost": 51.8
-        },
-        {
-          "agent": "build",
-          "tokens": 538982,
-          "cost": 51.4
-        },
-        {
-          "agent": "plan",
-          "tokens": 538642,
-          "cost": 51.7
-        }
-      ],
       "omittedAgents": 0
     },
     "days": [
@@ -21048,18 +21019,6 @@
           "last": 1774809845000,
           "parent": 0,
           "created": 1772409600000
-        }
-      ],
-      "split": [
-        {
-          "agent": "build",
-          "tokens": 20172,
-          "cost": 7.6
-        },
-        {
-          "agent": "explore",
-          "tokens": 20011,
-          "cost": 7
         }
       ],
       "omittedAgents": 0

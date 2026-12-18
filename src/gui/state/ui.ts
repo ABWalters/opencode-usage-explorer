@@ -16,6 +16,8 @@ export const rippleCols = (narrow: boolean) => (narrow ? 16 : 46)
  * in a narrow panel. The rest is one click away, or left out.
  */
 export const TOP_ROWS = 8
+/** The most sessions the wide list and the block map show. */
+export const TOP_WIDE = 20
 
 export type Ui = ReturnType<typeof createUi>
 

@@ -14,9 +14,14 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/demo.gif" alt="Demo: Group by Model and Session, then the session tabs and the plan limits popover" width="600">
+  <img src="docs/images/demo.gif" alt="Demo: the Model view, a day picked on the chart, then the Session view and a session's Breakdown" width="600">
 </p>
-<p align="center"><sub>The demo and the smaller screenshots use synthetic preview data.</sub></p>
+<p align="center"><sub>The demo and the screenshots use synthetic preview data.</sub></p>
+
+<p align="center">
+  <img src="docs/images/totals.png" alt="Model view with synthetic preview data and Wednesday selected: tokens per day by model, a donut, and the by-model and by-agent tables" width="720">
+</p>
+<p align="center"><sub>The Model view with one day selected. The donut and both tables follow the day.</sub></p>
 
 ## Install
 
@@ -43,9 +48,10 @@ page and in the **+** menu.
   "Back to now" to return. One click flips every number between tokens and cost.
 - **Plan limits ring.** Your Claude and Codex 5-hour and weekly windows, with the time to reset, in
   one ring in the header. Hover for a tooltip, click for every window. Amber from 80% used, red at 100%.
-- **Sessions.** Group by Session ranks your top-level sessions, with subagent usage included in the
-  parent. Pick one for By agent (when it dispatched subagents), cost drivers, cache hit rate, duration
-  and message count.
+- **Sessions.** Group by Session ranks your top-level sessions on a day strip, with subagent usage
+  included in the parent. When a session used more than one model or agent, its Breakdown (a donut,
+  By model and By agent; see the screenshot below) opens first. Otherwise, Breakdown is disabled and
+  Cost drivers opens first. Timeline and tool calls are also available when they have content.
 - **Subagent timeline.** Every subagent lane on one time axis, nested under its parent, with idle gaps.
   Subagent usage rolls up into the root session.
 - **Tool calls.** Which tools ran, how often, how long, how many failed, and the slowest calls.
@@ -58,11 +64,14 @@ page and in the **+** menu.
 
 <p align="center">
   <img src="docs/images/plan-limits.png" alt="The plan limits popover showing Claude and Codex 5-hour and weekly windows" width="420">
-  <img src="docs/images/sessions-cost-drivers.png" alt="A session's cost drivers under the ranked sessions list" width="420">
+  <img src="docs/images/sessions.png" alt="The Session view: the largest sessions of a day as a block map, the day strip above, and the ranked session list" width="420">
 </p>
 <p align="center">
-  <img src="docs/images/tool-calls.png" alt="Tool calls by time with webfetch grouped by host and the slowest calls" width="420">
-  <img src="docs/images/subagent-timeline.png" alt="Subagent timeline with two subagent lanes over one time axis, and an idle gap" width="420">
+  <img src="docs/images/breakdown.png" alt="A session's Breakdown tab: a donut with the By model and By agent tables for that session" width="420">
+  <img src="docs/images/tool-calls.png" alt="Tool calls by time: bash and sed calls with the slowest calls listed" width="420">
+</p>
+<p align="center">
+  <img src="docs/images/subagent-timeline.png" alt="Subagent timeline with three subagent lanes nested under the session, on one time axis" width="420">
 </p>
 
 ## Supported OpenCode
@@ -177,6 +186,8 @@ In the checkout or worktree you want to see, run `pnpm install` once, then `pnpm
 - **Your own database:** leave `machines` out and run `pnpm preview-api` in a second terminal. It
   reads the database read-only.
 - **Screen size:** add `&width=420` for the narrow layout (default 760).
+- **Fixed data:** the synthetic data is one fixed cast (3 to 16 Dec 2026, 16 Dec 15:30 local as now),
+  so every view can be reproduced. The design frames in `docs/design/usage-views/` use the same cast.
 
 To compare two builds, make a worktree for each (`git worktree add --detach <dir> <ref>`) and run
 each preview with its own port, for example `pnpm preview --port 5193`.

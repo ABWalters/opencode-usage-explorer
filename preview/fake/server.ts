@@ -4,7 +4,6 @@ import { CONTRACT_VERSION } from "../../src/wire/info.ts"
 import type { Info } from "../../src/wire/info.ts"
 import type { Fixture } from "../fixtures/model.ts"
 import { makeFixture } from "../fixtures.ts"
-import type { FixtureOptions } from "../fixtures.ts"
 import { capacityOf } from "./capacity.ts"
 import type { CapacityScenario } from "./capacity.ts"
 import type { Plan, ServerSpec } from "./plans.ts"
@@ -43,8 +42,7 @@ export function fakeServer(
   capacity: CapacityScenario = "normal",
 ): ServerView {
   let calls = 0
-  const options: FixtureOptions = { seed: spec.seed, scale: spec.scale }
-  const fx: Fixture = makeFixture(now, options)
+  const fx: Fixture = makeFixture(now, spec.share)
   const info: Info = {
     host: spec.host,
     dbKey: `fake:${spec.host}`,

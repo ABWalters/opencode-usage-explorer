@@ -1,6 +1,4 @@
-import type { Dataset, Row } from "./dataset.ts"
-import { OTHER_AGENT, UNKNOWN_AGENT } from "./agent-key.ts"
-import { AGENT_NAMES_MAX } from "../wire/shared.ts"
+import type { Dataset } from "./dataset.ts"
 import type { SessionDetail } from "../wire/session.ts"
 import { agentRows, NO_MODEL, topModel } from "./agents.ts"
 import type { Extent, Spend } from "./agents.ts"
@@ -12,32 +10,6 @@ import { MINUTE } from "../shared/time.ts"
 import { byCountThenName } from "./sort.ts"
 
 export type { SessionDetail } from "../wire/session.ts"
-
-/** The usage per agent, largest first; past the list bound the smallest fold into "other". */
-function agentSplit(rows: Array<Row>, names: Array<string>): SessionDetail["split"] {
-  const per = new Map<string, { tokens: number; cost: number }>()
-  for (const r of rows) {
-    const name = names[r.a] ?? UNKNOWN_AGENT
-    const s = per.get(name) ?? { tokens: 0, cost: 0 }
-    s.tokens += rowTokens(r)
-    s.cost += r.cost
-    per.set(name, s)
-  }
-  const all = [...per].map(([agent, s]) => ({ agent, ...s }))
-  all.sort((a, b) => b.tokens - a.tokens || a.agent.localeCompare(b.agent))
-  if (all.length <= AGENT_NAMES_MAX) {
-    return all
-  }
-  const rest = all.slice(AGENT_NAMES_MAX - 1)
-  return [
-    ...all.slice(0, AGENT_NAMES_MAX - 1),
-    {
-      agent: OTHER_AGENT,
-      tokens: rest.reduce((n, a) => n + a.tokens, 0),
-      cost: rest.reduce((n, a) => n + a.cost, 0),
-    },
-  ]
-}
 
 /**
  * What a whole session is made of: drivers, the tree of agents, idle gaps and the activity strip.
@@ -117,7 +89,6 @@ export function sessionDetail(ds: Dataset, session: number): SessionDetail | nul
     ),
     compactions: info.compactions,
     agents,
-    split: agentSplit(rows, ds.agentNames),
     omittedAgents: 0,
   }
 }

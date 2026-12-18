@@ -12,13 +12,13 @@ import type { ScheduleOptions } from "./refresh.ts"
  */
 export function useCapacity(
   api: UsageApi,
-  options: Pick<ScheduleOptions, "visible" | "refreshMs">,
+  options: Pick<ScheduleOptions, "visible" | "refreshMs"> & { now: () => number },
 ) {
   const [state, setState] = createSignal<CapacityState>({ busy: false })
-  const [now, setNow] = createSignal(Date.now())
+  const [now, setNow] = createSignal(options.now())
   const core = createCapacityCore({
     load: (force) => api.capacity(force),
-    now: () => Date.now(),
+    now: options.now,
     onChange: setState,
   })
   createEffect(() => {
@@ -26,14 +26,14 @@ export function useCapacity(
       return core.close()
     }
     untrack(() => {
-      setNow(Date.now())
+      setNow(options.now())
       core.open()
     })
     if (!options.refreshMs) {
       return
     }
     const timer = setInterval(() => {
-      setNow(Date.now())
+      setNow(options.now())
       core.tick()
     }, options.refreshMs)
     onCleanup(() => clearInterval(timer))

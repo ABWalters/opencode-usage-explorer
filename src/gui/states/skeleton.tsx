@@ -32,9 +32,9 @@ function ScrambleDigits(props: { metric: Metric }) {
  * token stack playing, and no table. Invisible spacers keep the real layout's heights, so the
  * content doesn't jump when it arrives.
  */
-export function TotalsSkeleton(props: { metric: Metric; period: Period }) {
-  const now = Date.now()
-  const range = () => rangeFor(props.period.basis, props.period.span, now, props.period.offset)
+export function TotalsSkeleton(props: { metric: Metric; period: Period; now: number }) {
+  const range = () =>
+    rangeFor(props.period.basis, props.period.span, props.now, props.period.offset)
   const step = () => Math.ceil(range().buckets.length / 16)
   return (
     <div class="tu-skeleton-totals">
@@ -50,7 +50,7 @@ export function TotalsSkeleton(props: { metric: Metric; period: Period }) {
           </h2>
         </div>
         <div class="tu-readout">
-          <span class="tu-readout-title">{countingText(periodDates(props.period, now))}</span>
+          <span class="tu-readout-title">{countingText(periodDates(props.period, props.now))}</span>
         </div>
         <div class="tu-plot" style={{ "--n": range().buckets.length }}>
           <div class="tu-axis">

@@ -10,7 +10,7 @@ import { modelColor } from "../ui/model-color.ts"
 
 /**
  * The top-level sessions of the period, ranked. A session's figure includes its subagents, so
- * a row names no agents; the detail's By agent tab splits the selected one again.
+ * a row names no agents; the detail's Breakdown tab splits the selected one again.
  */
 export function SessionList(props: {
   rows: Array<SessionListItem>

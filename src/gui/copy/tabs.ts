@@ -1,7 +1,7 @@
 import type { DetailTab } from "../../model/detail-tabs.ts"
 
 export const TAB_LABEL: Record<DetailTab, string> = {
-  agents: "By agent",
+  breakdown: "Breakdown",
   drivers: "Cost drivers",
   timeline: "Timeline",
   tools: "Tool calls",
@@ -9,4 +9,6 @@ export const TAB_LABEL: Record<DetailTab, string> = {
 
 /** The tooltip on a tab with nothing to show. */
 export const emptyTabTitle = (tab: DetailTab) =>
-  `No ${TAB_LABEL[tab].toLowerCase()} in this session`
+  tab === "breakdown"
+    ? "This session used one model and one agent"
+    : `No ${TAB_LABEL[tab].toLowerCase()} in this session`

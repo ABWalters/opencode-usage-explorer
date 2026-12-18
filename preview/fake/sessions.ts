@@ -8,9 +8,6 @@ import type { Fixture } from "../fixtures/model.ts"
 import { rowTokens } from "../../src/model/rows.ts"
 import { titleOf } from "../../src/model/session-title.ts"
 
-/** The fixture lists this many sessions per metric at most, so the grid stays readable in the preview. */
-const PER_METRIC = 8
-
 /** The Sessions call: root sessions with usage in range, the top few by tokens and by cost. */
 export function sessionsOf(fx: Fixture, req: SessionsRequest): SessionsData {
   const byRoot: Array<SessionTally> = []
@@ -49,6 +46,6 @@ export function sessionsOf(fx: Fixture, req: SessionsRequest): SessionsData {
       byRoot.push(t)
     }
   }
-  const top = topSessions(byRoot, req.models, Math.min(req.limit, PER_METRIC))
+  const top = topSessions(byRoot, req.models, req.limit)
   return top
 }

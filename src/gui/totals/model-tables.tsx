@@ -6,22 +6,39 @@ import { nextMetric, valueOf } from "../../model/unit.ts"
 import type { Metric } from "../../model/unit.ts"
 import { AGENT_HINT, BY_AGENT, BY_MODEL } from "../copy/group.ts"
 import { unitToggle } from "../copy/unit.ts"
-import type { Entry, TotalsModel } from "../state/totals-model.ts"
+import type { Entry } from "../state/totals-model.ts"
 
 /**
- * The Model view's breakdown: the donut of the model split, beside By model (the table is its
- * legend), then By agent. Each table is filtered by the other table's focus; a row click focuses
- * it through `onFocus`, which decides whether the click clears it.
+ * What the breakdown tables read: each table's entries, sorted rows and total, the share of a row
+ * in its table, and the selected day's title. The Model view and a session's Breakdown tab both
+ * pass one, so the tables are drawn once.
+ */
+export type BreakdownView = {
+  models: () => Array<Entry>
+  agents: () => Array<Entry>
+  modelTable: () => Array<GroupTotals>
+  agentTable: () => Array<GroupTotals>
+  modelSum: () => GroupTotals
+  agentSum: () => GroupTotals
+  share: (t: GroupTotals, sum: GroupTotals) => number
+  /** The selected day's title ("Wed 16 Dec"), or undefined when the whole period is shown. */
+  dayTitle: () => string | undefined
+}
+
+/**
+ * The breakdown: the donut of the model split, beside By model (the table is its legend), then By
+ * agent. Each table is filtered by the other table's focus; a row click focuses it through
+ * `onFocus`, which decides whether the click clears it.
  */
 export function ModelTables(props: {
-  model: TotalsModel
+  view: BreakdownView
   metric: Metric
   focus: Focus | null
   onFocus: (f: Focus) => void
-  /** The donut's caption when no day is selected: the period's name. */
+  /** The donut's caption when no day is selected: the period's name, or the session's. */
   scope: string
 }) {
-  const m = () => props.model
+  const v = () => props.view
   return (
     <>
       <section class="tu-models">
@@ -29,25 +46,25 @@ export function ModelTables(props: {
           <div class="tu-head-left">
             <h2>
               {BY_MODEL}
-              {m().dayTitle() ? ` · ${m().dayTitle()}` : ""}
+              {v().dayTitle() ? ` · ${v().dayTitle()}` : ""}
             </h2>
           </div>
         </div>
         <div class="tu-model-split">
           <Donut
-            entries={m().models()}
-            rows={m().modelTable()}
+            entries={v().models()}
+            rows={v().modelTable()}
             metric={props.metric}
             focus={props.focus}
             kind="model"
-            caption={m().dayTitle() ?? props.scope}
+            caption={v().dayTitle() ?? props.scope}
           />
           <UsageTable
             kind="model"
-            entries={m().models()}
-            rows={m().modelTable()}
-            sum={m().modelSum()}
-            share={m().share}
+            entries={v().models()}
+            rows={v().modelTable()}
+            sum={v().modelSum()}
+            share={v().share}
             metric={props.metric}
             focus={props.focus}
             onFocus={props.onFocus}
@@ -60,23 +77,23 @@ export function ModelTables(props: {
           <div class="tu-head-left">
             <h2>
               {BY_AGENT}
-              {m().dayTitle() ? ` · ${m().dayTitle()}` : ""}
+              {v().dayTitle() ? ` · ${v().dayTitle()}` : ""}
             </h2>
-            <Show when={m().dayTitle() === undefined}>
+            <Show when={v().dayTitle() === undefined}>
               <span class="tu-dim tu-hint">{AGENT_HINT}</span>
             </Show>
           </div>
         </div>
         <UsageTable
           kind="agent"
-          entries={m().agents()}
-          rows={m().agentTable()}
-          sum={m().agentSum()}
-          share={m().share}
+          entries={v().agents()}
+          rows={v().agentTable()}
+          sum={v().agentSum()}
+          share={v().share}
           metric={props.metric}
           focus={props.focus}
           onFocus={props.onFocus}
-          counts={m().dayTitle() === undefined}
+          counts={v().dayTitle() === undefined}
         />
       </section>
     </>

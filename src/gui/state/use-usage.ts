@@ -20,6 +20,8 @@ export type UsageOptions = ScheduleOptions & {
   group?: GroupBy
   /** The machine (server id) on first mount; the selector switches it afterwards. Defaults to local. */
   machine?: string
+  /** The clock (ms) the period and plan limits are read against. Defaults to the real clock; the preview pins it. */
+  now?: () => number
 }
 
 /**
@@ -45,7 +47,12 @@ export function useUsage(options: UsageOptions) {
   )
   const loadable = createMemo(() => selected() !== undefined && !offline())
   const totals = useTotals()
-  const capacity = useCapacity(api, options)
+  const clock = options.now ?? Date.now
+  const capacity = useCapacity(api, {
+    visible: options.visible,
+    refreshMs: options.refreshMs,
+    now: clock,
+  })
 
   /** One Totals read for the picked period: never more than 30 days (see `rangeFor`). */
   const loadTotals = () => {
@@ -54,7 +61,7 @@ export function useUsage(options: UsageOptions) {
       return
     }
     const period = ui.period()
-    const now = Date.now()
+    const now = clock()
     const { start, end, bar } = rangeFor(period.basis, period.span, now, period.offset)
     totals.start(period, now, (tz) => api.totals(server, { tz, from: start, to: end, bar }))
   }
@@ -114,6 +121,7 @@ export function useUsage(options: UsageOptions) {
     capacity,
     sessions,
     machines: fleet.machines,
+    now: clock,
     selected,
     offline,
     pick: (server: string) => setChosen(server),

@@ -1,10 +1,12 @@
 import { createUniqueId, Show } from "solid-js"
 import { modelColor } from "../ui/model-color.ts"
-import { fmtDayTime } from "../../model/dates.ts"
+import { dayName, fmtDayTime } from "../../model/dates.ts"
+import { breakdownShown, dayFigures, dayItemised, wholeLineShown } from "../../model/breakdown.ts"
 import { detailTabs, resolveTab } from "../../model/detail-tabs.ts"
 import type { DetailTab } from "../../model/detail-tabs.ts"
 import { duration } from "../../model/duration.ts"
 import { rangeName } from "../copy/period.ts"
+import { onDay, wholeSession } from "../copy/breakdown.ts"
 import { compact, usd, valueText } from "../../model/format.ts"
 import type { Range } from "../../model/range.ts"
 import type { Metric } from "../../model/unit.ts"
@@ -19,7 +21,7 @@ import { DayView } from "../days/day-view.tsx"
 import type { ToolCallsState } from "../state/use-tool-calls.ts"
 import { Drivers } from "./drivers.tsx"
 import { Facts } from "./facts.tsx"
-import { ByAgent } from "./by-agent.tsx"
+import { Breakdown } from "./breakdown.tsx"
 import { DetailTabs } from "./tabs.tsx"
 import { ToolCalls } from "./tool-calls.tsx"
 import { titleOf } from "../../model/session-title.ts"
@@ -41,10 +43,12 @@ type SessionDetailProps = {
   tools: ToolCallsState
   /** An agent's colour by name, as the totals draw it. */
   agentColor: (name: string) => string
+  /** The selected day's start, ms, when the Session view has one. */
+  day?: number
   narrow: boolean
 }
 
-/** The session on screen: the tabs, the hero, then By agent, Cost drivers, Timeline or Tool calls. */
+/** The session on screen: the tabs, the hero, then Breakdown, Cost drivers, Timeline or Tool calls. */
 export function SessionDetailPanel(props: SessionDetailProps) {
   return (
     <Show when={props.summary.detail}>{(detail) => <DetailBody {...props} d={detail()} />}</Show>
@@ -57,10 +61,22 @@ function DetailBody(props: BodyProps) {
   const model = () => props.summary.models[props.d.model]
   const color = () => modelColor(props.d.model)
   const days = () => props.summary.days
-  const tabs = () => detailTabs(props.d, days().length)
+  const tabs = () => detailTabs(props.d, days().length, breakdownShown(props.summary.slices))
   const active = () => resolveTab(tabs(), props.tab)
   const idBase = createUniqueId()
   const activeDays = () => days().filter((d) => d.active).length
+  /** The selected day, or null for the whole session. */
+  const day = () => props.day ?? null
+  /** The header's figures: the selected day's when a day is picked, else the whole session's. */
+  const shown = () => {
+    const d = day()
+    return d === null ? { cost: props.d.cost, tokens: props.d.tokens } : dayFigures(days(), d)
+  }
+  /** A picked day with usage that the slices left out (the bounds drop old days). */
+  const notItemised = () => {
+    const d = day()
+    return d !== null && shown().tokens > 0 && !dayItemised(props.summary.slices.rows, d)
+  }
   /** In-range usage differs from the whole session: say so once. */
   const partial = () => {
     const t = props.top
@@ -83,15 +99,22 @@ function DetailBody(props: BodyProps) {
       </div>
 
       <div class="tu-detail-cost">
-        <strong>{usd(props.d.cost)}</strong>
+        <strong>{usd(shown().cost)}</strong>
         <span class="tu-dim">
-          {compact(props.d.tokens)} tokens ·{" "}
-          {days().length > 1 ? `${activeDays()} active days` : duration(props.d.minutes)}
+          {compact(shown().tokens)} tokens ·{" "}
+          {props.day === undefined
+            ? days().length > 1
+              ? `${activeDays()} active days`
+              : duration(props.d.minutes)
+            : onDay(dayName(props.day))}
         </span>
-        <Show when={partial()}>
+        <Show when={day() === null && partial()}>
           <span class="tu-dim">
             {inRangeText()} of this · {rangeName(props.range)}
           </span>
+        </Show>
+        <Show when={wholeLineShown(day(), days().length)}>
+          <span class="tu-dim tu-detail-whole">{wholeSession(usd(props.d.cost))}</span>
         </Show>
       </div>
 
@@ -102,8 +125,16 @@ function DetailBody(props: BodyProps) {
         id={`${idBase}-panel`}
         aria-labelledby={`${idBase}-tab-${active()}`}
       >
-        <Show when={active() === "agents"}>
-          <ByAgent d={props.d} metric={props.metric} colorOf={props.agentColor} />
+        <Show when={active() === "breakdown"}>
+          <Breakdown
+            slices={props.summary.slices}
+            models={props.summary.models}
+            sessionId={props.summary.id}
+            metric={props.metric}
+            day={day()}
+            notItemised={notItemised()}
+            agentColor={props.agentColor}
+          />
         </Show>
         <Show when={active() === "drivers"}>
           <Drivers d={props.d} />

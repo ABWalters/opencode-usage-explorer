@@ -2,13 +2,13 @@
 
 ## Purpose
 
-The detail shown for a selected session in Token usage: its tabs, its split by agent, how its cost is split across token types, and the subagent timeline that shows when each agent ran and what it used.
+The detail shown for a selected session in Token usage: its tabs, its Breakdown by model and agent, how its cost is split across token types, and the subagent timeline that shows when each agent ran and what it used.
 
 ## Requirements
 
 ### Requirement: Session detail tabs `usage.session-tabs`
 
-The system SHALL show the selected session's detail under the session list with the tabs By agent, Cost drivers, Timeline and Tool calls, disabling a tab that has nothing to show. The tabs share the panel's own tab style, with equal slots, so the highlight always sits under the active tab. By agent opens first when the session has subagents; otherwise Cost drivers does (see `usage.group-session-by-agent`).
+The system SHALL show the selected session's detail under the session list with the tabs Breakdown, Cost drivers, Timeline and Tool calls, disabling a tab that has nothing to show. The tabs share the panel's own tab style, with equal slots, so the highlight always sits under the active tab. Breakdown opens first when the session used more than one model or agent; otherwise Cost drivers does (see `usage.session-breakdown-visible`).
 
 #### Scenario: Tab availability
 
@@ -21,6 +21,74 @@ The system SHALL show the selected session's detail under the session list with 
 - **GIVEN** the detail tabs have focus
 - **WHEN** the user presses an arrow, Home or End key
 - **THEN** focus moves between enabled tabs, wrapping at the ends
+
+### Requirement: Session breakdown `usage.session-breakdown`
+
+The system SHALL give the session detail a Breakdown tab, first among the tabs, that shows the same donut, By model table and By agent table as the Model view (see `usage.model-donut`, `usage.group-model-table` and `usage.group-agent-table`). The tables are built from the session's own slices (see `usage.session-slices`), so they cover the whole session tree: subagent usage counts under its own agent. The donut is captioned "This session", or with the selected day's date when a day is selected. The tab uses the same columns as the Model view and drops them at the same narrow width. When the selected day has usage that the slices left out (their bounds drop old days whole), the tab SHALL show a short note that the day is too large to list, and the tables and donut leave it out.
+
+#### Scenario: Session on two models
+
+- **GIVEN** a session whose messages are 99% claude-opus and 1% gemini-flash
+- **WHEN** its detail opens
+- **THEN** Breakdown is the first tab and its By model table lists claude-opus 99% and gemini-flash 1%
+
+#### Scenario: Narrow panel
+
+- **GIVEN** the panel is 420 px wide
+- **WHEN** the Breakdown tab is shown
+- **THEN** the donut stacks above By model and the Output and Cache columns drop
+
+### Requirement: Session breakdown visibility `usage.session-breakdown-visible`
+
+The system SHALL enable the Breakdown tab only when the session used more than one model or more than one agent. Otherwise the tab is disabled, as any tab with nothing to show, and Cost drivers opens first.
+
+#### Scenario: One model and one agent
+
+- **GIVEN** a session that used one model and one agent
+- **WHEN** its detail opens
+- **THEN** the Breakdown tab is disabled and Cost drivers opens first
+
+#### Scenario: Two agents on one model
+
+- **GIVEN** a session that used one model through a build and an explore agent
+- **WHEN** its detail opens
+- **THEN** the Breakdown tab is enabled and opens first
+
+### Requirement: Session breakdown day `usage.session-breakdown-day`
+
+With a day selected in the Session view, the system SHALL scope the Breakdown tab to that day: its donut and both tables use only that day's usage, and their headings name the day ("By model · Wed 16 Dec"). A day the session did not use shows zeros.
+
+#### Scenario: Day selected
+
+- **GIVEN** Wed 16 Dec is selected and the session used two models on that day
+- **WHEN** its Breakdown tab is shown
+- **THEN** the donut is captioned "Wed 16 Dec" and the tables show only Wed's usage
+
+### Requirement: Session breakdown cross-filter `usage.session-breakdown-cross`
+
+The system SHALL filter the Breakdown tab's tables by a clicked row as the Model view does (see `usage.model-cross-filter`): a row focuses the other table and the donut, and clicking it again clears the focus. The focus clears when another session is opened.
+
+#### Scenario: Focus an agent
+
+- **GIVEN** the session used the build and explore agents on two models
+- **WHEN** the user clicks the explore row of By agent
+- **THEN** By model shows only the models explore used, and the donut shows only those arcs
+
+### Requirement: Session detail day line `usage.session-detail-day`
+
+With a day selected, the system SHALL show the session's cost on that day as the detail's large figure, with its tokens and "on" and the day's name. The figures come from the session's day list, not from the slices, so they stay whole when the slice bounds drop that day; a day the session did not use shows zero. When the session spans several days, a line under it SHALL read "of $X in the whole session". Without a selected day, the figure is the whole session's, and the in-range line of the period, if it differs, shows as before.
+
+#### Scenario: Session spans several days
+
+- **GIVEN** Fri 11 Dec is selected, the session spent $4.56 that day and $7.89 over its life
+- **WHEN** its detail opens
+- **THEN** the figure reads "$4.56", the line reads "on Fri 11 Dec" and a line below reads "of $7.89 in the whole session"
+
+#### Scenario: Session on one day
+
+- **GIVEN** the session used only one day, and that day is selected
+- **WHEN** its detail opens
+- **THEN** no whole-session line shows
 
 ### Requirement: Cost drivers `usage.session-cost-drivers`
 

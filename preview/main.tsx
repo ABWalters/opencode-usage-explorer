@@ -5,6 +5,7 @@ import "../src/gui/styles/index.css"
 import { GROUPS } from "../src/model/group.ts"
 import { createFakeApi } from "./fake.ts"
 import type { CapacityScenario } from "./fake.ts"
+import { CAST_NOW } from "./fixtures/cast.ts"
 import "./themes.css"
 
 // ?theme=dark|light|forest (default dark), ?width=<px> (default 760), ?height=<px> (default the viewport height).
@@ -44,6 +45,9 @@ const fake = params.get("machines") as keyof typeof fakeFleet | null
 const limits = createFakeApi("populated", {
   capacity: (params.get("capacity") as CapacityScenario | null) ?? "normal",
 })
+// A fake fleet is written against the cast's clock, so the view reads its period from that clock too.
+// The database-backed preview keeps the real clock.
+const isFake = fake !== null && fake in fakeFleet
 const api: UsageApi =
   fake && fake in fakeFleet
     ? createFakeApi(fakeFleet[fake])
@@ -63,6 +67,13 @@ const api: UsageApi =
 const group = GROUPS.find((g) => g === params.get("group"))
 
 render(
-  () => <UsageView api={api} group={group} machine={params.get("machine") ?? undefined} />,
+  () => (
+    <UsageView
+      api={api}
+      group={group}
+      machine={params.get("machine") ?? undefined}
+      now={isFake ? () => CAST_NOW : undefined}
+    />
+  ),
   document.getElementById("root") as HTMLElement,
 )

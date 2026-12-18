@@ -4,10 +4,8 @@ export type ServerSpec = {
   host: string
   /** Loopback to the app's own server: listed first. */
   local: boolean
-  /** Fixture seed; the default seed when omitted. */
-  seed?: number
-  /** Fixture session density; 1 when omitted. */
-  scale?: number
+  /** Share of the cast's sessions this machine has, from 0 to 1; all of them when omitted. */
+  share?: number
   /** Every call rejects with `rpc.unavailable` and this message. */
   down?: string
 }
@@ -30,12 +28,12 @@ export type Scenario =
   | "host-b-offline"
 
 const hostA: ServerSpec = { host: "host-a", local: true }
-const hostB: ServerSpec = { host: "host-b", local: false, seed: 20_261_122, scale: 0.6 }
+const hostB: ServerSpec = { host: "host-b", local: false, share: 0.6 }
 
 /** What each scenario lists and how it answers. */
 export const PLANS: Record<Scenario, Plan> = {
   populated: { servers: [hostA] },
-  empty: { servers: [{ ...hostA, scale: 0 }] },
+  empty: { servers: [{ ...hostA, share: 0 }] },
   loading: { servers: [hostA], never: true },
   error: { servers: [{ ...hostA, down: "fetch failed" }] },
   slow: { servers: [hostA], delay: 1500 },
