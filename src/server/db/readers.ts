@@ -12,6 +12,9 @@ import type { TotalsRead } from "./readers/totals.ts"
 import type { Reader } from "./serve.ts"
 import type { Range } from "./usage-sql.ts"
 import { sessionTree } from "./readers/tree.ts"
+import { readApiPricing } from "./api-pricing-read.ts"
+import type { ApiPricingModel, ApiPricingScope } from "./api-pricing-read.ts"
+import type { ApiPricingRequest } from "../../wire/api-pricing.ts"
 
 /** What `session` takes: the request, the model rates as entries, the clock and an optional window. */
 export type SessionInput = {
@@ -23,6 +26,7 @@ export type SessionInput = {
 
 /** A session's detail and its slices, read together so both come from one database snapshot. */
 export type SessionDetailRead = { dataset: Dataset; slices: TotalsRead }
+export type SessionDayRead = { dataset: Dataset }
 
 /**
  * The detail of one root session and the usage of its whole tree, inside one read transaction.
@@ -41,6 +45,16 @@ export function readSessionDetail(db: Database, i: SessionInput): SessionDetailR
   }
 }
 
+function readSessionDay(db: Database, i: SessionInput): SessionDayRead {
+  db.run("BEGIN")
+  try {
+    const dataset = sessionDataset(db, i.req, new Map(i.rates), i.now, i.window)
+    return { dataset }
+  } finally {
+    db.run("COMMIT")
+  }
+}
+
 const tools = createToolCalls()
 
 /**
@@ -51,7 +65,25 @@ export const readers: Record<string, Reader> = {
   meta: (db) => readMeta(db),
   totals: (db, range: Range) => readTotals(db, range),
   sessions: (db, range: Range) => readSessionUsage(db, range),
-  session: (db, i: SessionInput) => sessionDataset(db, i.req, new Map(i.rates), i.now, i.window),
+  session: (db, i: SessionInput) => readSessionDay(db, i),
+  apiPricing: (
+    db,
+    input: {
+      request: ApiPricingRequest
+      models: Array<ApiPricingModel>
+    },
+  ) => {
+    const { request, models } = input
+    const scope: ApiPricingScope =
+      request.scope === "range"
+        ? { range: request.window, focus: request.focus }
+        : {
+            sessionIds: sessionTree(readMeta(db), request.rootId),
+            ...(request.window ? { window: request.window } : {}),
+            focus: request.focus,
+          }
+    return readApiPricing(db, models, scope)
+  },
   sessionDetail: (db, i: SessionInput) => readSessionDetail(db, i),
   toolCalls: (db, req: ToolCallsRequest) => tools.breakdown(db, req),
   toolCallList: (db, req: CallsRequest) => tools.list(db, req),

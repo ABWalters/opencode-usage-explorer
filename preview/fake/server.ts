@@ -47,6 +47,7 @@ export function fakeServer(
     host: spec.host,
     dbKey: `fake:${spec.host}`,
     contractVersion: CONTRACT_VERSION,
+    fillApiPricing: false,
   }
   const rpc: UsageRpc = {
     info: () => respond(plan, spec, () => info),
@@ -58,6 +59,15 @@ export function fakeServer(
     sessions: (req) => respond(plan, spec, () => sessionsOf(fx, req)),
     session: (req) => respond(plan, spec, () => sessionOf(fx, req)),
     sessionDay: (req) => respond(plan, spec, () => sessionDayOf(fx, req)),
+    apiPricing: () =>
+      respond(plan, spec, () => ({
+        cost: 0,
+        priced: 0,
+        unpriced: 0,
+        unknownRoute: 0,
+        eligible: 0,
+        stale: false,
+      })),
     toolCalls: (req) => respond(plan, spec, () => toolCallsOf(fx, req)),
     toolCallList: (req) => respond(plan, spec, () => toolCallListOf(fx, req)),
   }

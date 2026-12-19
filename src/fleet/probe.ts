@@ -35,7 +35,15 @@ export async function probe(
     if (info.contractVersion !== CONTRACT_VERSION) {
       return offline(id, view.name, UPDATE_REASON)
     }
-    return { machine: { server: id, name: info.host, online: true }, dbKey: info.dbKey }
+    return {
+      machine: {
+        server: id,
+        name: info.host,
+        online: true,
+        fillApiPricing: info.fillApiPricing,
+      },
+      dbKey: info.dbKey,
+    }
   } catch (error) {
     if (isMethodNotFound(error)) {
       return offline(id, view.name, UPDATE_REASON)

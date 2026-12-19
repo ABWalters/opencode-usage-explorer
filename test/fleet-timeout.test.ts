@@ -23,7 +23,7 @@ describe("a machine that never answers", () => {
   test("is listed offline, with the reason, while the others still show", async () => {
     const { source } = fakeSource([answering, silent])
     expect(await createFleet(source, quick).machines()).toEqual([
-      { server: "sidecar", name: "host-a", online: true },
+      { server: "sidecar", name: "host-a", online: true, fillApiPricing: false },
       {
         server: "ssh:host-c",
         name: "Host C",

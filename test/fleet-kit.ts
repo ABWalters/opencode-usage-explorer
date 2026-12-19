@@ -60,13 +60,23 @@ export const hostBTotals = totalsOf(["x/one"], [slice(0, 20, 7)])
 export const hostA: Fake = {
   id: "sidecar",
   local: true,
-  info: { host: "host-a", dbKey: "a", contractVersion: CONTRACT_VERSION },
+  info: {
+    host: "host-a",
+    dbKey: "a",
+    contractVersion: CONTRACT_VERSION,
+    fillApiPricing: false,
+  },
   totals: hostATotals,
 }
 export const hostB: Fake = {
   id: "ssh:host-b",
   name: "host-b",
-  info: { host: "host-b", dbKey: "b", contractVersion: CONTRACT_VERSION },
+  info: {
+    host: "host-b",
+    dbKey: "b",
+    contractVersion: CONTRACT_VERSION,
+    fillApiPricing: false,
+  },
   totals: hostBTotals,
 }
 

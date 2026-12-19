@@ -8,12 +8,21 @@ export type Machine = {
   /** The machine's hostname once it answered, else the server's display name. */
   name: string
   online: boolean
+  /** Whether this machine estimates eligible subscription API prices. */
+  fillApiPricing?: boolean
   /** Why an offline machine is offline. */
   reason?: string
 }
 
 /** The RPC methods that take the request as the caller sends it, from the machine it names. */
-type Forwarded = "totals" | "sessions" | "session" | "sessionDay" | "toolCalls" | "toolCallList"
+type Forwarded =
+  | "totals"
+  | "sessions"
+  | "session"
+  | "sessionDay"
+  | "apiPricing"
+  | "toolCalls"
+  | "toolCallList"
 
 /**
  * The single data seam the GUI reads through. The panel shows one machine at a time, so every

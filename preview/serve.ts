@@ -6,6 +6,7 @@ import type { CallsRequest, ToolCallsRequest } from "../src/wire/tools.ts"
 import type { SessionDayRequest, SessionRequest } from "../src/wire/session.ts"
 import type { SessionsRequest } from "../src/wire/sessions.ts"
 import type { TotalsRequest } from "../src/wire/totals.ts"
+import type { ApiPricingRequest } from "../src/wire/api-pricing.ts"
 
 // No model list outside the host, so listed rates are empty and the fallback prices apply.
 const config = resolveConfig({ database: process.argv[2] })
@@ -27,17 +28,19 @@ Bun.serve({
       const result =
         pathname === "/totals"
           ? await usage.totals(body as TotalsRequest)
-          : pathname === "/sessions"
-            ? await usage.sessions(body as SessionsRequest)
-            : pathname === "/session"
-              ? await usage.session(body as SessionRequest)
-              : pathname === "/sessionDay"
-                ? await usage.sessionDay(body as SessionDayRequest)
-                : pathname === "/toolCalls"
-                  ? await usage.toolCalls(body as ToolCallsRequest)
-                  : pathname === "/toolCallList"
-                    ? await usage.toolCallList(body as CallsRequest)
-                    : undefined
+          : pathname === "/apiPricing"
+            ? await usage.apiPricing(body as ApiPricingRequest)
+            : pathname === "/sessions"
+              ? await usage.sessions(body as SessionsRequest)
+              : pathname === "/session"
+                ? await usage.session(body as SessionRequest)
+                : pathname === "/sessionDay"
+                  ? await usage.sessionDay(body as SessionDayRequest)
+                  : pathname === "/toolCalls"
+                    ? await usage.toolCalls(body as ToolCallsRequest)
+                    : pathname === "/toolCallList"
+                      ? await usage.toolCallList(body as CallsRequest)
+                      : undefined
       if (!result) {
         return new Response("not found", { status: 404, headers: cors })
       }

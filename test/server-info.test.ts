@@ -40,6 +40,7 @@ describe("info", () => {
       host: "box",
       dbKey: `box:${join(dir, "a.db")}`,
       contractVersion: CONTRACT_VERSION,
+      fillApiPricing: false,
     })
   })
 

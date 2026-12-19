@@ -6,6 +6,43 @@ The usage total for a chosen period in Token usage, the period choices and how t
 
 ## Requirements
 
+### Requirement: Optional subscription API estimate `usage.subscription-api-estimate`
+
+The system SHALL leave recorded cost unchanged and show a separate API-price estimate in the
+active totals or session scope only when `fillApiPricing` is enabled on that machine. It SHALL
+price each qualifying message before grouping. It SHALL distinguish priced and unpriced
+subscription messages from messages whose route could not be verified.
+
+#### Scenario: Mixed routes on one model
+
+- **GIVEN** one exact OpenAI model in the requested scope has a paid API message, a zero-cost
+  message with a verified ChatGPT subscription route, and a zero-cost message with no verifiable
+  route
+- **WHEN** estimates are enabled and the scope is shown
+- **THEN** the recorded amount includes the paid message as before
+- **AND** only the verified subscription message can add to the estimate
+- **AND** the message with no verifiable route is counted separately
+
+#### Scenario: Claude Agent route is unknown
+
+- **GIVEN** an eligible-looking zero-cost Claude Agent message has persisted external login metadata
+- **WHEN** estimates are enabled and the scope is shown
+- **THEN** the message is counted as unknown because the metadata does not establish whether it
+  used a subscription
+- **AND** Claude rates are not requested or estimated
+
+#### Scenario: No usable estimate
+
+- **GIVEN** estimates are enabled but no qualifying message in the scope has a usable rate
+- **WHEN** the scope is shown
+- **THEN** the estimate is unavailable, not shown as a zero-dollar charge
+
+#### Scenario: Estimates disabled
+
+- **GIVEN** estimates are disabled
+- **WHEN** the user opens a usage view
+- **THEN** no estimate is shown and no pricing request is made
+
 ### Requirement: Totals hero and stats `usage.totals-hero`
 
 The system SHALL show the total for the chosen period and unit as the hero, with the peak, active-bucket count and average of the period's bars.

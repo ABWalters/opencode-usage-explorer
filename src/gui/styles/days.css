@@ -104,6 +104,9 @@
   cursor: default;
 }
 .tu .tu-day-read {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
   margin: 0;
 }
 .tu .tu-day-empty {

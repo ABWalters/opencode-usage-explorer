@@ -18,7 +18,8 @@ export const sessionsCount = (shown: number, total: number) =>
   `${total > shown ? `Top ${shown} of ${total}` : `All ${total}`} · ${SESSIONS_HINT}`
 
 /** The chart's title: "Tokens per day by model". */
-export const chartTitle = (unit: string, bar: string) => `${unit} per ${bar} by model`
+export const chartTitle = (unit: string, bar: string, recorded = false) =>
+  `${recorded && unit === "Cost" ? "Recorded cost" : unit} per ${bar} by model`
 
 /** What the chart's readout says while the next period loads. */
 export const countingText = (dates: string) => `Counting tokens for ${dates}…`

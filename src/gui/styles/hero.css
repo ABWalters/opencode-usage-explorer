@@ -36,6 +36,40 @@
 .tu .tu-caption-side {
   display: block;
 }
+.tu .tu-api-pricing {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  max-width: 100%;
+  color: var(--muted);
+  font: 400 12px / 1.5 var(--tu-font, var(--tu-mono));
+  text-align: center;
+}
+.tu .tu-api-pricing-money {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 24px;
+}
+.tu .tu-api-pricing strong {
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.tu .tu-api-pricing-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+.tu .tu-detail-cost > .tu-api-pricing {
+  flex-basis: 100%;
+}
+.tu .tu-detail-cost > .tu-api-pricing strong {
+  font-size: inherit;
+}
 .tu .tu-caption-after {
   display: flex;
   align-items: center;

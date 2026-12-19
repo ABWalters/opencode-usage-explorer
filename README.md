@@ -129,9 +129,9 @@ the selected connected server.
 
 ## Configuration
 
-Usage Explorer needs no configuration. You can set one option in the plugin entry of your
-OpenCode config (`opencode.jsonc`). It is the only option; there are no environment
-variables of our own.
+Usage Explorer needs no configuration. Put optional settings in the plugin entry of your
+OpenCode config (`opencode.jsonc`). To show a separate API-price estimate for supported
+ChatGPT subscription usage, set `fillApiPricing` to `true`.
 
 ```jsonc
 {
@@ -144,11 +144,7 @@ variables of our own.
 }
 ```
 
-| Option     | Value       | Default                                       |
-| ---------- | ----------- | --------------------------------------------- |
-| `database` | A file path | The database OpenCode itself uses (read-only) |
-
-See docs/configuration.md for the details.
+See [Configuration](docs/configuration.md) for all settings.
 
 ## What counts as usage
 
@@ -160,7 +156,10 @@ copied messages count once, and a negative token count counts as zero.
 - Usage comes from your local `opencode.db`, opened read-only. Nothing is uploaded.
 - Plan limits call each provider's own usage endpoint (`api.anthropic.com/api/oauth/usage` for
   Claude, `chatgpt.com/backend-api/wham/usage` for Codex) with the login OpenCode already holds.
-  Usage Explorer never stores or logs that credential, and it makes no other network calls.
+  Usage Explorer never stores or logs that credential.
+- Optional API-price estimates discover exact OpenAI model IDs from eligible usage and fetch public
+  rates from Models.dev. They send no usage data or credentials and make no pricing requests when
+  disabled.
 - Both endpoints are undocumented and can change without notice. If one breaks, only that provider's
   limits go blank; the rest of the panel keeps working.
 

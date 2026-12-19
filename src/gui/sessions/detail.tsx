@@ -26,6 +26,10 @@ import { DetailTabs } from "./tabs.tsx"
 import { ToolCalls } from "./tool-calls.tsx"
 import { titleOf } from "../../model/session-title.ts"
 import { valueOf } from "../../model/unit.ts"
+import type { ApiPricingResult } from "../../wire/api-pricing.ts"
+import type { ApiPricingRequest } from "../../wire/api-pricing.ts"
+import type { Usage } from "../state/use-usage.ts"
+import { ApiPricingCaption } from "../api-pricing-caption.tsx"
 
 type SessionDetailProps = {
   /** The list entry the detail belongs to: its in-range usage. */
@@ -46,6 +50,10 @@ type SessionDetailProps = {
   /** The selected day's start, ms, when the Session view has one. */
   day?: number
   narrow: boolean
+  pricingEnabled: boolean
+  pricing?: ApiPricingResult
+  pricingStatus?: "loading" | "unavailable"
+  apiPricing: Usage["apiPricing"]
 }
 
 /** The session on screen: the tabs, the hero, then Breakdown, Cost drivers, Timeline or Tool calls. */
@@ -86,7 +94,6 @@ function DetailBody(props: BodyProps) {
     return Math.abs(inRange - whole) > Math.max(1e-9, whole * 1e-6)
   }
   const inRangeText = () => valueText(valueOf(props.top, props.metric), props.metric)
-
   return (
     <aside class="tu-detail" aria-label="Session detail">
       <DetailTabs tabs={tabs()} active={active()} idBase={idBase} onPick={props.onTab} />
@@ -99,7 +106,10 @@ function DetailBody(props: BodyProps) {
       </div>
 
       <div class="tu-detail-cost">
-        <strong>{usd(shown().cost)}</strong>
+        <strong>
+          {props.pricingEnabled ? "Recorded cost " : ""}
+          {usd(shown().cost)}
+        </strong>
         <span class="tu-dim">
           {compact(shown().tokens)} tokens ·{" "}
           {props.day === undefined
@@ -115,6 +125,14 @@ function DetailBody(props: BodyProps) {
         </Show>
         <Show when={wholeLineShown(day(), days().length)}>
           <span class="tu-dim tu-detail-whole">{wholeSession(usd(props.d.cost))}</span>
+        </Show>
+        <Show when={props.pricingEnabled && (day() === null || shown().tokens > 0)}>
+          <ApiPricingCaption
+            recordedCost={shown().cost}
+            pricing={props.pricing}
+            status={props.pricingStatus ?? (props.pricing ? undefined : "loading")}
+            showRecorded={false}
+          />
         </Show>
       </div>
 
@@ -147,6 +165,8 @@ function DetailBody(props: BodyProps) {
             loadDay={props.loadDay}
             metric={props.metric}
             narrow={props.narrow}
+            pricingEnabled={props.pricingEnabled}
+            apiPricing={props.apiPricing}
           />
         </Show>
         <Show when={active() === "tools"}>

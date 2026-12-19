@@ -1,0 +1,195 @@
+import type { Database } from "bun:sqlite"
+import { estimateApiCost } from "../../model/api-pricing.ts"
+import type { PricingObject } from "../../model/api-pricing.ts"
+import { QUARTER } from "../../shared/time.ts"
+import { COUNTED_FROM, COUNTED_WHERE, tokenCount } from "./usage-sql.ts"
+import type { Range } from "./usage-sql.ts"
+
+export type ApiPricingModel = { id: string; pricing?: PricingObject | null }
+export type ApiPricingScope =
+  | { range: Range; focus?: ApiPricingFocus }
+  | { sessionIds: Array<string>; window?: { from: number; to: number }; focus?: ApiPricingFocus }
+export type ApiPricingFocus =
+  | { kind: "model"; model: string }
+  | { kind: "agent"; agent: string }
+  | { kind: "other"; namedModels?: Array<string>; namedAgents?: Array<string> }
+
+export type ApiPricingGroup = {
+  q: number
+  model: string
+  agent: string
+  amount: number
+  priced: number
+  unpriced: number
+  unknownRoute: number
+}
+
+type UsageRow = {
+  time: number
+  model: string
+  agent: string
+  input: number
+  output: number
+  reasoning: number
+  cacheRead: number
+  cacheWrite: number
+  route: "subscription" | "api" | "unknown"
+}
+
+const marksOf = (values: Array<unknown>) => values.map(() => "?").join(",")
+const tokensOf = (row: UsageRow) => ({
+  input: row.input,
+  output: row.output,
+  reasoning: row.reasoning,
+  cacheRead: row.cacheRead,
+  cacheWrite: row.cacheWrite,
+})
+
+/** Price eligible OpenAI messages and return only quarter/model/agent aggregates. */
+export function readApiPricing(
+  db: Database,
+  models: Array<ApiPricingModel>,
+  scope: ApiPricingScope,
+): Array<ApiPricingGroup> {
+  const pricing = new Map(models.map((model) => [model.id, model.pricing]))
+  const grouped = new Map<string, ApiPricingGroup>()
+  readRows(db, scope, (row) => {
+    const key = `${Math.floor(row.time / QUARTER)}\u0000${row.model}\u0000${row.agent}`
+    let group = grouped.get(key)
+    if (!group) {
+      group = {
+        q: Math.floor(row.time / QUARTER),
+        model: row.model,
+        agent: row.agent,
+        amount: 0,
+        priced: 0,
+        unpriced: 0,
+        unknownRoute: 0,
+      }
+      grouped.set(key, group)
+    }
+    if (row.route === "unknown") {
+      group.unknownRoute++
+    } else if (row.route === "subscription") {
+      const amount = estimateApiCost(tokensOf(row), pricing.get(row.model))
+      if (amount === undefined) {
+        group.unpriced++
+      } else {
+        group.priced++
+        group.amount += amount
+      }
+    }
+  })
+  return [...grouped.values()].filter(
+    (group) => group.priced + group.unpriced + group.unknownRoute > 0,
+  )
+}
+
+function readRows(db: Database, scope: ApiPricingScope, consume: (row: UsageRow) => void): void {
+  const isRange = "range" in scope
+  const sessionMarks = isRange ? "" : marksOf(scope.sessionIds)
+  const span = isRange
+    ? "m.time_created >= ? AND m.time_created <= ?"
+    : `m.session_id IN (${sessionMarks})${
+        scope.window ? " AND m.time_created >= ? AND m.time_created < ?" : ""
+      }`
+  const spanParams = isRange
+    ? [scope.range.from, scope.range.to]
+    : [...scope.sessionIds, ...(scope.window ? [scope.window.from, scope.window.to] : [])]
+  const focus = scope.focus
+  const agent = "coalesce(nullif(json_extract(m.data, '$.agent'), ''), 'unknown')"
+  const focusParts: Array<string> = []
+  const focusParams: Array<string> = []
+  if (focus?.kind === "model") {
+    focusParts.push(
+      "json_extract(m.data, '$.model.providerID') || '/' || json_extract(m.data, '$.model.id') = ?",
+    )
+    focusParams.push(focus.model)
+  } else if (focus?.kind === "agent") {
+    focusParts.push(`${agent} = ?`)
+    focusParams.push(focus.agent)
+  } else if (focus?.kind === "other") {
+    if (focus.namedModels?.length) {
+      focusParts.push(
+        `json_extract(m.data, '$.model.providerID') || '/' || json_extract(m.data, '$.model.id') NOT IN (${marksOf(focus.namedModels)})`,
+      )
+      focusParams.push(...focus.namedModels)
+    }
+    if (focus.namedAgents?.length) {
+      focusParts.push(`${agent} NOT IN (${marksOf(focus.namedAgents)})`)
+      focusParams.push(...focus.namedAgents)
+    }
+  }
+  const focusSql = focusParts.length ? ` AND ${focusParts.join(" AND ")}` : ""
+  const usage = `
+    SELECT m.time_created AS time, json_extract(m.data, '$.model.id') AS model,
+      coalesce(json_extract(m.data, '$.agent'), '') AS agent,
+      __ROUTE__ AS route,
+      ${tokenCount("$.tokens.input")} AS input,
+      ${tokenCount("$.tokens.output")} AS output,
+      ${tokenCount("$.tokens.reasoning")} AS reasoning,
+      ${tokenCount("$.tokens.cache.read")} AS cacheRead,
+      ${tokenCount("$.tokens.cache.write")} AS cacheWrite
+    FROM ${COUNTED_FROM} __CREDENTIAL_JOIN__
+    WHERE ${COUNTED_WHERE} AND ${span}${focusSql}
+      AND json_extract(m.data, '$.model.providerID') IN ('openai', 'claude-agent')
+      AND json_type(m.data, '$.model.id') = 'text'
+      AND length(trim(json_extract(m.data, '$.model.id'))) > 0
+      AND json_type(m.data, '$.cost') IN ('integer', 'real')
+      AND json_extract(m.data, '$.cost') = 0
+      AND json_extract(m.data, '$.tokens') IS NOT NULL
+      AND (${tokenCount("$.tokens.input")} + ${tokenCount("$.tokens.output")}
+        + ${tokenCount("$.tokens.reasoning")} + ${tokenCount("$.tokens.cache.read")}
+        + ${tokenCount("$.tokens.cache.write")}) > 0`
+  const params = [...spanParams, ...focusParams]
+  try {
+    for (const row of db
+      .query(
+        usage
+          .replace(
+            "__ROUTE__",
+            `CASE WHEN json_extract(m.data, '$.model.providerID') = 'claude-agent'
+              THEN 'unknown' ELSE (${routeSql()}) END`,
+          )
+          .replace(
+            "__CREDENTIAL_JOIN__",
+            "LEFT JOIN credential c ON c.id = json_extract(m.data, '$.credentialID')",
+          )
+          .concat(" ORDER BY time"),
+      )
+      .iterate(...params) as Iterable<UsageRow>) {
+      consume(row)
+    }
+  } catch (error) {
+    // Older or partial databases may not have credential storage; their route is unknown.
+    if (
+      !(error instanceof Error) ||
+      !/no such table: credential|no such column: c\.(id|value|integration_id)/.test(error.message)
+    ) {
+      throw error
+    }
+    for (const row of db
+      .query(
+        usage
+          .replace("__ROUTE__", "'unknown'")
+          .replace("__CREDENTIAL_JOIN__", "")
+          .concat(" ORDER BY time"),
+      )
+      .iterate(...params) as Iterable<UsageRow>) {
+      consume(row)
+    }
+  }
+}
+
+function routeSql(): string {
+  return `CASE
+    WHEN c.id IS NULL OR NOT json_valid(c.value) THEN 'unknown'
+    WHEN c.integration_id = 'openai' AND json_extract(c.value, '$.type') = 'oauth'
+      AND json_extract(c.value, '$.methodID') IN
+        ('chatgpt-browser', 'chatgpt-headless', 'chatgpt-token-sharing') THEN 'subscription'
+    WHEN c.integration_id = 'openai' AND json_extract(c.value, '$.type') = 'key'
+      AND json_type(c.value, '$.key') = 'text'
+      AND length(trim(json_extract(c.value, '$.key'))) > 0 THEN 'api'
+    ELSE 'unknown'
+  END`
+}

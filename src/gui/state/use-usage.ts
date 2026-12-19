@@ -3,6 +3,7 @@ import type { Accessor } from "solid-js"
 import { rangeFor } from "../../model/range.ts"
 import type { Range } from "../../model/range.ts"
 import type { ModelInfo } from "../../wire/shared.ts"
+import type { ApiPricingRequest } from "../../wire/api-pricing.ts"
 import type { UsageApi } from "../../fleet/types.ts"
 import { pickServer } from "./machines.ts"
 import { createSchedule } from "./refresh.ts"
@@ -13,6 +14,7 @@ import { useCapacity } from "./use-capacity.ts"
 import { useMachines } from "./use-machines.ts"
 import { useSessions } from "./use-sessions.ts"
 import { useTotals } from "./use-totals.ts"
+import { useApiPricing } from "./use-api-pricing.ts"
 
 export type UsageOptions = ScheduleOptions & {
   api: UsageApi
@@ -123,6 +125,19 @@ export function useUsage(options: UsageOptions) {
     machines: fleet.machines,
     now: clock,
     selected,
+    fillApiPricing: () => machine()?.fillApiPricing === true,
+    apiPricing: (request: Accessor<ApiPricingRequest | undefined>) =>
+      useApiPricing(
+        () => {
+          const server = selected()
+          const m = machine()
+          const req = request()
+          return server && m?.online && m.fillApiPricing && req
+            ? { server, request: req }
+            : undefined
+        },
+        (server, req) => api.apiPricing(server, req),
+      ),
     offline,
     pick: (server: string) => setChosen(server),
     retry: refresh,

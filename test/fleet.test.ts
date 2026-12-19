@@ -10,8 +10,8 @@ describe("machines", () => {
   test("the local server comes first, then the rest in list order", async () => {
     const { source } = fakeSource([hostB, hostA])
     expect(await createFleet(source).machines()).toEqual([
-      { server: "sidecar", name: "host-a", online: true },
-      { server: "ssh:host-b", name: "host-b", online: true },
+      { server: "sidecar", name: "host-a", online: true, fillApiPricing: false },
+      { server: "ssh:host-b", name: "host-b", online: true, fillApiPricing: false },
     ])
   })
 
@@ -20,11 +20,16 @@ describe("machines", () => {
       ...hostB,
       id: "ssh:copy",
       name: "copy",
-      info: { host: "copy", dbKey: "a", contractVersion: CONTRACT_VERSION },
+      info: {
+        host: "copy",
+        dbKey: "a",
+        contractVersion: CONTRACT_VERSION,
+        fillApiPricing: false,
+      },
     }
     const { source } = fakeSource([hostA, copy])
     expect(await createFleet(source).machines()).toEqual([
-      { server: "sidecar", name: "host-a", online: true },
+      { server: "sidecar", name: "host-a", online: true, fillApiPricing: false },
     ])
   })
 
@@ -32,7 +37,7 @@ describe("machines", () => {
     const copy: Fake = { ...hostB, id: "ssh:copy", info: { reject: unavailable } }
     const { source } = fakeSource([hostA, copy])
     expect(await createFleet(source).machines()).toEqual([
-      { server: "sidecar", name: "host-a", online: true },
+      { server: "sidecar", name: "host-a", online: true, fillApiPricing: false },
       { server: "ssh:copy", name: "host-b", online: false, reason: "no usage rpc" },
     ])
   })
@@ -41,7 +46,7 @@ describe("machines", () => {
     const down: Fake = { ...hostB, info: { reject: unavailable } }
     const { source } = fakeSource([hostA, down])
     expect(await createFleet(source).machines()).toEqual([
-      { server: "sidecar", name: "host-a", online: true },
+      { server: "sidecar", name: "host-a", online: true, fillApiPricing: false },
       { server: "ssh:host-b", name: "host-b", online: false, reason: "no usage rpc" },
     ])
   })
@@ -51,7 +56,7 @@ describe("machines", () => {
     const { source, calls, set } = fakeSource([hostA, hostB, old])
     set("ssh:host-b", undefined)
     expect(await createFleet(source).machines()).toEqual([
-      { server: "sidecar", name: "host-a", online: true },
+      { server: "sidecar", name: "host-a", online: true, fillApiPricing: false },
       { server: "ssh:host-b", name: "ssh:host-b", online: false, reason: "not connected" },
       { server: "old", name: "Old", online: false, reason: "incompatible version" },
     ])
@@ -62,7 +67,7 @@ describe("machines", () => {
     const old: Fake = { ...hostB, info: { reject: methodMissing } }
     const { source } = fakeSource([hostA, old])
     expect(await createFleet(source).machines()).toEqual([
-      { server: "sidecar", name: "host-a", online: true },
+      { server: "sidecar", name: "host-a", online: true, fillApiPricing: false },
       { server: "ssh:host-b", name: "host-b", online: false, reason: UPDATE },
     ])
   })
@@ -70,11 +75,16 @@ describe("machines", () => {
   test("a server with another contract version is offline with the update reason", async () => {
     const other: Fake = {
       ...hostB,
-      info: { host: "host-b", dbKey: "b", contractVersion: CONTRACT_VERSION + 1 },
+      info: {
+        host: "host-b",
+        dbKey: "b",
+        contractVersion: CONTRACT_VERSION + 1,
+        fillApiPricing: false,
+      },
     }
     const { source } = fakeSource([hostA, other])
     expect(await createFleet(source).machines()).toEqual([
-      { server: "sidecar", name: "host-a", online: true },
+      { server: "sidecar", name: "host-a", online: true, fillApiPricing: false },
       { server: "ssh:host-b", name: "host-b", online: false, reason: UPDATE },
     ])
   })
@@ -82,8 +92,25 @@ describe("machines", () => {
   test("a server at the same contract version works", async () => {
     const { source } = fakeSource([hostA, hostB])
     expect(await createFleet(source).machines()).toEqual([
-      { server: "sidecar", name: "host-a", online: true },
-      { server: "ssh:host-b", name: "host-b", online: true },
+      { server: "sidecar", name: "host-a", online: true, fillApiPricing: false },
+      { server: "ssh:host-b", name: "host-b", online: true, fillApiPricing: false },
+    ])
+  })
+
+  test("preserves each compatible machine's API pricing opt-in", async () => {
+    const enabled: Fake = {
+      ...hostB,
+      info: {
+        host: "host-b",
+        dbKey: "b",
+        contractVersion: CONTRACT_VERSION,
+        fillApiPricing: true,
+      },
+    }
+    const { source } = fakeSource([hostA, enabled])
+    expect(await createFleet(source).machines()).toEqual([
+      { server: "sidecar", name: "host-a", online: true, fillApiPricing: false },
+      { server: "ssh:host-b", name: "host-b", online: true, fillApiPricing: true },
     ])
   })
 

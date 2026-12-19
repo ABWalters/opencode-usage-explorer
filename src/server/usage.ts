@@ -3,7 +3,6 @@ import { hostname as osHostname } from "node:os"
 import { CONTRACT_VERSION } from "../wire/info.ts"
 import { summarize, summarizeDay } from "../model/summary.ts"
 import type { CallsPage, CallsRequest, ToolBreakdown, ToolCallsRequest } from "../wire/tools.ts"
-import type { Dataset } from "../model/dataset.ts"
 import type { Info } from "../wire/info.ts"
 import type { SessionDayRequest, SessionRequest } from "../wire/session.ts"
 import type { SessionsRequest } from "../wire/sessions.ts"
@@ -13,11 +12,14 @@ import { DbError, missingDatabase, withVersions } from "./db/errors.ts"
 import { resolvedPath } from "./db/open.ts"
 import type { SessionUsage } from "./db/readers/sessions.ts"
 import type { TotalsRead } from "./db/readers/totals.ts"
-import type { SessionDetailRead, SessionInput } from "./db/readers.ts"
+import type { SessionDayRead, SessionDetailRead, SessionInput } from "./db/readers.ts"
 import { windowProblem } from "../shared/time.ts"
 import { parseRates } from "./rates.ts"
 import { rankSessions } from "./sessions.ts"
 import { foldTotals } from "./totals.ts"
+import { createRateCatalog } from "./rate-catalog.ts"
+import type { ApiPricingModel } from "./db/api-pricing-read.ts"
+import type { ApiPricingRequest, ApiPricingResult } from "../wire/api-pricing.ts"
 
 /** The one error for a range over the limit; the wire schema checks the same rule. */
 function assertWindow(from: number, to: number) {
@@ -30,6 +32,8 @@ function assertWindow(from: number, to: number) {
 type UsageOptions = {
   /** The database file to read. */
   path: string
+  fillApiPricing?: boolean
+  rateCatalog?: Pick<ReturnType<typeof createRateCatalog>, "get">
   /** Model list from OpenCode; a failure means no rates, so fallback prices apply. */
   listModels: () => Promise<unknown>
   /** Set when the options were invalid: every data read fails with it; `info` still answers. */
@@ -49,6 +53,7 @@ export function createUsage(opts: UsageOptions) {
   const hostname = opts.hostname ?? osHostname
   const { path } = opts
   const client = createDbClient({ path: () => path })
+  const catalog = opts.rateCatalog ?? createRateCatalog()
   const read = <T>(name: string, input?: unknown): Promise<T> => {
     if (opts.configError) {
       return Promise.reject(opts.configError)
@@ -62,17 +67,72 @@ export function createUsage(opts: UsageOptions) {
     })
   }
   const rates = async () => [...parseRates(await opts.listModels().catch(() => []))]
+  const apiPricing = async (request: ApiPricingRequest): Promise<ApiPricingResult> => {
+    if (!opts.fillApiPricing) {
+      return {
+        cost: 0,
+        priced: 0,
+        unpriced: 0,
+        unknownRoute: 0,
+        eligible: 0,
+        stale: false,
+      }
+    }
+    const classification = await read<
+      Array<{
+        model: string
+        amount: number
+        priced: number
+        unpriced: number
+        unknownRoute: number
+      }>
+    >("apiPricing", {
+      request,
+      models: [],
+    })
+    const discovered = [
+      ...new Set(classification.filter((group) => group.unpriced > 0).map((group) => group.model)),
+    ]
+    if (discovered.length === 0) {
+      return {
+        cost: 0,
+        priced: 0,
+        unpriced: 0,
+        unknownRoute: classification.reduce((sum, group) => sum + group.unknownRoute, 0),
+        eligible: 0,
+        stale: false,
+      }
+    }
+    const snapshot = await catalog.get(discovered)
+    const models: Array<ApiPricingModel> = snapshot.selection.map((id) => ({
+      id,
+      pricing: snapshot.models[id] ?? null,
+    }))
+    const groups = await read<typeof classification>("apiPricing", { request, models })
+    return {
+      cost: groups.reduce((sum, group) => sum + group.amount, 0),
+      priced: groups.reduce((sum, group) => sum + group.priced, 0),
+      unpriced: groups.reduce((sum, group) => sum + group.unpriced, 0),
+      unknownRoute: groups.reduce((sum, group) => sum + group.unknownRoute, 0),
+      eligible: groups.reduce((sum, group) => sum + group.priced + group.unpriced, 0),
+      stale: snapshot.stale,
+      ...(snapshot.fetchedAt === undefined ? {} : { fetchedAt: snapshot.fetchedAt }),
+    }
+  }
   const sessionInput = async (
     req: SessionRequest,
     window?: SessionInput["window"],
   ): Promise<SessionInput> => ({ req, rates: await rates(), now: now(), window })
-  const dataset = async (req: SessionRequest, window?: SessionInput["window"]) =>
-    read<Dataset>("session", await sessionInput(req, window))
   return {
     close: () => client.close(),
     info: async (): Promise<Info> => {
       const host = hostname()
-      return { host, dbKey: `${host}:${resolvedPath(path)}`, contractVersion: CONTRACT_VERSION }
+      return {
+        host,
+        dbKey: `${host}:${resolvedPath(path)}`,
+        contractVersion: CONTRACT_VERSION,
+        fillApiPricing: opts.fillApiPricing ?? false,
+      }
     },
     totals: async ({ tz, from, to, bar }: TotalsRequest) => {
       assertWindow(from, to)
@@ -85,7 +145,10 @@ export function createUsage(opts: UsageOptions) {
     },
     session: async (input: SessionRequest) => {
       // One Worker read for both, so the detail and the slices come from the same snapshot.
-      const detail = await read<SessionDetailRead>("sessionDetail", await sessionInput(input))
+      const session = await sessionInput(input)
+      const detail = await read<SessionDetailRead>("sessionDetail", {
+        ...session,
+      })
       return {
         ...summarize(detail.dataset, input.tz),
         slices: foldTotals(detail.slices, input.tz, "day"),
@@ -93,9 +156,16 @@ export function createUsage(opts: UsageOptions) {
     },
     sessionDay: async (input: SessionDayRequest) => {
       const { from, to } = input
-      return summarizeDay(await dataset(input, { from, to }), from, to)
+      const session = await sessionInput(input, { from, to })
+      const result = await read<SessionDayRead>("session", {
+        ...session,
+      })
+      return {
+        ...summarizeDay(result.dataset, from, to),
+      }
     },
     toolCalls: (input: ToolCallsRequest) => read<ToolBreakdown>("toolCalls", input),
+    apiPricing,
     toolCallList: (input: CallsRequest) => read<CallsPage>("toolCallList", input),
   }
 }

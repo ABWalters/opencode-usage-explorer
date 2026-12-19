@@ -6,7 +6,7 @@ import { str } from "./shared.ts"
  * the fleet shows the machine as "Update Usage Explorer on this machine". Bump it on any change
  * that a client could misread.
  */
-export const CONTRACT_VERSION = 5
+export const CONTRACT_VERSION = 6
 
 /** Which machine a server runs on, which database it reads and which contract it speaks. */
 export const Info = z.object({
@@ -16,6 +16,8 @@ export const Info = z.object({
   dbKey: str,
   /** `CONTRACT_VERSION` of the server. */
   contractVersion: z.int(),
+  /** Whether subscription cost estimates are enabled on this server. */
+  fillApiPricing: z.boolean(),
 })
 export const InfoRequest = z.object({})
 

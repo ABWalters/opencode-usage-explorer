@@ -11,6 +11,7 @@ import { rowsIn } from "../../model/rows.ts"
 import { breakdownTables, shareIn, totalOf } from "../../model/breakdown.ts"
 import { both, focusKeep, inBar, periodStats, selectedBar } from "../../model/model-view.ts"
 import type { LoadedTotals } from "./use-totals.ts"
+import type { Slice } from "../../wire/totals.ts"
 import { unitToggle } from "../copy/unit.ts"
 import type { Ui } from "./ui.ts"
 import { agentColor, modelColor } from "../ui/model-color.ts"
@@ -31,7 +32,7 @@ export function createTotalsModel(data: Accessor<LoadedTotals>, ui: Ui) {
     const { period: p, now } = data()
     return rangeFor(p.basis, p.span, now, p.offset)
   })
-  const inRange = createMemo(() => rowsIn(rows(), rng()))
+  const inRange = createMemo(() => rowsForRange(rows(), rng()))
   const hasUsage = () => inRange().length > 0
 
   const agents = createMemo<Array<Entry>>(() =>
@@ -65,6 +66,7 @@ export function createTotalsModel(data: Accessor<LoadedTotals>, ui: Ui) {
   )
   const periodTotal = createMemo(() => totalOf(inRange(), metric()))
   const heroTotal = createMemo(() => totalOf(heroRows(), metric()))
+  const heroRecordedCost = createMemo(() => heroRows().reduce((sum, row) => sum + row.cost, 0))
 
   /** The chart: one bar per bar of the range, stacked by model. An agent focus narrows it. */
   const bars = createMemo(() =>
@@ -95,6 +97,7 @@ export function createTotalsModel(data: Accessor<LoadedTotals>, ui: Ui) {
     rng,
     hasUsage,
     heroTotal,
+    heroRecordedCost,
     periodTotal,
     bars,
     max,
@@ -112,8 +115,17 @@ export function createTotalsModel(data: Accessor<LoadedTotals>, ui: Ui) {
     agentSum: () => tables().agentSum,
     share: (t: GroupTotals, sum: GroupTotals) => shareIn(metric())(t, sum),
     bar: () => rng().bar,
-    unit: () => unitToggle(metric()).label,
+    unit: (recorded = false) => unitToggle(metric(), recorded).label,
   }
+}
+
+/** Keep server slices for intersecting bars, including a clipped first bar and no adjacent bars. */
+export function rowsForRange<T extends Slice>(rows: Array<T>, range: Range): Array<T> {
+  const first = range.buckets.find(
+    (bucket) => bucket.start <= range.start && bucket.end > range.start,
+  )
+  const last = [...range.buckets].reverse().find((bucket) => bucket.start <= range.end)
+  return first && last ? rowsIn(rows, { start: first.start, end: last.start }) : []
 }
 
 export type TotalsModel = ReturnType<typeof createTotalsModel>

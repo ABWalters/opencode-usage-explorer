@@ -13,6 +13,7 @@ import { SessionDetailPanel } from "./detail.tsx"
 import { SessionList } from "./session-list.tsx"
 import { DayStrip } from "./strip.tsx"
 import { SessionMap } from "./map.tsx"
+import type { ApiPricingResult } from "../../wire/api-pricing.ts"
 
 /**
  * Group by Session: the day strip, then the block map of the largest sessions (for the whole period,
@@ -32,6 +33,10 @@ export function Sessions(props: {
   /** Picks a day by its start, or clears it when it is already picked. */
   onPickDay: (start: number) => void
   agentColor: (name: string) => string
+  pricingEnabled: boolean
+  pricing: () => ApiPricingResult | undefined
+  pricingStatus?: "loading" | "unavailable"
+  apiPricing: import("../state/use-usage.ts").Usage["apiPricing"]
 }) {
   const s = props.state
   const bars = () => props.model.bars()
@@ -142,6 +147,10 @@ export function Sessions(props: {
               onTab={s.setDetailTab}
               tools={s.tools}
               agentColor={props.agentColor}
+              pricingEnabled={props.pricingEnabled}
+              pricing={props.pricing()}
+              pricingStatus={props.pricingStatus}
+              apiPricing={props.apiPricing}
               narrow={props.narrow}
             />
           </div>

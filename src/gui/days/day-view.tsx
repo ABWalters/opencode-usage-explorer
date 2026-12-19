@@ -1,4 +1,5 @@
 import { Show } from "solid-js"
+import type { Accessor } from "solid-js"
 import { dayName } from "../../model/dates.ts"
 import { duration } from "../../model/duration.ts"
 import { compact, percent, usd } from "../../model/format.ts"
@@ -20,6 +21,10 @@ import { createDayPicker } from "./use-day.ts"
 import { createDayDetail } from "./use-day-detail.ts"
 import { MINUTE } from "../../shared/time.ts"
 import { valueOf } from "../../model/unit.ts"
+import { ApiPricingCaption } from "../api-pricing-caption.tsx"
+import type { ApiPricingResult } from "../../wire/api-pricing.ts"
+import type { ApiPricingRequest } from "../../wire/api-pricing.ts"
+import { useApiPricing } from "../state/use-api-pricing.ts"
 
 type Props = {
   /** The whole session's detail: the figures under the ribbon and the single-day timeline. */
@@ -28,6 +33,8 @@ type Props = {
   loadDay: (req: SessionDayRequest) => Promise<SessionDay>
   metric: Metric
   narrow: boolean
+  pricingEnabled: boolean
+  apiPricing: (request: Accessor<ApiPricingRequest | undefined>) => ReturnType<typeof useApiPricing>
 }
 
 /**
@@ -45,6 +52,17 @@ export function DayView(props: Props) {
     day,
     load: props.loadDay,
   })
+  const pricingRequest = () => {
+    const selected = day()
+    return props.pricingEnabled && selected?.active
+      ? {
+          scope: "session" as const,
+          rootId: props.summary.id,
+          window: { from: selected.start, to: selected.end },
+        }
+      : undefined
+  }
+  const pricing = props.apiPricing(pricingRequest)
   return (
     <Show
       when={days().length > 1}
@@ -58,7 +76,18 @@ export function DayView(props: Props) {
           <Show when={day()}>{(d) => <span class="tu-dim"> · {dayName(d().start)}</span>}</Show>
         </h4>
         <Ribbon days={days()} pick={pick} metric={props.metric} />
-        <Show when={day()}>{(d) => <ReadOut day={d()} d={props.d} metric={props.metric} />}</Show>
+        <Show when={day()}>
+          {(d) => (
+            <ReadOut
+              day={d()}
+              d={props.d}
+              metric={props.metric}
+              pricingEnabled={props.pricingEnabled}
+              pricing={pricing.result()}
+              pricingStatus={pricing.status()}
+            />
+          )}
+        </Show>
       </section>
       <Show when={day()}>
         {(d) => (
@@ -112,14 +141,24 @@ function ActiveDay(props: {
 }
 
 /** The selected day's figures, under the ribbon; its date is in the heading. */
-function ReadOut(props: { day: Day; d: SessionDetail; metric: Metric }) {
+function ReadOut(props: {
+  day: Day
+  d: SessionDetail
+  metric: Metric
+  pricingEnabled: boolean
+  pricing?: ApiPricingResult
+  pricingStatus?: "loading" | "unavailable"
+}) {
   const share = () => {
     return percent(valueOf(props.day, props.metric), valueOf(props.d, props.metric))
   }
   return (
-    <p class="tu-day-read">
+    <div class="tu-day-read">
       <Show when={props.day.active} fallback={<span class="tu-dim">{NO_ACTIVITY}</span>}>
-        <b>{usd(props.day.cost)}</b>
+        <b>
+          {props.pricingEnabled ? "Recorded cost " : ""}
+          {usd(props.day.cost)}
+        </b>
         <span class="tu-dim">
           {" "}
           · {compact(props.day.tokens)} tokens ·{" "}
@@ -127,6 +166,14 @@ function ReadOut(props: { day: Day; d: SessionDetail; metric: Metric }) {
           session
         </span>
       </Show>
-    </p>
+      <Show when={props.pricingEnabled && props.day.active}>
+        <ApiPricingCaption
+          recordedCost={props.day.cost}
+          pricing={props.pricing}
+          status={props.pricingStatus}
+          showRecorded={false}
+        />
+      </Show>
+    </div>
   )
 }

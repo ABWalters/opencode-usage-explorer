@@ -14,12 +14,15 @@ import { SessionDay, SessionDayRequest, SessionRequest, SessionSummary } from ".
 import { SessionsData, SessionsRequest } from "./sessions.ts"
 import { CallsPage, CallsRequest, ToolBreakdown, ToolCallsRequest } from "./tools.ts"
 import { Totals, TotalsRequest } from "./totals.ts"
+import { ApiPricingRequest, ApiPricingResult } from "./api-pricing.ts"
 
 export const TokenUsageRPC = {
   id: "token-usage.data",
   methods: {
     /** Which machine and database answers. */
     info: { input: InfoRequest, output: Info },
+    /** One bounded, independently priced API-equivalent aggregate. */
+    apiPricing: { input: ApiPricingRequest, output: ApiPricingResult },
     /**
      * Pre-bucketed usage for the Totals view over one range of at most 30 days (`from`, `to`).
      * `tz` is the viewer's IANA time zone and `bar` picks hourly or daily buckets on its

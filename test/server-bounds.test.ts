@@ -147,7 +147,11 @@ describe("totals bounds, agents", () => {
     const rows = Array.from({ length: n }, (_, a) => slice(0, 1000, a + 1, a))
     const out = boundTotals(models(1), agentList(n), sessionSets(n), rows)
     expect(out.agents).toHaveLength(AGENT_NAMES_MAX)
-    expect(out.agents.at(-1)).toEqual({ name: "other", sessions: n - (AGENT_NAMES_MAX - 1) })
+    expect(out.agents.at(-1)).toEqual({
+      name: "other",
+      sessions: n - (AGENT_NAMES_MAX - 1),
+      other: true,
+    })
     expect(out.rows.every((r) => r.a < AGENT_NAMES_MAX)).toBe(true)
     expect(sum(out.rows)).toBe(sum(rows))
     expect(out.rows.filter((r) => r.a === AGENT_NAMES_MAX - 1)).toHaveLength(1)
@@ -159,6 +163,28 @@ describe("totals bounds, agents", () => {
     const rows = Array.from({ length: n }, (_, a) => slice(0, 1000, a + 1, a))
     // Agents from index `folded` up are folded; the 11 of them share one session.
     const out = boundTotals(models(1), agentList(n), sessionSets(n, folded), rows)
-    expect(out.agents.at(-1)).toEqual({ name: "other", sessions: 1 })
+    expect(out.agents.at(-1)).toEqual({ name: "other", sessions: 1, other: true })
+  })
+
+  test("a literal agent named other is not marked as overflow", () => {
+    const agents = [{ name: "other", sessions: 1 }]
+    const out = boundTotals(models(1), agents, sessionSets(1), [slice(0, 1000)])
+    expect(out.agents).toEqual(agents)
+    expect(out.agents[0]?.other).toBeUndefined()
+  })
+
+  test("a retained literal other stays distinct from the overflow entry", () => {
+    const n = AGENT_NAMES_MAX + 1
+    const agents = agentList(n)
+    agents[0] = { name: "other", sessions: 1 }
+    const out = boundTotals(
+      models(1),
+      agents,
+      sessionSets(n),
+      Array.from({ length: n }, (_, a) => slice(0, 1000, a + 1, a)),
+    )
+    expect(out.agents[0]).toMatchObject({ name: "other" })
+    expect(out.agents[0]?.other).toBeUndefined()
+    expect(out.agents.at(-1)).toMatchObject({ name: "other", other: true })
   })
 })

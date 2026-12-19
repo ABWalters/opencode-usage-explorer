@@ -113,6 +113,10 @@ export function createFleet(
       return call(server, (view) => view.rpc.sessionDay(req))
     },
 
+    apiPricing(server, req) {
+      return call(server, (view) => view.rpc.apiPricing(req))
+    },
+
     toolCalls(server, req) {
       return call(server, (view) => view.rpc.toolCalls(req))
     },

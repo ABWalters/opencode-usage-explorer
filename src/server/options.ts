@@ -12,10 +12,15 @@ const Path = z.string().check(z.minLength(1))
 const Options = z.strictObject({
   /** The OpenCode database to read; the one OpenCode itself uses when not set. */
   database: z.optional(Path),
+  /** Estimate API-equivalent prices for supported OpenAI subscription messages. */
+  fillApiPricing: z.optional(z.boolean()),
 })
 
-/** What the rest of the server needs: the database to read. */
-export type Config = { path: string }
+/** What the rest of the server needs: the database and estimate selection. */
+export type Config = {
+  path: string
+  fillApiPricing: boolean
+}
 
 /** The host facts the defaults depend on; each defaults to this process. */
 type HostFacts = { env?: NodeJS.ProcessEnv; home?: string; channel?: string }
@@ -31,10 +36,12 @@ function invalid(raw: unknown, error: z.core.$ZodError): DbError {
   const unknown = issue?.code === "unrecognized_keys" ? String(issue.keys[0]) : undefined
   const name = unknown ?? (issue?.path[0] !== undefined ? String(issue.path[0]) : undefined)
   const got = name && !unknown && isRecord(raw) ? shape(raw[name]) : undefined
+  const expected =
+    name === "database" ? "a file path (text)" : name === "fillApiPricing" ? "a boolean" : undefined
   const why = unknown
-    ? "there is no such option. The only option is `database`."
-    : name
-      ? `expected a file path (text), got ${got}.`
+    ? "there is no such option."
+    : name && expected
+      ? `expected ${expected}, got ${got}.`
       : `expected an object of options, got ${shape(raw)}.`
   return new DbError(
     "invalid-config",
@@ -68,6 +75,8 @@ export function resolveConfig(raw: unknown, host: HostFacts = {}): Config {
     ["1", "true"].includes(env.OPENCODE_DISABLE_CHANNEL_DB ?? "")
   const file = shared ? "opencode.db" : `opencode-${channel.replaceAll(/[^a-zA-Z0-9._-]/g, "-")}.db`
   const path = place(parsed.data.database ?? env.OPENCODE_DB ?? file, home, dataDir)
-
-  return { path }
+  return {
+    path,
+    fillApiPricing: parsed.data.fillApiPricing ?? false,
+  }
 }

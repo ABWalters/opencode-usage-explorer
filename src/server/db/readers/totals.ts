@@ -30,8 +30,8 @@ type Row = QuarterRow & { kind: number; session: string }
  * The usage in `range`, summed over sessions: one row per quarter hour, model and agent, and one
  * row per agent with its session count.
  */
-export function readTotals(db: Database, range: Range): TotalsRead {
-  return readUsage(db, USAGE, rangeParams(range))
+export function readTotals(db: Database, input: Range): TotalsRead {
+  return readUsage(db, USAGE, rangeParams(input))
 }
 
 /**

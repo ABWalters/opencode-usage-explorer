@@ -37,6 +37,7 @@ export function ModelTables(props: {
   onFocus: (f: Focus) => void
   /** The donut's caption when no day is selected: the period's name, or the session's. */
   scope: string
+  recordedCost?: boolean
 }) {
   const v = () => props.view
   return (
@@ -69,6 +70,7 @@ export function ModelTables(props: {
             focus={props.focus}
             onFocus={props.onFocus}
             counts={false}
+            recordedCost={props.recordedCost}
           />
         </div>
       </section>
@@ -94,6 +96,7 @@ export function ModelTables(props: {
           focus={props.focus}
           onFocus={props.onFocus}
           counts={v().dayTitle() === undefined}
+          recordedCost={props.recordedCost}
         />
       </section>
     </>
@@ -112,6 +115,7 @@ function UsageTable(props: {
   onFocus: (f: Focus) => void
   /** Show the agent's session count under its name (per period only). */
   counts: boolean
+  recordedCost?: boolean
 }) {
   const other = (t: GroupTotals) => (props.metric === "cost" ? compact(t.tokens) : usd(t.cost))
   const mine = () => props.focus?.kind === props.kind
@@ -120,11 +124,11 @@ function UsageTable(props: {
       <thead>
         <tr>
           <th>{props.kind === "model" ? "Model" : "Agent"}</th>
-          <th class="tu-num">{unitToggle(props.metric).label}</th>
+          <th class="tu-num">{unitToggle(props.metric, props.recordedCost).label}</th>
           <th>Share</th>
           <th class="tu-num tu-wide">Output</th>
           <th class="tu-num tu-wide">Cache</th>
-          <th class="tu-num">{unitToggle(nextMetric(props.metric)).label}</th>
+          <th class="tu-num">{unitToggle(nextMetric(props.metric), props.recordedCost).label}</th>
         </tr>
       </thead>
       <tbody>

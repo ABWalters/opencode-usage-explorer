@@ -23,13 +23,14 @@ entry:
 - A plain entry, `"opencode-usage-explorer"`, uses all defaults.
 - Restart OpenCode after you change an option.
 - The OpenCode server reads the options. For a remote machine, set them in that machine's config.
-- This is the only option. There are no environment variables of our own.
+- Usage Explorer has no environment variables of its own.
 
 ## Options
 
-| Option     | Value       | Default                           |
-| ---------- | ----------- | --------------------------------- |
+| Option | Value | Default |
+| --- | --- | --- |
 | `database` | A file path | The database OpenCode itself uses |
+| `fillApiPricing` | `true` or `false` | `false` |
 
 ### `database`
 
@@ -49,10 +50,31 @@ When `database` is not set, Usage Explorer picks the same file as OpenCode:
 
 To see the file OpenCode uses, run `opencode debug paths` and look at `db`.
 
+### `fillApiPricing`
+
+Set `"fillApiPricing": true` to see what eligible ChatGPT subscription usage would cost at
+standard API rates. The estimate is not a charge. It does not change recorded costs, charts, or
+rankings.
+
+```json
+{
+  "fillApiPricing": true
+}
+```
+
+The server discovers exact model IDs from eligible, explicitly zero-cost usage in the requested
+scope. Messages without a verifiable subscription route are not estimated. Claude Agent messages
+count as unknown because persisted external login metadata does not establish whether the message
+used a subscription. Recognized subscription usage with no usable rate is shown as unpriced.
+
+The only pricing request is for public OpenAI rates from Models.dev. Usage Explorer requests rates
+for models discovered in the eligible scope, and it never sends usage, model selections, or
+credentials.
+
 ## How reads work
 
-- Every read is live. It goes to the database each time you open or change a view. Nothing is
-  cached on disk.
+- Usage reads go to the database each time you open or change a view. Only public model pricing
+  is cached on disk.
 - Reads run in a background Worker, so a slow read does not hold up the OpenCode server.
 - Every Totals and Sessions read covers at most 30 days. Rolling periods are Last 24 hours, Last 7
   days and Last 30 days. Calendar periods are Today and This week. The arrows step back and forward

@@ -34,7 +34,10 @@ const db = (name: string) => {
 
 describe("defaults", () => {
   test("OpenCode's own database", () => {
-    expect(resolveConfig(undefined, host)).toEqual({ path: "/data/opencode/opencode.db" })
+    expect(resolveConfig(undefined, host)).toEqual({
+      path: "/data/opencode/opencode.db",
+      fillApiPricing: false,
+    })
     expect(resolveConfig({}, host)).toEqual(resolveConfig(undefined, host))
   })
 
@@ -74,6 +77,9 @@ describe("invalid options", () => {
     expect(bad("secret").message).toContain("expected an object of options, got string")
     expect(bad("secret").message).not.toContain("secret")
     expect(bad({ cache: 5 }).message).toContain("option `cache`: there is no such option")
+    expect(bad({ apiPricingModels: ["gpt-test"] }).message).toContain(
+      "option `apiPricingModels`: there is no such option",
+    )
     expect(bad({ cache: 5 }).code).toBe("invalid-config")
   })
 })

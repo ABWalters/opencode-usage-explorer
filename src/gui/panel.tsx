@@ -10,6 +10,8 @@ import type { TotalsModel } from "./state/totals-model.ts"
 import { useUsage } from "./state/use-usage.ts"
 import type { Usage, UsageOptions } from "./state/use-usage.ts"
 import type { LoadedTotals } from "./state/use-totals.ts"
+import type { ApiPricingRequest } from "../wire/api-pricing.ts"
+import { OTHER_KEY } from "../model/model-key.ts"
 import { dayAction, pickDay, pickFocus } from "../model/model-view.ts"
 import { placeTip } from "../model/tip-place.ts"
 import { chartTitle, countingText, perBar } from "./copy/group.ts"
@@ -23,6 +25,7 @@ import { DayTip } from "./totals/day-tip.tsx"
 import { FilterLine } from "./totals/filter-line.tsx"
 import { ModelTables } from "./totals/model-tables.tsx"
 import { Readout } from "./totals/readout.tsx"
+import { sessionPricingScopeMatches } from "./state/session-pricing-scope.ts"
 
 type UsageViewProps = UsageOptions & {
   /** CSS font family for the view. Falls back to the system monospace. */
@@ -83,6 +86,46 @@ function Body(props: { data: Accessor<LoadedTotals>; usage: Usage }) {
   // The shown figures are for the previous period until the new one arrives: dim them after 150 ms.
   const loading = createGate(() => !samePeriod(props.data().period, ui.period()), RELOAD)
   const byModel = () => ui.group() === "model"
+  const pricingRequest = () => {
+    const data = props.data()
+    if (!samePeriod(data.period, ui.period()) || !model.hasUsage()) return undefined
+    const rng = model.rng()
+    let from = rng.start
+    let to = rng.end
+    if (ui.day() !== null) {
+      const bucket = rng.buckets.find((item) => item.start === ui.day())
+      if (!bucket) return undefined
+      from = Math.max(from, bucket.start)
+      to = Math.min(to, bucket.end - 1)
+    }
+    const selected = ui.focus()
+    let focus: ApiPricingRequest["focus"]
+    if (selected) {
+      if (selected.kind === "model") {
+        const entry = data.models[selected.index]
+        if (!entry) return undefined
+        focus =
+          entry.key === OTHER_KEY
+            ? {
+                kind: "other",
+                namedModels: data.models.filter((m) => m.key !== OTHER_KEY).map((m) => m.key),
+              }
+            : { kind: "model", model: entry.key }
+      } else {
+        const entry = data.agents[selected.index]
+        if (!entry) return undefined
+        focus =
+          entry.other === true
+            ? {
+                kind: "other",
+                namedAgents: data.agents.filter((agent) => !agent.other).map((agent) => agent.name),
+              }
+            : { kind: "agent", agent: entry.name }
+      }
+    }
+    return { scope: "range", window: { from, to }, ...(focus ? { focus } : {}) } as const
+  }
+  const pricing = props.usage.apiPricing(pricingRequest)
   const onKey = (e: KeyboardEvent) => {
     if (e.key === "Escape" && ui.day() !== null) {
       ui.setDay(null)
@@ -104,6 +147,13 @@ function Body(props: { data: Accessor<LoadedTotals>; usage: Usage }) {
         now={props.data().now}
         onPeriod={ui.setPeriod}
         onMetric={ui.setMetric}
+        pricingEnabled={props.usage.fillApiPricing()}
+        hasUsage={model.hasUsage()}
+        recordedCost={model.heroRecordedCost()}
+        pricing={pricing.result()}
+        pricingStatus={
+          totals.error() ? "unavailable" : !pricingRequest() ? "loading" : pricing.status()
+        }
       />
       <FilterLine
         day={model.dayTitle()}
@@ -125,6 +175,7 @@ function Body(props: { data: Accessor<LoadedTotals>; usage: Usage }) {
               data={props.data}
               model={model}
               loading={loading()}
+              pricingEnabled={props.usage.fillApiPricing()}
             />
           }
         >
@@ -176,7 +227,7 @@ function ModelSections(props: {
   return (
     <>
       <Chart
-        title={chartTitle(m().unit(), m().bar())}
+        title={chartTitle(m().unit(), m().bar(), props.usage.fillApiPricing())}
         readout={
           <Readout
             title={title()}
@@ -233,6 +284,7 @@ function ModelSections(props: {
         focus={ui.focus()}
         onFocus={(f) => ui.setFocus(pickFocus(ui.focus(), f))}
         scope={name()}
+        recordedCost={props.usage.fillApiPricing()}
       />
     </>
   )
@@ -251,9 +303,31 @@ function SessionsSection(props: {
   data: Accessor<LoadedTotals>
   model: TotalsModel
   loading: boolean
+  pricingEnabled: boolean
 }) {
   const ui = props.usage.ui
   const state = props.usage.sessions(() => props.data().models, props.model.rng)
+  const sessionPricingRequest = () => {
+    const current = state.current()
+    if (!current || props.loading) return undefined
+    if (!state.detailReady()) return undefined
+    const dayIndex = props.model.bar() === "day" ? props.model.dayIndex() : null
+    const selectedDay =
+      dayIndex === null || dayIndex === undefined ? undefined : props.model.rng().buckets[dayIndex]
+    const summary = state.detailData()
+    if (!sessionPricingScopeMatches(current.id, summary.id, selectedDay, summary.days)) {
+      return undefined
+    }
+    const request: ApiPricingRequest = {
+      scope: "session",
+      rootId: current.id,
+      ...(props.model.bar() === "day" && selectedDay
+        ? { window: { from: selectedDay.start, to: selectedDay.end } }
+        : {}),
+    }
+    return request
+  }
+  const sessionPricing = props.usage.apiPricing(sessionPricingRequest)
   return (
     <Sessions
       state={state}
@@ -265,6 +339,10 @@ function SessionsSection(props: {
       onHover={ui.setHover}
       onPickDay={(start) => ui.setDay(pickDay(ui.day(), start))}
       agentColor={props.model.agentColorOf}
+      pricingEnabled={props.pricingEnabled}
+      pricing={() => sessionPricing.result()}
+      pricingStatus={sessionPricing.status()}
+      apiPricing={props.usage.apiPricing}
     />
   )
 }

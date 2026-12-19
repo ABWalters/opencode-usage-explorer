@@ -24,6 +24,7 @@ export const AgentInfo = z.object({
   name: str,
   /** Distinct sessions (root or subagent) in which it sent a message in range. */
   sessions: num,
+  other: z.optional(z.literal(true)),
 })
 
 /** The most bucket rows one Totals response holds (per model per agent per hour or day). */

@@ -66,7 +66,7 @@ export function rangeFor(basis: Basis, span: Span, now: number, offset = 0): Ran
       })
     }
   } else {
-    for (let at = start; at <= end; at = startOfDay(at, 1)) {
+    for (let at = startOfDay(start); at <= end; at = startOfDay(at, 1)) {
       const d = new Date(at)
       const day = WEEKDAYS[weekday(at)]
       buckets.push({

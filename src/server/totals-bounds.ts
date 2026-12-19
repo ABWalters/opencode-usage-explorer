@@ -34,6 +34,7 @@ export function boundTotals(
             {
               name: OTHER_AGENT,
               sessions: new Set(agentSessions.slice(keptAgents).flatMap((ids) => [...ids])).size,
+              other: true,
             },
           ]
         : agents,
