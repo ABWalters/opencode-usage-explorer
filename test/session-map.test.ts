@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { fieldBoxes, litSessions, REST_ID, sessionBlocks } from "../src/model/session-map.ts"
+import { fieldBoxes, litSessions, sessionBlocks, sessionMapNote } from "../src/model/session-map.ts"
 import { DAY } from "../src/shared/time.ts"
 import type { SessionListItem } from "../src/wire/sessions.ts"
 
@@ -26,9 +26,8 @@ const b = session("b", 500, 5, [[d1, 500, 5]])
 const c = session("c", 200, 2, [[d0, 200, 2]])
 const all = [a, b, c]
 
-/** The drawn sessions' ids, without the rest. */
-const sessionIds = (boxes: Array<{ id: string }>) =>
-  boxes.flatMap((x) => (x.id === REST_ID ? [] : [x.id]))
+/** The drawn session ids. */
+const sessionIds = (boxes: Array<{ id: string }>) => boxes.map((x) => x.id)
 
 describe("sessionBlocks for a period", () => {
   test("draws each session by its period value, largest first; the total is their sum", () => {
@@ -50,15 +49,20 @@ describe("sessionBlocks for a period", () => {
     expect(sessionBlocks([quiet, b], "tokens", 20).blocks.map((i) => i.id)).toEqual(["b"])
   })
 
-  test("draws no rest when every session is drawn", () => {
-    const boxes = fieldBoxes(sessionBlocks(all, "cost", 20), 600, 300)
-    expect(boxes.some((x) => x.rest)).toBe(false)
+  test("the cost caption counts sessions returned for token usage with no recorded cost", () => {
+    const free = session("free", 500, 0, [[d0, 500, 0]])
+    expect(sessionBlocks([b, free], "cost", 20).blocks.map((i) => i.id)).toEqual(["b"])
+    expect(sessionMapNote(1, 2, "cost")).toBe("1 of 2 sessions shown · area = cost")
   })
 
-  test("a session beyond the limit folds into the rest, so the period's usage is still shown", () => {
+  test("draws every fitting session", () => {
+    const boxes = fieldBoxes(sessionBlocks(all, "cost", 20), 600, 300)
+    expect(boxes.length).toBe(2)
+  })
+
+  test("a session beyond the source limit is not drawn", () => {
     const boxes = fieldBoxes(sessionBlocks(all, "cost", 1), 600, 300)
     expect(sessionIds(boxes)).toEqual(["a"])
-    expect(boxes.find((x) => x.rest)?.value).toBeCloseTo(7)
   })
 })
 
@@ -78,48 +82,6 @@ describe("sessionBlocks for a selected day", () => {
   })
 })
 
-describe("fieldBoxes: the rest of a day", () => {
-  test("the rest of the day's total is one block, after the sessions", () => {
-    // Day total 10: a and c account for 8, so 2 is other sessions.
-    const boxes = fieldBoxes(sessionBlocks(all, "cost", 20, { start: d0, total: 10 }), 600, 300)
-    const rest = boxes.find((x) => x.rest)
-    expect(rest?.id).toBe(REST_ID)
-    expect(rest?.value).toBeCloseTo(2)
-    expect(rest?.title).toBe("")
-  })
-
-  test("a rest under half a percent of the day is not drawn", () => {
-    const boxes = fieldBoxes(sessionBlocks(all, "cost", 20, { start: d0, total: 8.02 }), 600, 300)
-    expect(boxes.some((x) => x.rest)).toBe(false)
-  })
-
-  test("the rest never goes below zero when the sessions add up to more than the day", () => {
-    // Rounding or a stale total can make the listed sessions exceed the day; the rest is 0.
-    const boxes = fieldBoxes(sessionBlocks(all, "cost", 20, { start: d0, total: 7 }), 600, 300)
-    expect(boxes.find((x) => x.rest)).toBeUndefined()
-    expect(boxes.reduce((n, x) => n + x.value, 0)).toBeCloseTo(8)
-  })
-
-  test("a session beyond the limit falls into the rest", () => {
-    const boxes = fieldBoxes(sessionBlocks(all, "cost", 1, { start: d0, total: 8 }), 600, 300)
-    expect(boxes.map((x) => x.id).sort()).toEqual(["a", REST_ID].sort())
-    expect(boxes.find((x) => x.rest)?.value).toBeCloseTo(2)
-  })
-
-  test("sessions that the field drops fold into the rest, which keeps the day's total", () => {
-    // 13 sessions on one day, total 1000, in a field too small for them all: the ones
-    // that do not fit are not drawn, and their usage is the rest, not lost.
-    const values = [400, 300, 100, 50, 40, 30, 25, 20, 15, 10, 5, 3, 2]
-    const day = values.map((v, i) => session(`s${i}`, v, v, [[d0, v, v]]))
-    const boxes = fieldBoxes(sessionBlocks(day, "tokens", 20, { start: d0, total: 1000 }), 392, 200)
-    const rest = boxes.find((x) => x.rest)
-    expect(sessionIds(boxes).length).toBeLessThan(values.length)
-    expect(rest).toBeDefined()
-    expect(rest?.value).toBeGreaterThan(0.005 * 1000)
-    expect(boxes.reduce((n, x) => n + x.value, 0)).toBeCloseTo(1000)
-  })
-})
-
 describe("litSessions", () => {
   test("lights the sessions with usage on the hovered day", () => {
     expect([...litSessions(all, d0)].sort()).toEqual(["a", "c"])
@@ -134,7 +96,7 @@ describe("litSessions", () => {
 describe("fieldBoxes", () => {
   test("every box sits inside the field", () => {
     const boxes = fieldBoxes(sessionBlocks(all, "cost", 20), 600, 300)
-    expect(boxes.length).toBe(3)
+    expect(boxes.length).toBe(2)
     for (const box of boxes) {
       expect(box.left).toBeGreaterThanOrEqual(0)
       expect(box.top).toBeGreaterThanOrEqual(0)
@@ -143,11 +105,21 @@ describe("fieldBoxes", () => {
     }
   })
 
-  test("the largest session is first in value, and small blocks drop off the end", () => {
+  test("drops lowest-ranked sessions until all remaining slots fit", () => {
     const many = Array.from({ length: 30 }, (_, i) => session(`s${i}`, 1000 - i * 30, 1, []))
     const boxes = fieldBoxes(sessionBlocks(many, "tokens", 30), 300, 200)
-    expect(sessionIds(boxes).length).toBeGreaterThanOrEqual(3)
+    expect(sessionIds(boxes).length).toBeGreaterThan(0)
     expect(sessionIds(boxes).length).toBeLessThan(30)
     expect(sessionIds(boxes)[0]).toBe("s0")
+    for (const box of boxes) {
+      expect(box.width).toBeGreaterThanOrEqual(112)
+      expect(box.height).toBeGreaterThanOrEqual(80)
+    }
+  })
+
+  test("shows the top session when the field is narrower than the normal slot minimum", () => {
+    const boxes = fieldBoxes(sessionBlocks(all, "cost", 20), 80, 120)
+    expect(sessionIds(boxes)).toEqual(["a"])
+    expect(boxes[0]?.width).toBe(76)
   })
 })

@@ -1,24 +1,18 @@
-import { createMemo, Show } from "solid-js"
-import { dayName } from "../../model/dates.ts"
-import { litSessions, sessionBlocks } from "../../model/session-map.ts"
+import { createEffect, createMemo, on, Show } from "solid-js"
+import { sessionBlocks, sessionMapNote } from "../../model/session-map.ts"
 import type { Metric } from "../../model/unit.ts"
-import { rangeName } from "../copy/period.ts"
-import { dayMapNote, mapNote } from "../copy/session-map.ts"
 import type { SessionsState } from "../state/use-sessions.ts"
 import type { TotalsModel } from "../state/totals-model.ts"
-import { TOP_ROWS, TOP_WIDE, rippleCols } from "../state/ui.ts"
+import { rippleCols } from "../state/ui.ts"
 import { Async } from "../ui/async.tsx"
 import { FailedNotice } from "../ui/failed.tsx"
 import { SessionDetailPanel } from "./detail.tsx"
 import { SessionList } from "./session-list.tsx"
-import { DayStrip } from "./strip.tsx"
 import { SessionMap } from "./map.tsx"
 import type { ApiPricingResult } from "../../wire/api-pricing.ts"
 
 /**
- * Group by Session: the day strip, then the block map of the largest sessions (for the whole period,
- * or for the selected day), the ranked list, and the selected session's detail. The strip and the
- * map read the sessions list and the Totals slices already loaded; nothing here fetches more.
+ * Group by Session: a period-ranked map, the ranked list and the selected session's detail.
  */
 export function Sessions(props: {
   state: SessionsState
@@ -27,11 +21,6 @@ export function Sessions(props: {
   narrow: boolean
   /** The totals for another period are loading. */
   loading: boolean
-  /** The hovered bar of the strip, or null. */
-  hover: number | null
-  onHover: (i: number | null) => void
-  /** Picks a day by its start, or clears it when it is already picked. */
-  onPickDay: (start: number) => void
   agentColor: (name: string) => string
   pricingEnabled: boolean
   pricing: () => ApiPricingResult | undefined
@@ -39,57 +28,57 @@ export function Sessions(props: {
   apiPricing: import("../state/use-usage.ts").Usage["apiPricing"]
 }) {
   const s = props.state
-  const bars = () => props.model.bars()
-  /** A session split exists for days only: the sessions read counts per local day. */
-  const dayMode = () => props.model.bar() === "day"
-  const dayIndex = () => (dayMode() ? (props.model.dayIndex() ?? null) : null)
-  const dayBar = () => {
-    const i = dayIndex()
-    return i === null ? undefined : bars()[i]
-  }
-  const limit = () => (props.narrow ? TOP_ROWS : TOP_WIDE)
+  let mapRoot: HTMLElement | undefined
+  let detailRoot: HTMLElement | undefined
+  let invokingTileId: string | undefined
+  let invokingTile: HTMLButtonElement | undefined
+  let pendingFocusId: string | undefined
   const items = createMemo(() => {
-    const b = dayBar()
-    return sessionBlocks(
-      s.listed(),
-      props.metric,
-      limit(),
-      b ? { start: b.start, total: b.total } : undefined,
-    )
+    return sessionBlocks(s.listed(), props.metric, 20)
   })
-  const lit = () => {
-    const h = props.hover
-    const b = h === null || !dayMode() ? undefined : bars()[h]
-    return b ? litSessions(s.listed(), b.start) : undefined
-  }
   const note = (drawn: number) => {
-    const b = dayBar()
-    return b
-      ? dayMapNote(dayName(b.start), props.metric)
-      : mapNote(drawn, s.total(), rangeName(props.model.rng()), props.metric)
+    return sessionMapNote(drawn, s.allTotal(), props.metric)
   }
-  const average = () => props.model.stats().average
-  const peak = () => props.model.stats().peak
+  const focusHeading = (id: string) => {
+    if (!s.detailReady() || s.detailData().id !== id) return
+    if (document.activeElement !== invokingTile) {
+      pendingFocusId = undefined
+      return
+    }
+    detailRoot?.querySelector<HTMLElement>("h3")?.focus()
+    pendingFocusId = undefined
+  }
+  createEffect(
+    on(
+      () => (s.detailReady() ? s.detailData().id : undefined),
+      (id) => {
+        if (id && id === pendingFocusId) focusHeading(id)
+      },
+    ),
+  )
+  const pickSession = (id: string, opener: HTMLButtonElement) => {
+    invokingTileId = id
+    invokingTile = opener
+    pendingFocusId = id
+    s.pick(id)
+    focusHeading(id)
+  }
+  const returnToMap = () => {
+    pendingFocusId = undefined
+    const target = [...(mapRoot?.querySelectorAll<HTMLButtonElement>(".tu-block") ?? [])].find(
+      (tile) => tile.dataset.sessionId === invokingTileId,
+    ) ?? mapRoot?.querySelector<HTMLButtonElement>(".tu-block")
+    target?.focus()
+  }
+  const onDetailKeyDown = (event: KeyboardEvent) => {
+    if (event.key === "Escape") {
+      event.preventDefault()
+      event.stopPropagation()
+      returnToMap()
+    }
+  }
   return (
     <div class="tu-explorer">
-      <DayStrip
-        bars={bars()}
-        metric={props.metric}
-        unit={props.model.unit()}
-        bar={props.model.bar()}
-        day={dayIndex()}
-        hover={props.hover}
-        average={average()}
-        peak={peak()}
-        loading={props.loading || s.listDim()}
-        onHover={props.onHover}
-        onPick={(i) => {
-          const start = bars()[i]?.start
-          if (start !== undefined) {
-            props.onPickDay(start)
-          }
-        }}
-      />
       <Async
         ready={s.listReady()}
         error={s.listError()}
@@ -107,12 +96,12 @@ export function Sessions(props: {
             )}
           </Show>
           <SessionMap
+            mapRef={(el) => (mapRoot = el)}
             source={items()}
             note={note}
             metric={props.metric}
             selected={s.current()?.id}
-            lit={lit()}
-            onPick={s.pick}
+            onPick={pickSession}
           />
           <SessionList
             rows={s.rows()}
@@ -135,14 +124,19 @@ export function Sessions(props: {
           retry={s.retryDetail}
         >
           {/* Switching sessions keeps the previous detail, dimmed, until the next one arrives. */}
-          <div class="tu-detail-wrap" data-loading={s.detailDim() || undefined}>
+          <div
+            ref={(el) => (detailRoot = el)}
+            class="tu-detail-wrap"
+            data-loading={s.detailDim() || undefined}
+            onKeyDown={onDetailKeyDown}
+          >
             <SessionDetailPanel
               top={s.detailTop()}
               summary={s.detailData()}
               loadDay={s.loadDay}
               range={props.model.rng()}
               metric={props.metric}
-              day={dayBar()?.start}
+              day={undefined}
               tab={s.detailTab()}
               onTab={s.setDetailTab}
               tools={s.tools}
@@ -152,6 +146,7 @@ export function Sessions(props: {
               pricingStatus={props.pricingStatus}
               apiPricing={props.apiPricing}
               narrow={props.narrow}
+              onBack={returnToMap}
             />
           </div>
         </Async>

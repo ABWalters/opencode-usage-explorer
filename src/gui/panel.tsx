@@ -1,4 +1,4 @@
-import { onCleanup, onMount, Show } from "solid-js"
+import { createEffect, onCleanup, onMount, Show } from "solid-js"
 import type { Accessor } from "solid-js"
 import { createGate, RELOAD } from "./state/load.ts"
 import { periodDates, samePeriod } from "../model/period.ts"
@@ -15,7 +15,6 @@ import { OTHER_KEY } from "../model/model-key.ts"
 import { dayAction, pickDay, pickFocus } from "../model/model-view.ts"
 import { placeTip } from "../model/tip-place.ts"
 import { chartTitle, countingText, perBar } from "./copy/group.ts"
-import { SESSION_FILTER_HINT } from "./copy/session-map.ts"
 import { periodLabel, rangeName } from "./copy/period.ts"
 import { EmptyRange, LoadError, OfflineNotice } from "./states/notices.tsx"
 import { TotalsSkeleton } from "./states/skeleton.tsx"
@@ -86,6 +85,9 @@ function Body(props: { data: Accessor<LoadedTotals>; usage: Usage }) {
   // The shown figures are for the previous period until the new one arrives: dim them after 150 ms.
   const loading = createGate(() => !samePeriod(props.data().period, ui.period()), RELOAD)
   const byModel = () => ui.group() === "model"
+  createEffect(() => {
+    if (!byModel() && ui.day() !== null) ui.setDay(null)
+  })
   const pricingRequest = () => {
     const data = props.data()
     if (!samePeriod(data.period, ui.period()) || !model.hasUsage()) return undefined
@@ -155,17 +157,18 @@ function Body(props: { data: Accessor<LoadedTotals>; usage: Usage }) {
           totals.error() ? "unavailable" : !pricingRequest() ? "loading" : pricing.status()
         }
       />
-      <FilterLine
-        day={model.dayTitle()}
-        onClearDay={() => ui.setDay(null)}
-        focus={byModel() ? focusedRow(model, props.usage) : undefined}
-        onClearFocus={() => ui.setFocus(null)}
-        hint={byModel() ? undefined : SESSION_FILTER_HINT}
-        part={model.heroTotal()}
-        whole={model.periodTotal()}
-        metric={ui.metric()}
-        loading={loading()}
-      />
+      <Show when={byModel()}>
+        <FilterLine
+          day={model.dayTitle()}
+          onClearDay={() => ui.setDay(null)}
+          focus={focusedRow(model, props.usage)}
+          onClearFocus={() => ui.setFocus(null)}
+          part={model.heroTotal()}
+          whole={model.periodTotal()}
+          metric={ui.metric()}
+          loading={loading()}
+        />
+      </Show>
       <Show when={model.hasUsage()} fallback={<EmptyRange name={rangeName(model.rng())} />}>
         <Show
           when={byModel()}
@@ -283,7 +286,6 @@ function ModelSections(props: {
         metric={ui.metric()}
         focus={ui.focus()}
         onFocus={(f) => ui.setFocus(pickFocus(ui.focus(), f))}
-        scope={name()}
         recordedCost={props.usage.fillApiPricing()}
       />
     </>
@@ -296,7 +298,7 @@ const TIP_WIDTH_NARROW = 200
 
 /**
  * Mounted only while Group by Session is on screen, so its requests start and stop with it. The
- * day strip picks the same selected day as the Model view.
+ * The period selector scopes the session list; the map does not add day selection.
  */
 function SessionsSection(props: {
   usage: Usage
@@ -311,19 +313,13 @@ function SessionsSection(props: {
     const current = state.current()
     if (!current || props.loading) return undefined
     if (!state.detailReady()) return undefined
-    const dayIndex = props.model.bar() === "day" ? props.model.dayIndex() : null
-    const selectedDay =
-      dayIndex === null || dayIndex === undefined ? undefined : props.model.rng().buckets[dayIndex]
     const summary = state.detailData()
-    if (!sessionPricingScopeMatches(current.id, summary.id, selectedDay, summary.days)) {
+    if (!sessionPricingScopeMatches(current.id, summary.id, undefined, summary.days)) {
       return undefined
     }
     const request: ApiPricingRequest = {
       scope: "session",
       rootId: current.id,
-      ...(props.model.bar() === "day" && selectedDay
-        ? { window: { from: selectedDay.start, to: selectedDay.end } }
-        : {}),
     }
     return request
   }
@@ -335,9 +331,6 @@ function SessionsSection(props: {
       metric={ui.metric()}
       narrow={ui.narrow()}
       loading={props.loading}
-      hover={ui.hover()}
-      onHover={ui.setHover}
-      onPickDay={(start) => ui.setDay(pickDay(ui.day(), start))}
       agentColor={props.model.agentColorOf}
       pricingEnabled={props.pricingEnabled}
       pricing={() => sessionPricing.result()}

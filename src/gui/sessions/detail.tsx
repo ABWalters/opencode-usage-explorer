@@ -54,6 +54,7 @@ type SessionDetailProps = {
   pricing?: ApiPricingResult
   pricingStatus?: "loading" | "unavailable"
   apiPricing: Usage["apiPricing"]
+  onBack: () => void
 }
 
 /** The session on screen: the tabs, the hero, then Breakdown, Cost drivers, Timeline or Tool calls. */
@@ -98,7 +99,12 @@ function DetailBody(props: BodyProps) {
     <aside class="tu-detail" aria-label="Session detail">
       <DetailTabs tabs={tabs()} active={active()} idBase={idBase} onPick={props.onTab} />
       <div>
-        <h3>{titleOf(props.summary.title)}</h3>
+        <div class="tu-detail-heading">
+          <button type="button" class="tu-detail-back" onClick={props.onBack}>
+            Back
+          </button>
+          <h3 tabindex="-1">{titleOf(props.summary.title)}</h3>
+        </div>
         <p class="tu-dim">
           <i style={{ background: color() }} />
           {model()?.id ?? "unknown model"} · {fmtDayTime(props.d.first)}

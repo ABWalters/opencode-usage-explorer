@@ -6,7 +6,7 @@ import type { Focus } from "../../model/model-view.ts"
 import type { Metric } from "../../model/unit.ts"
 import type { ModelInfo } from "../../wire/shared.ts"
 import type { Totals } from "../../wire/totals.ts"
-import { NOT_ITEMISED, THIS_SESSION } from "../copy/breakdown.ts"
+import { NOT_ITEMISED } from "../copy/breakdown.ts"
 import type { Entry } from "../state/totals-model.ts"
 import { modelColor } from "../ui/model-color.ts"
 import { ModelTables } from "../totals/model-tables.tsx"
@@ -78,7 +78,6 @@ export function Breakdown(props: {
         metric={props.metric}
         focus={focus()}
         onFocus={(f) => setFocus(pickFocus(focus(), f))}
-        scope={THIS_SESSION}
       />
     </>
   )

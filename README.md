@@ -67,10 +67,10 @@ This checkout has not been published as an installable package.
   "Back to now" to return. One click flips every number between tokens and cost.
 - **Plan limits ring.** Your Claude and Codex 5-hour and weekly windows, with the time to reset, in
   one ring in the header. Hover for a tooltip, click for every window. Amber from 80% used, red at 100%.
-- **Sessions.** Group by Session ranks your top-level sessions on a day strip, with subagent usage
-  included in the parent. When a session used more than one model or agent, its Breakdown (a donut,
-  By model and By agent; see the screenshot below) opens first. Otherwise, Breakdown is disabled and
-  Cost drivers opens first. Timeline and tool calls are also available when they have content.
+- **Sessions.** Group by Session ranks your top-level sessions in a block map, with subagent usage
+  included in the parent. When a session used more than one model or agent, its Breakdown tab (By
+  model and By agent) opens first. Otherwise, Breakdown is disabled and Cost drivers opens first.
+  Timeline and tool calls are also available when they have content.
 - **Subagent timeline.** Every subagent lane on one time axis, nested under its parent, with idle gaps.
   Subagent usage rolls up into the root session.
 - **Tool calls.** Which tools ran, how often, how long, how many failed, and the slowest calls.
@@ -83,10 +83,10 @@ This checkout has not been published as an installable package.
 
 <p align="center">
   <img src="docs/images/plan-limits.png" alt="The plan limits popover showing Claude and Codex 5-hour and weekly windows" width="420">
-  <img src="docs/images/sessions.png" alt="The Session view: the largest sessions of a day as a block map, the day strip above, and the ranked session list" width="420">
+  <img src="docs/images/sessions.png" alt="The Session view: the largest sessions as a block map and the ranked session list" width="420">
 </p>
 <p align="center">
-  <img src="docs/images/breakdown.png" alt="A session's Breakdown tab: a donut with the By model and By agent tables for that session" width="420">
+  <img src="docs/images/breakdown.png" alt="A session's Breakdown tab: model and agent share strips and tables" width="420">
   <img src="docs/images/tool-calls.png" alt="Tool calls by time: bash and sed calls with the slowest calls listed" width="420">
 </p>
 <p align="center">

@@ -130,6 +130,8 @@ export function useSessions(source: SessionsSource, input: SessionsInput) {
     rows: () => ranked().top,
     /** Every session the read listed (the map draws its largest), before the list's cut. */
     listed: () => list.data()?.sessions ?? [],
+    /** The token count includes sessions with no recorded cost and is the all-session count. */
+    allTotal: () => list.data()?.total.tokens ?? 0,
     total: () => ranked().total,
     current,
     pick: (id: string) => setPicked(id),

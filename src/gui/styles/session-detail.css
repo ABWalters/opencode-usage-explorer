@@ -21,6 +21,21 @@
   overflow-wrap: anywhere;
   color: var(--ink);
 }
+.tu .tu-detail-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+.tu .tu-detail-back {
+  flex: none;
+  padding: 2px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+}
 .tu .tu-detail h4 {
   margin: 10px 0 0;
   padding-bottom: 6px;
@@ -53,10 +68,9 @@
 .tu .tu-detail-whole {
   flex-basis: 100%;
 }
-.tu .tu-split {
-  display: flex;
-  gap: 2px;
-  height: 8px;
+.tu .tu-facts [data-prominent] strong {
+  font-size: 24px;
+  line-height: 1.15;
 }
 .tu .tu-split span {
   min-width: 2px;

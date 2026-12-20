@@ -9,27 +9,14 @@ import { packRows } from "./pack.ts"
  * session's per-day usage, so nothing here reads more data.
  */
 
-/**
- * One block: a listed session, or the usage the map does not draw as a session (`rest`). The rest
- * has no session, so its `first` is 0 and its `model` is -1; neither is read for it.
- */
+/** One listed session. */
 type MapItem = {
   id: string
   title: string
   value: number
   model: number
   first: number
-  rest: boolean
 }
-
-/** The id of the rest block. No session has it. */
-export const REST_ID = "rest"
-
-/**
- * The rest is drawn only when it is at least this share of the whole the map accounts for; a
- * smaller one is a sliver.
- */
-const REST_MIN_SHARE = 0.005
 
 /** A session's usage on one local day (its `days` entry), 0 when it had none that day. */
 function dayValue(s: SessionListItem, day: number, metric: Metric): number {
@@ -37,14 +24,23 @@ function dayValue(s: SessionListItem, day: number, metric: Metric): number {
   return d ? valueOf(d, metric) : 0
 }
 
-/** The sessions the map may draw, and the whole it accounts for: a day's total, or a period's sum. */
+/** The ranked sessions in the selected period, and their total usage. */
 export type MapSource = { blocks: Array<MapItem>; total: number }
 
 /**
+ * The caption uses the wire's all-session count, including sessions with no cost in this metric.
+ */
+export function sessionMapNote(
+  drawn: number,
+  totalSessions: number,
+  metric: Metric,
+): string {
+  return `${drawn} of ${totalSessions} sessions shown · area = ${metric}`
+}
+
+/**
  * The blocks for a period, or for one day. Sessions with usage in the metric, largest first, at most
- * `limit` of them. For a day, each block is that session's usage on the day, and `total` is the
- * day's total. For a period, `total` is every session's usage, so the sessions beyond the limit
- * are part of the rest.
+ * `limit` of them, capped at 20.
  */
 export function sessionBlocks(
   sessions: Array<SessionListItem>,
@@ -60,13 +56,12 @@ export function sessionBlocks(
       return value > 0 ? [{ s, value }] : []
     })
     .sort((a, b) => b.value - a.value || a.s.first - b.s.first)
-  const blocks = all.slice(0, limit).map(({ s, value }) => ({
+  const blocks = all.slice(0, Math.min(20, limit)).map(({ s, value }) => ({
     id: s.id,
     title: s.title,
     value,
     model: s.model,
     first: s.first,
-    rest: false,
   }))
   return {
     blocks,
@@ -79,43 +74,32 @@ export function litSessions(sessions: Array<SessionListItem>, day: number): Set<
   return new Set(sessions.flatMap((s) => (s.days.some((d) => d.day === day) ? [s.id] : [])))
 }
 
-/**
- * The kept blocks plus the rest: the whole (`total`) less what the kept blocks sum to, never below
- * zero, and only when it is not a sliver.
- */
-function withRest(kept: Array<MapItem>, total: number): Array<MapItem> {
-  const rest = total - kept.reduce((n, b) => n + b.value, 0)
-  if (rest <= 0 || rest <= REST_MIN_SHARE * total) {
-    return kept
-  }
-  return [...kept, { id: REST_ID, title: "", value: rest, model: -1, first: 0, rest: true }]
-}
-
 /** A block's rectangle in px, with its gutter already inset. */
 export type Box = MapItem & { left: number; top: number; width: number; height: number }
 
-/** Space between neighbouring blocks, and the smallest block side worth drawing. */
-const GUTTER = 4
-const MIN_TILE = 28
-/** Fewest blocks kept, whatever their size. */
-const MIN_BLOCKS = 3
+/** Inset each face by 2 px; each visible slot must fit two title lines and its details. */
+const INSET = 2
+const MIN_WIDTH = 116
+const MIN_HEIGHT = 84
 
 /**
- * Lays the blocks and the rest out in a field of `width` by `height` px. Blocks come largest first;
- * the smallest drop off the end until every block is readable, so heavy skew does not leave
- * slivers. The rest is worked out from the blocks kept at each step, so the usage of dropped
- * sessions folds into it: the drawn values sum to `total`, bar a sliver left out of the rest.
+ * Pack the longest ranked prefix whose slots can show a title and details. A field narrower than
+ * the minimum width still shows the top session, at the available width.
  */
 export function fieldBoxes(source: MapSource, width: number, height: number): Array<Box> {
   const sorted = [...source.blocks].sort((a, b) => b.value - a.value)
-  for (let n = sorted.length; ; n--) {
-    const items = withRest(sorted.slice(0, n), source.total)
+  const narrow = width < MIN_WIDTH
+  for (let n = Math.min(sorted.length, 20); n > 0; n--) {
+    const items = sorted.slice(0, n)
     const tiles = packRows(
       items.map((s) => ({ id: s.id, value: s.value })),
       width,
       height,
     )
-    if (n <= MIN_BLOCKS || tiles.every((t) => Math.min(t.w, t.h) >= MIN_TILE)) {
+    if (
+      (n === 1 && narrow) ||
+      tiles.every((t) => t.w >= MIN_WIDTH && t.h >= MIN_HEIGHT)
+    ) {
       const byId = new Map(items.map((s) => [s.id, s]))
       return tiles.flatMap((t) => {
         const item = byId.get(t.id)
@@ -125,13 +109,14 @@ export function fieldBoxes(source: MapSource, width: number, height: number): Ar
         return [
           {
             ...item,
-            left: t.x + GUTTER / 2,
-            top: t.y + GUTTER / 2,
-            width: t.w - GUTTER,
-            height: t.h - GUTTER,
+            left: t.x + INSET,
+            top: t.y + INSET,
+            width: t.w - INSET * 2,
+            height: t.h - INSET * 2,
           },
         ]
       })
     }
   }
+  return []
 }

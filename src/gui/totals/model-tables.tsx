@@ -7,6 +7,7 @@ import type { Metric } from "../../model/unit.ts"
 import { AGENT_HINT, BY_AGENT, BY_MODEL } from "../copy/group.ts"
 import { unitToggle } from "../copy/unit.ts"
 import type { Entry } from "../state/totals-model.ts"
+import { ShareStrip } from "../ui/share-strip.tsx"
 
 /**
  * What the breakdown tables read: each table's entries, sorted rows and total, the share of a row
@@ -24,10 +25,9 @@ export type BreakdownView = {
   /** The selected day's title ("Wed 16 Dec"), or undefined when the whole period is shown. */
   dayTitle: () => string | undefined
 }
-
 /**
- * The breakdown: the donut of the model split, beside By model (the table is its legend), then By
- * agent. Each table is filtered by the other table's focus; a row click focuses it through
+ * The breakdown: share strips and tables for models and agents. Each table is filtered by the
+ * other table's focus; a row click focuses it through
  * `onFocus`, which decides whether the click clears it.
  */
 export function ModelTables(props: {
@@ -35,8 +35,6 @@ export function ModelTables(props: {
   metric: Metric
   focus: Focus | null
   onFocus: (f: Focus) => void
-  /** The donut's caption when no day is selected: the period's name, or the session's. */
-  scope: string
   recordedCost?: boolean
 }) {
   const v = () => props.view
@@ -51,28 +49,30 @@ export function ModelTables(props: {
             </h2>
           </div>
         </div>
-        <div class="tu-model-split">
-          <Donut
-            entries={v().models()}
-            rows={v().modelTable()}
-            metric={props.metric}
-            focus={props.focus}
-            kind="model"
-            caption={v().dayTitle() ?? props.scope}
-          />
-          <UsageTable
-            kind="model"
-            entries={v().models()}
-            rows={v().modelTable()}
-            sum={v().modelSum()}
-            share={v().share}
-            metric={props.metric}
-            focus={props.focus}
-            onFocus={props.onFocus}
-            counts={false}
-            recordedCost={props.recordedCost}
-          />
-        </div>
+        <ShareStrip
+          label="Model share"
+          segments={v().modelTable().map((t) => ({
+            id: String(t.group),
+            name: v().models()[t.group]?.name ?? "Unknown model",
+            share: v().share(t, v().modelSum()),
+            color: v().models()[t.group]?.color ?? "var(--faint)",
+          }))}
+          selected={props.focus?.kind === "model" ? String(props.focus.index) : undefined}
+          dimOthers={props.focus?.kind === "model"}
+          onSelect={(id) => props.onFocus({ kind: "model", index: Number(id) })}
+        />
+        <UsageTable
+          kind="model"
+          entries={v().models()}
+          rows={v().modelTable()}
+          sum={v().modelSum()}
+          share={v().share}
+          metric={props.metric}
+          focus={props.focus}
+          onFocus={props.onFocus}
+          counts={false}
+          recordedCost={props.recordedCost}
+        />
       </section>
       <section class="tu-models">
         <div class="tu-section-head">
@@ -86,6 +86,18 @@ export function ModelTables(props: {
             </Show>
           </div>
         </div>
+        <ShareStrip
+          label="Agent share"
+          segments={v().agentTable().map((t) => ({
+            id: String(t.group),
+            name: v().agents()[t.group]?.name ?? "Unknown agent",
+            share: v().share(t, v().agentSum()),
+            color: v().agents()[t.group]?.color ?? "var(--faint)",
+          }))}
+          selected={props.focus?.kind === "agent" ? String(props.focus.index) : undefined}
+          dimOthers={props.focus?.kind === "agent"}
+          onSelect={(id) => props.onFocus({ kind: "agent", index: Number(id) })}
+        />
         <UsageTable
           kind="agent"
           entries={v().agents()}
@@ -102,7 +114,6 @@ export function ModelTables(props: {
     </>
   )
 }
-
 /** One breakdown table: name, the unit, share, output, cache and the other unit, then a total. */
 function UsageTable(props: {
   kind: "model" | "agent"
@@ -190,53 +201,5 @@ function UsageTable(props: {
         </tr>
       </tfoot>
     </table>
-  )
-}
-
-/** The split as a ring: one arc per row, in the table's order. A focused row keeps its arc lit. */
-function Donut(props: {
-  entries: Array<Entry>
-  rows: Array<GroupTotals>
-  metric: Metric
-  focus: Focus | null
-  kind: "model" | "agent"
-  caption: string
-}) {
-  const sum = () => props.rows.reduce((n, t) => n + valueOf(t, props.metric), 0)
-  const GAP = 0.8
-  const arcs = () => {
-    let at = 0
-    return props.rows.map((t) => {
-      const len = sum() > 0 ? (valueOf(t, props.metric) / sum()) * 100 : 0
-      const arc = { t, at, len: Math.max(len - GAP, 0.4) }
-      at += len
-      return arc
-    })
-  }
-  const mine = () => props.focus?.kind === props.kind
-  return (
-    <figure class="tu-donut" aria-label={`${props.caption} by model`}>
-      <svg viewBox="0 0 100 100" aria-hidden="true">
-        <circle class="tu-donut-track" cx="50" cy="50" r="40" pathLength="100" />
-        <For each={arcs()}>
-          {(a) => (
-            <circle
-              cx="50"
-              cy="50"
-              r="40"
-              pathLength="100"
-              stroke={props.entries[a.t.group]?.color}
-              stroke-dasharray={`${a.len} ${100 - a.len}`}
-              stroke-dashoffset={`${25 - a.at}`}
-              data-dim={(mine() && props.focus?.index !== a.t.group) || undefined}
-            />
-          )}
-        </For>
-      </svg>
-      <figcaption>
-        <b>{format(sum(), props.metric)}</b>
-        <span class="tu-dim">{props.caption}</span>
-      </figcaption>
-    </figure>
   )
 }

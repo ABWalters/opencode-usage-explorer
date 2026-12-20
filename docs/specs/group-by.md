@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The main view of Token usage: one panel whose figures are grouped by model or by session. The Model view has a period chart, a day selection, a filter line, a donut and two breakdown tables (by model and by agent) that filter each other, plus loading states and a narrow layout. The Session view has a day strip, a block map of the largest sessions, a ranked list and the selected session's detail. Design reference: `docs/design/usage-views/` (round 3 and Final, `NOTES.md`). Decision: `docs/decisions/2026-12-17-usage-panel-group-by-lens.md`.
+The main view of Token usage: one panel whose figures are grouped by model or by session. The Model view has a period chart, a day selection, a filter line, share strips and two breakdown tables (by model and by agent) that filter each other. The Session view has a ranked block map, a ranked list and the selected session's detail. Design reference: `docs/design/usage-views/` (round 3 and Final, `NOTES.md`). Decision: `docs/decisions/2026-12-17-usage-panel-group-by-lens.md`.
 
 ## Requirements
 
@@ -20,7 +20,7 @@ The system SHALL show a Group by control with the choices Model and Session, in 
 
 - **GIVEN** the panel is grouped by Model with a day selected
 - **WHEN** the user picks Session
-- **THEN** the hero, period and unit stay as they are, the sessions list shows, and the selected day is kept for when Model is picked again
+- **THEN** the period and unit stay as they are, the hero returns to the period total, the sessions list shows, and day selection clears
 
 ### Requirement: Agent attribution `usage.group-agent-attribution`
 
@@ -56,7 +56,7 @@ The system SHALL list the agents in a By agent table below By model, one row per
 
 ### Requirement: By model table `usage.group-model-table`
 
-The system SHALL list the models in a By model table, one row per model, largest first, with the same columns as By agent and no session count. It sits right of the donut (see `usage.model-donut`).
+The system SHALL list the models in a By model table, one row per model, largest first, with the same columns as By agent and no session count. A model share strip sits above the table.
 
 #### Scenario: Model row
 
@@ -82,7 +82,7 @@ Clicking a row of one table SHALL focus that row: the row stays lit, the other r
 
 ### Requirement: Selected day `usage.model-day-select`
 
-Clicking a bar of the chart SHALL select its day (or its hour, for Last 24 hours). Clicking a day of the Session view's strip SHALL select it too (see `usage.session-strip`). The other bars fade, and the hero, the donut and both tables show that day only. Clicking the selected bar again, pressing Escape or pressing the chip's × clears the selection. The selection is kept while the user switches between Model and Session. Stepping to another period, or changing the period, clears it. Selecting a day reads no new data: it filters the Totals slices already loaded.
+Clicking a bar of the chart SHALL select its day (or its hour, for Last 24 hours). The other bars fade, and the hero, share strips and both tables show that day only. Clicking the selected bar again, pressing Escape or pressing the chip's × clears the selection. Switching to Session clears the day selection. Stepping to another period, or changing the period, clears it. Selecting a day reads no new data: it filters the Totals slices already loaded.
 
 #### Scenario: Select a day
 
@@ -114,19 +114,13 @@ Hovering a bar SHALL show a card beside it with that day's models, each with its
 
 ### Requirement: Filter line `usage.model-filter-line`
 
-The system SHALL show a filter line under the hero in both views. It shows a chip for the selected day (with its × clear button), in the Model view also a chip for the focused row (with its × clear button), then the shown figure against the period: "<shown> of <period> · <n>% of the period". With nothing selected it says how to narrow down: "Whole period · select a day or a row to narrow down" in the Model view, and "Whole period · select a day to see its sessions" in the Session view. The line keeps its height either way.
+The Model view SHALL show a filter line under the hero. It shows a chip for the selected day (with its × clear button), a chip for the focused row (with its × clear button), then the shown figure against the period: "<shown> of <period> · <n>% of the period". With nothing selected it says "Whole period · select a day or a row to narrow down". Group by Session SHALL NOT show a filter line or day-selection hint.
 
 #### Scenario: Day and focus
 
 - **GIVEN** Wed is selected and explore is focused
 - **WHEN** the filter line is shown
 - **THEN** it reads with a Wed chip, an explore chip, and the explore figure for Wed against the period
-
-#### Scenario: Day in the Session view
-
-- **GIVEN** Group by Session with Wed selected
-- **WHEN** the filter line is shown
-- **THEN** it reads with a Wed chip and Wed's total against the period, and the hero shows Wed's total
 
 ### Requirement: Chart readout `usage.model-readout`
 
@@ -138,19 +132,19 @@ The readout above the chart SHALL name the period, and its total, then the avera
 - **WHEN** the readout is shown
 - **THEN** it reads "explore · Last 7 days" with explore's total and its average and peak
 
-### Requirement: Model donut `usage.model-donut`
+### Requirement: Model share strip `usage.model-share-strip`
 
-The system SHALL always show a donut of the model split to the left of the By model table. It shows the period's split, captioned with the period's name, or the selected day's split, captioned with its date. Its arcs follow the table's rows, and a focused row keeps its arc lit. Below 480 px wide the donut stacks above the table.
+The system SHALL show model and agent share strips above their matching tables. Segments SHALL use the same color as their row swatch and row meter, have a 2 px surface gap, and activate the same cross-filter as the corresponding row name.
 
-#### Scenario: Donut with a selected day
+#### Scenario: Activate a model share
 
-- **GIVEN** Wed is selected
+- **GIVEN** the Model view shows model shares
 - **WHEN** the Model view is shown
-- **THEN** the donut shows Wed's split and is captioned "Wed 16 Dec"
+- **THEN** each strip segment matches its table row color, and activating a segment focuses that row
 
 Chart stacking `usage.group-chart-stack`
 
-The system SHALL stack the bars by model in Group by Model. In Group by Session the day strip is not stacked (see `usage.session-strip`).
+The system SHALL stack the bars by model in Group by Model.
 
 #### Scenario: Group by Model
 
@@ -168,55 +162,19 @@ The system SHALL list the top-level sessions with usage in the period, largest f
 - **WHEN** the list is drawn
 - **THEN** its row is marked as selected and its block in the map is outlined
 
-### Requirement: Session day strip `usage.session-strip`
-
-In Group by Session, the system SHALL show a strip above the map with one bar per day of the period (one per hour for Last 24 hours). Each bar's height is its total in the unit shown. The head names the unit and the bar ("Tokens per day") and gives the period's average and peak bar. Clicking a day bar SHALL select that day as in the Model view (`usage.model-day-select`); clicking the selected bar again, pressing Escape or the chip's × clears it. An hour bar has no session split, because the sessions read counts per day, so its bars SHALL NOT select. While a period loads, the token stack SHALL play over the strip (`usage.group-loading`).
-
-#### Scenario: Select a day in the strip
-
-- **GIVEN** Group by Session shows the whole period
-- **WHEN** the user clicks Thu
-- **THEN** Thu's bar stays bright, the other bars fade, the hero shows Thu's total, the filter line shows a Thu chip, and the map lays out Thu's sessions
-
-### Requirement: Session strip hover `usage.session-strip-hover`
-
-Hovering a day bar SHALL darken that bar, light the blocks of the sessions with usage that day in the map and fade the other blocks to 30%. The head SHALL name the day, its total and "its sessions are lit", then say what a click does: "click to select", or "click to clear" on the selected day. The head SHALL NOT give a session count, because a session too small to draw is dropped from the map.
-
-#### Scenario: Hover Thu
-
-- **GIVEN** the whole period is shown
-- **WHEN** the user hovers Thu
-- **THEN** Thu's bar darkens, the blocks of Thu's sessions stay bright and the head reads "Thu 10 Dec · $9.87 · its sessions are lit · click to select"
-
 ### Requirement: Session block map `usage.session-map`
 
-In Group by Session, the system SHALL draw the largest sessions with usage in the period as blocks packed in rows in a field the panel's width, so that each block's area is its share of the metric (tokens or cost). The candidates are the top 20 sessions by the metric (8 in a narrow panel). A block too small to read is dropped, and the note says how many of how many are drawn ("Top 11 of 13 sessions · last 7 days · block area = cost"). Each block shows its session title, its value and its start date, tinted by its main model. A click on a block SHALL open that session's detail. Usage is the session's own with its subagents included, as in the list.
+In Group by Session, the system SHALL draw up to 20 top sessions with usage in the period as blocks packed in rows in a field the panel's width, so that each block's area is its share of the metric (tokens or cost). The system drops lowest-ranked sessions and repacks until each slot is at least 116 by 84 px, except that a field narrower than 116 px MAY show its top session at the available width. The note says how many of all in-period sessions are drawn. Each block shows its full title (clamped to two lines), its value and its start date, tinted by its main model. A click on a block SHALL open that session's detail. Usage is the session's own with its subagents included, as in the list.
 
 #### Scenario: Whole period
 
 - **GIVEN** 13 sessions have usage in the last 7 days and the panel is wide
 - **WHEN** Group by Session is shown
-- **THEN** the map draws the largest blocks that fit, and its note reads "Top N of 13 sessions · last 7 days · block area = tokens" or "cost"
-
-### Requirement: Session map on a selected day `usage.session-map-day`
-
-With a day selected, the system SHALL re-lay the map with the sessions that had usage that day, each sized by what it used that day (from its per-day usage in the sessions read). The note SHALL read "Largest sessions on <day> · block area = <metric>". The day's usage that the drawn sessions do not account for SHALL show as one dashed block named "Other sessions" when it is more than 0.5% of the day's total. That block is not clickable. The remainder never goes below zero.
-
-#### Scenario: Other sessions on a day
-
-- **GIVEN** Fri is selected and its total is $4.56 more than the drawn sessions' Friday usage
-- **WHEN** the map is drawn
-- **THEN** one dashed "Other sessions" block shows $4.56, and clicking it does nothing
-
-#### Scenario: Drawn sessions above the day's total
-
-- **GIVEN** the drawn sessions' usage on a day adds up to more than the day's total
-- **WHEN** the map is drawn
-- **THEN** no "Other sessions" block is shown, and no block has a negative value
+- **THEN** the map draws the longest ranked prefix whose slots fit, and its note names the drawn count against all 13 in-period sessions
 
 Session breakdown tab `usage.group-session-by-agent`
 
-The session detail's first tab is Breakdown, which shows the Model view's donut and tables for the selected session and its subagents. It is specified in `usage.session-breakdown`. It opens first when the session used more than one model or agent (see `usage.session-breakdown-visible`); otherwise Cost drivers opens first.
+The session detail's first tab is Breakdown, which shows the Model view's share strips and tables for the selected session and its subagents. It is specified in `usage.session-breakdown`. It opens first when the session used more than one model or agent (see `usage.session-breakdown-visible`); otherwise Cost drivers opens first.
 
 #### Scenario: Session with an explore subagent
 
@@ -246,10 +204,10 @@ When the user prefers reduced motion, the system SHALL stop every loading animat
 
 ### Requirement: Narrow layout `usage.group-narrow`
 
-When the panel is 420 px wide, the system SHALL keep the group-by control, hero, period pill, filter line and chart (or, in Group by Session, the day strip and the map), SHALL stack the donut above By model, and SHALL drop the Output and Cache columns. The focus chip wraps under the filter line. Tables keep the name, the value and the share.
+When the panel is 420 px wide, the system SHALL keep the group-by control, hero, period pill and chart (or, in Group by Session, the map), SHALL keep the share strips above their tables, and SHALL drop the Output and Cache columns. The focus chip wraps under the filter line. Tables keep the name, the value and the share.
 
 #### Scenario: Narrow focus
 
 - **GIVEN** the panel is 420 px wide and an agent is focused
 - **WHEN** the panel is shown
-- **THEN** the donut stacks above the table, the Output and Cache columns are not shown, and the chip sits on its own line
+- **THEN** the share strip stays above its table, the Output and Cache columns are not shown, and the chip sits on its own line

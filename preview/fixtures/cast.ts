@@ -88,7 +88,7 @@ const CAST: Array<Seed> = [
   [
     16,
     8,
-    "Debug OpenCode plugin RPC",
+    "Debug OpenCode plugin RPC and reconcile delayed session responses across service boundaries while preserving keyboard focus through rapid cross-period navigation",
     "build",
     0,
     9.8,
