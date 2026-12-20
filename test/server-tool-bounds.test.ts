@@ -72,6 +72,8 @@ describe("bounds", () => {
     const b = validOutput("toolCalls", tools.breakdown(db, { id: "big" })) as ToolBreakdown
     expect(bytesOf(b)).toBeLessThan(RESPONSE_MAX_BYTES)
     expect(b.calls).toBe(5402)
+    expect(b.ordinary.n).toBe(5402)
+    expect(b.toolTotal).toBe(2)
     const shell = b.tools.find((t) => t.tool === "shell")
     const read = b.tools.find((t) => t.tool === "read")
     expect(shell?.groups.length).toBeLessThanOrEqual(GROUPS_MAX)
@@ -87,6 +89,31 @@ describe("bounds", () => {
     expect(names(shell).has("git status")).toBe(true)
     expect(names(shell).has("slowone")).toBe(true)
     expect(names(read).has(".huge")).toBe(true)
+  })
+
+  test("exact totals survive more than 100 tools and keep a rare dispatch visible", () => {
+    // covers: usage.calls-matrix
+    const f = fixture([
+      ["root", "", "Root", "build", "900"],
+      ["kid", "root", "Kid", "explore", "1000"],
+    ])
+    const content = Array.from({ length: 101 }, (_, i) =>
+      part(`tool-${i}`, { status: "completed", input: { command: `call-${i}` } }),
+    )
+    content.push(
+      part("subagent", {
+        status: "completed",
+        input: { agent: "explore", description: "Rare dispatch" },
+        metadata: { sessionID: "kid" },
+      }),
+    )
+    f.msg("root", "assistant", 1000, { content })
+    const b = createToolCalls().breakdown(f.db, { id: "root" })
+    expect(b.ordinary.n).toBe(101)
+    expect(b.toolTotal).toBe(101)
+    expect(b.tools).toHaveLength(100)
+    expect(b.tools.some((tool) => tool.tool === "subagent")).toBe(true)
+    expect(b.tools.find((tool) => tool.tool === "subagent")?.n).toBe(1)
   })
 
   test("a page of 50 with long labels stays small; the limit is clamped to 50", () => {

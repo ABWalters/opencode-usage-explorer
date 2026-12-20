@@ -91,8 +91,26 @@ describe("sessions and session", () => {
 })
 
 describe("toolCalls and toolCallList", () => {
-  const breakdown = { id: "root", calls: 0, tools: [], hint: null }
-  const page = { total: 0, calls: [] }
+  const breakdown = {
+    id: "root",
+    calls: 0,
+    ordinary: {
+      tool: "tools",
+      group: "all",
+      n: 0,
+      ms: 0,
+      tok: 0,
+      cost: 0,
+      p50: 0,
+      p95: 0,
+      max: 0,
+      errors: 0,
+    },
+    toolTotal: 0,
+    tools: [],
+    hint: null,
+  }
+  const page = { total: 0, ms: 0, tok: 0, calls: [] }
   const list = { id: "root", sort: "slowest" as const, offset: 0, limit: 10 }
 
   test("each asks the named server only", async () => {

@@ -26,6 +26,7 @@ type Filter = {
   /** Only this tool. Without one, subagents stay out. */
   tool?: string
   group?: string
+  failedOnly?: boolean
 }
 
 /** The calls matching the filter, ranked by `sort`, ties newest first. */
@@ -34,13 +35,23 @@ export function rankCalls(calls: Array<Call>, sort: SortKey, filter: Filter = {}
   return calls
     .filter((c) => (filter.tool ? c.tool === filter.tool : !isSub(c)))
     .filter((c) => !filter.group || c.group === filter.group)
+    .filter((c) => !filter.failedOnly || c.status !== "ok")
     .sort((a, b) => key(b) - key(a) || b.at - a.at || b.id - a.id)
 }
 
 /** One window of the ranked calls: `total` matches, `calls` is the page from `offset`. */
 export function pageOf(calls: Array<Call>, req: CallsRequest): CallsPage {
-  const ranked = rankCalls(calls, req.sort, { tool: req.tool, group: req.group })
+  const ranked = rankCalls(calls, req.sort, {
+    tool: req.tool,
+    group: req.group,
+    failedOnly: req.failedOnly,
+  })
   const start = Math.max(0, Math.floor(req.offset))
   const limit = Math.max(0, Math.min(Math.floor(req.limit), CALLS_PAGE_MAX))
-  return { total: ranked.length, calls: ranked.slice(start, start + limit) }
+  return {
+    total: ranked.length,
+    ms: ranked.reduce((sum, call) => sum + call.ms, 0),
+    tok: ranked.reduce((sum, call) => sum + call.tok, 0),
+    calls: ranked.slice(start, start + limit),
+  }
 }

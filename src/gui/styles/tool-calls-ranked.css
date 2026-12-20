@@ -73,7 +73,7 @@
 .tu .tc-calls > li > button {
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr) auto;
-  grid-template-areas: "rank name v" ". bar bar" ". meta meta";
+  grid-template-areas: "rank name v" ". result result" ". bar bar" ". meta meta";
   gap: 3px 10px;
   width: 100%;
   padding: 8px 0;
@@ -94,6 +94,9 @@
 }
 .tu .tc-calls .tc-bar {
   grid-area: bar;
+}
+.tu .tc-calls .tc-result-size {
+  grid-area: result;
 }
 .tu .tc-calls .tc-call-meta {
   grid-area: meta;

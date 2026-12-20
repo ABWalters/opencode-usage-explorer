@@ -40,6 +40,10 @@ export const ToolBreakdown = z.object({
   /** The root session the calls belong to. */
   id: str,
   calls: num,
+  /** Exact totals for ordinary tool calls across the tree, before displayed tool bounds. */
+  ordinary: Agg,
+  /** Number of ordinary tools before the displayed tool bound. */
+  toolTotal: num,
   tools: list(ToolAgg, BREAKDOWN_TOOLS_MAX),
   hint: z.nullable(ShellHint),
 })
@@ -76,6 +80,8 @@ export const CallsRequest = z.object({
   /** Only this tool. Without one, subagent calls stay out. */
   tool: z.optional(str),
   group: z.optional(str),
+  /** Only calls that failed or timed out. */
+  failedOnly: z.optional(z.boolean()),
   sort: SortKey,
   offset: num,
   /** At most `CALLS_PAGE_MAX`. */
@@ -83,7 +89,14 @@ export const CallsRequest = z.object({
 })
 
 /** One page of the ranked calls: `total` is how many match, `calls` the window from `offset`. */
-export const CallsPage = z.object({ total: num, calls: list(Call, CALLS_PAGE_MAX) })
+export const CallsPage = z.object({
+  total: num,
+  /** Matching total run time, across all pages. */
+  ms: num,
+  /** Matching estimated result tokens, across all pages. */
+  tok: num,
+  calls: list(Call, CALLS_PAGE_MAX),
+})
 
 // Payload types, derived from the schemas above.
 export type ToolStatus = z.infer<typeof ToolStatus>

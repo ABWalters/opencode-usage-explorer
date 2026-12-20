@@ -50,8 +50,8 @@ export function Subagents(props: {
             </For>
           </ul>
           <p class="tu-dim tc-foot">
-            Time is wall time ({fmtMs(tool().ms)} in all) and runs alongside other work; tokens and
-            cost are the child sessions' own.
+            Child tool calls count above; dispatches do not. Child wall time ({fmtMs(tool().ms)} in
+            all) can overlap other work. Tokens and cost are the child's recorded model usage.
           </p>
         </section>
       )}

@@ -18,6 +18,13 @@ describe("contract", () => {
       TokenUsageRPC.methods.totals.input["~standard"].validate({ from: 0, to: 1 }),
     ).toHaveProperty("issues")
     validInput("toolCallList", { id: "s", sort: "slowest", offset: 0, limit: 10 })
+    validInput("toolCallList", {
+      id: "s",
+      sort: "slowest",
+      offset: 0,
+      limit: 10,
+      failedOnly: true,
+    })
     const bad = TokenUsageRPC.methods.toolCallList.input["~standard"].validate({ id: "s" })
     expect((bad as { issues?: Array<unknown> }).issues?.length).toBeGreaterThan(0)
   })

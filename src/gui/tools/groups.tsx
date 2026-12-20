@@ -11,11 +11,19 @@ import { Worst } from "./worst.tsx"
 export function Groups(props: {
   tool: ToolAgg
   m: ToolMetric
+  selected?: string
+  onGroupPick: (tool: string, group: string | undefined) => void
   list: ListFn
   onSeeAll: (tool: string, group?: string) => void
 }) {
-  const groups = createMemo(() => [...props.tool.groups].sort(byMetric(props.m)))
-  const [group, setGroup] = createSignal<string | null>(groups()[0]?.group ?? null)
+  const groups = createMemo(() =>
+    [...props.tool.groups]
+      .filter((entry) => !props.selected || entry.group === props.selected)
+      .sort(byMetric(props.m)),
+  )
+  const [group, setGroup] = createSignal<string | null>(
+    props.selected ?? groups()[0]?.group ?? null,
+  )
   const [all, setAll] = createSignal(false)
   const [call, setCall] = createSignal<number | null>(null)
   const shown = () => (all() ? groups() : groups().slice(0, TOP_ROWS))
@@ -50,13 +58,17 @@ export function Groups(props: {
             mono
             sub
             open={group() === g.group}
-            onToggle={() => setGroup(group() === g.group ? null : g.group)}
+            onToggle={() => {
+              const next = group() === g.group ? null : g.group
+              setGroup(next)
+              props.onGroupPick(props.tool.tool, next ?? undefined)
+            }}
             list={props.list}
             onSeeAll={() => props.onSeeAll(props.tool.tool, g.group)}
           />
         )}
       </For>
-      <Show when={!all() && props.tool.groupTotal > TOP_ROWS}>
+      <Show when={!all() && !props.selected && props.tool.groupTotal > TOP_ROWS}>
         <MoreRow
           count={props.tool.groupTotal - TOP_ROWS}
           noun="groups"

@@ -21027,6 +21027,19 @@
   "toolCalls r1": {
     "id": "r1",
     "calls": 179,
+    "ordinary": {
+      "tool": "tools",
+      "group": "all",
+      "n": 179,
+      "ms": 0,
+      "tok": 11456,
+      "cost": 0,
+      "p50": 0,
+      "p95": 0,
+      "max": 0,
+      "errors": 0
+    },
+    "toolTotal": 2,
     "tools": [
       {
         "tool": "shell",
@@ -21087,6 +21100,8 @@
   },
   "toolCallList r1": {
     "total": 179,
+    "ms": 0,
+    "tok": 11456,
     "calls": [
       {
         "id": 178,
@@ -21212,6 +21227,8 @@
   },
   "toolCallList r1 shell": {
     "total": 90,
+    "ms": 0,
+    "tok": 5760,
     "calls": [
       {
         "id": 178,

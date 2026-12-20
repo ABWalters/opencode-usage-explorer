@@ -28,3 +28,38 @@ in the selected period, then understand its model, agent and cost mix.
 - [`usage.session-breakdown`](../specs/session-detail.md)
 - [`usage.session-breakdown-visible`](../specs/session-detail.md)
 - [`usage.session-breakdown-cross`](../specs/session-detail.md)
+
+## Flow: compare tool contributions and inspect calls
+
+Goal: Find which tools contribute to a session tree's time or estimated result size, then inspect
+the calls or failures that explain it.
+
+### Main success scenario
+
+1. The developer opens the Tool calls tab and compares ordinary tool contributions by Tokens,
+   Time, and Calls. [usage.calls-metric] [usage.calls-matrix]
+2. They select a tool and inspect its grouped calls.
+   [usage.calls-matrix-select] [usage.calls-scoped-views] [usage.calls-levels]
+3. They switch to Ranked calls and inspect individual calls while retaining the selected scope.
+   [usage.calls-scoped-views] [usage.calls-ranked-list]
+4. They open a call to inspect its full command, duration, and result size. [usage.calls-row-expand]
+
+### Extensions
+
+2a. When a group has more calls than its preview, the developer opens all calls in that group.
+    [usage.calls-ranked-list]
+3a. When they want only unsuccessful calls, the developer selects Failed only.
+    [usage.calls-failed-only]
+4a. When the session tree has a subagent dispatch, the developer reads child model usage apart
+    from ordinary tool contributions. [usage.calls-subagent-section] [usage.calls-subagent-figures]
+
+[usage.calls-failed-only]: ../specs/tool-calls.md#requirement-failed-call-filter-usagecalls-failed-only
+[usage.calls-levels]: ../specs/tool-calls.md#requirement-breakdown-levels-usagecalls-levels
+[usage.calls-matrix]: ../specs/tool-calls.md#requirement-contribution-matrix-usagecalls-matrix
+[usage.calls-matrix-select]: ../specs/tool-calls.md#requirement-matrix-selection-usagecalls-matrix-select
+[usage.calls-metric]: ../specs/tool-calls.md#requirement-metric-switch-usagecalls-metric
+[usage.calls-ranked-list]: ../specs/tool-calls.md#requirement-ranked-call-list-usagecalls-ranked-list
+[usage.calls-row-expand]: ../specs/tool-calls.md#requirement-call-row-details-usagecalls-row-expand
+[usage.calls-scoped-views]: ../specs/tool-calls.md#requirement-scoped-call-views-usagecalls-scoped-views
+[usage.calls-subagent-figures]: ../specs/tool-calls.md#requirement-subagent-figures-usagecalls-subagent-figures
+[usage.calls-subagent-section]: ../specs/tool-calls.md#requirement-subagent-section-usagecalls-subagent-section

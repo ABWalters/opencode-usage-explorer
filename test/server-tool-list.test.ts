@@ -36,8 +36,51 @@ describe("list", () => {
     expect([...first.calls, ...second.calls].map((c) => c.id)).toEqual([2, 0, 1, 3])
     expect(tools.list(db, { id: "root", sort: "slowest", offset: 99, limit: 2 })).toEqual({
       total: 4,
+      ms: 125053,
+      tok: 2310,
       calls: [],
     })
+  })
+  test("failed only matches errors and timeouts beyond the first unfiltered page", () => {
+    // covers: usage.calls-failed-only
+    const f = fixture([["root", "", "Root", "build", "900"]])
+    const content = [
+      ...Array.from({ length: 10 }, (_, i) =>
+        part(
+          "shell",
+          { status: "completed", input: { command: `ok-${i}` } },
+          { time: timed(1000 + i, 100) },
+        ),
+      ),
+      part(
+        "shell",
+        { status: "error", input: { command: "bad" }, metadata: { exit: 2 } },
+        { time: timed(2000, 3) },
+      ),
+      part(
+        "shell",
+        { status: "completed", input: { command: "stuck" }, metadata: { timeout: true } },
+        { time: timed(2001, 2) },
+      ),
+    ]
+    f.msg("root", "assistant", 3000, { content })
+    const tools = createToolCalls()
+    const unfiltered = tools.list(f.db, {
+      id: "root",
+      sort: "slowest",
+      offset: 0,
+      limit: 10,
+    })
+    const failed = tools.list(f.db, {
+      id: "root",
+      sort: "slowest",
+      failedOnly: true,
+      offset: 0,
+      limit: 1,
+    })
+    expect(unfiltered.calls.every((call) => call.status === "ok")).toBe(true)
+    expect(failed).toMatchObject({ total: 2, ms: 5, tok: 128 })
+    expect(failed.calls.map((call) => call.status)).toEqual(["error"])
   })
   test("a secret in a label is masked before it leaves the server", () => {
     const f = fixture([["root", "", "Root", "build", "900"]])

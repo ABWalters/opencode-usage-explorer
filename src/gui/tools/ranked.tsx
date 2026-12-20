@@ -1,16 +1,17 @@
 import { createMemo, createSignal, For, Show } from "solid-js"
 import { fmtDayTime } from "../../model/dates.ts"
 import { fmtMs } from "../../model/duration.ts"
+import type { RankedTotals } from "../state/use-ranked.ts"
 import { isSub } from "../../model/tools/types.ts"
 import type { Call, SortKey } from "../../wire/tools.ts"
 import type { ToolAgg } from "../../wire/tools.ts"
-import { callsHead, fmtCallTokens, SORT_ITEMS } from "../copy/tools.ts"
+import { fmtCallTokens } from "../copy/tools.ts"
 import { RANK_PAGE, useRanked } from "../state/use-ranked.ts"
 import type { Ranking } from "../state/use-ranked.ts"
 import type { ListFn } from "../state/use-tool-calls.ts"
 import { FailedNotice } from "../ui/failed.tsx"
 import { CallMeta, CallName, FullCall } from "./call-line.tsx"
-import { Bar, Seg } from "./parts.tsx"
+import { Bar } from "./parts.tsx"
 
 /** The value a sort shows for a call, and the number its bar is drawn from. */
 function valueFor(c: Call, sort: SortKey): { text: string; n: number } {
@@ -27,34 +28,34 @@ function valueFor(c: Call, sort: SortKey): { text: string; n: number } {
 export function Ranked(props: {
   tools: Array<ToolAgg>
   list: ListFn
+  metric: "tokens" | "time" | "calls"
   tool?: string
   group?: string
+  onScope: (tool?: string, group?: string) => void
+  failedOnly: boolean
+  onFailedOnly: (failed: boolean) => void
+  onTotals: (totals: RankedTotals | undefined) => void
   onBack: () => void
 }) {
-  const [sort, setSort] = createSignal<SortKey>("slowest")
-  const [tool, setTool] = createSignal(props.tool ?? "")
-  const [group, setGroup] = createSignal(props.group ?? "")
+  const sort = (): SortKey =>
+    props.metric === "tokens" ? "largest" : props.metric === "time" ? "slowest" : "newest"
   const [open, setOpen] = createSignal<number | null>(null)
   const query = (): Ranking => ({
     sort: sort(),
-    tool: tool() || undefined,
-    group: group() || undefined,
+    tool: props.tool,
+    group: props.group,
+    failedOnly: props.failedOnly,
   })
-  const ranked = useRanked(props.list, query)
+  const ranked = useRanked(props.list, query, props.onTotals)
   const names = () => props.tools.map((t) => t.tool).sort()
-  const picked = createMemo(() => props.tools.find((t) => t.tool === tool()))
+  const picked = createMemo(() => props.tools.find((t) => t.tool === props.tool))
   const top = () => ranked.calls()[0]
-  const pickSort = (s: SortKey) => {
-    setSort(s)
-    setOpen(null)
-  }
   const pickTool = (t: string) => {
-    setTool(t)
-    setGroup("")
+    props.onScope(t || undefined, undefined)
     setOpen(null)
   }
   const pickGroup = (g: string) => {
-    setGroup(g)
+    props.onScope(props.tool, g || undefined)
     setOpen(null)
   }
   return (
@@ -63,20 +64,20 @@ export function Ranked(props: {
         <button type="button" class="tc-link" onClick={props.onBack}>
           ← Breakdown
         </button>
-        <Show when={callsHead(ranked.total(), ranked.error())}>
-          {(head) => <span class="tu-dim">{head()}</span>}
-        </Show>
       </div>
-      <Seg label="Rank by" items={SORT_ITEMS} value={sort()} onPick={pickSort} />
       <div class="tc-filters">
-        <select aria-label="Tool" value={tool()} onChange={(e) => pickTool(e.currentTarget.value)}>
+        <select
+          aria-label="Tool"
+          value={props.tool ?? ""}
+          onChange={(e) => pickTool(e.currentTarget.value)}
+        >
           <option value="">All tools</option>
           <For each={names()}>{(t) => <option value={t}>{t}</option>}</For>
         </select>
         <Show when={(picked()?.groupTotal ?? 0) > 1}>
           <select
             aria-label="Group"
-            value={group()}
+            value={props.group ?? ""}
             onChange={(e) => pickGroup(e.currentTarget.value)}
           >
             <option value="">All groups</option>
@@ -85,8 +86,19 @@ export function Ranked(props: {
             </For>
           </select>
         </Show>
+        <label class="tc-failed">
+          <input
+            type="checkbox"
+            checked={props.failedOnly}
+            onChange={(event) => {
+              props.onFailedOnly(event.currentTarget.checked)
+              setOpen(null)
+            }}
+          />
+          Failed only
+        </label>
       </div>
-      <Show when={!tool()}>
+      <Show when={!props.tool}>
         <p class="tu-dim tc-foot">Subagents are left out: pick the subagent tool to rank them.</p>
       </Show>
       <ol class="tc-calls">
@@ -111,7 +123,12 @@ export function Ranked(props: {
                       wall={isSub(c)}
                     />
                   </Show>
-                  <CallMeta call={c} tag={tool() ? c.group : `${c.tool} · ${c.group}`} />
+                  <Show when={sort() === "slowest"}>
+                    <span class="tc-result-size">
+                      {fmtCallTokens(c)} {isSub(c) ? "model tokens" : "result"}
+                    </span>
+                  </Show>
+                  <CallMeta call={c} tag={props.tool ? c.group : `${c.tool} · ${c.group}`} />
                 </button>
                 <Show when={open() === c.id}>
                   <FullCall call={c} />

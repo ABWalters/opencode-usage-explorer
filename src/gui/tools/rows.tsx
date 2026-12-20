@@ -28,6 +28,9 @@ export function AggRow(props: {
         <Name text={props.label} mono={props.mono} />
         <Bar part={metricValue(props.a, props.m)} whole={props.whole} wall={wall()} />
         <span class="tc-v">{fmtValue(props.a, props.m)}</span>
+        <Show when={errors() > 0}>
+          <span class="tc-errors">{fmtCount(errors())} failed</span>
+        </Show>
         <span class="tc-chev" aria-hidden="true">
           {props.open ? "▾" : "▸"}
         </span>
@@ -36,7 +39,6 @@ export function AggRow(props: {
         <span class="tc-note tu-dim">
           {fmtCalls(props.a.n)} · p50 {fmtMs(props.a.p50)} · p95 {fmtMs(props.a.p95)} · max{" "}
           {fmtMs(props.a.max)}
-          <Show when={errors() > 0}> · {fmtCount(errors())} failed</Show>
         </span>
       </Show>
     </li>

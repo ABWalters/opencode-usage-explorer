@@ -2,13 +2,15 @@ import { MINUTE } from "../src/shared/time.ts"
 import { describe, expect, test } from "bun:test"
 import { createToolCalls } from "../src/server/db/readers/tool-calls.ts"
 import { validOutput } from "./contract-kit.ts"
-import { breakdownTree } from "./tool-tree-kit.ts"
+import { breakdownTree, part, timed } from "./tool-tree-kit.ts"
+import { fixture } from "./server-fixture.ts"
 
 describe("breakdown numbers", () => {
   test("match the aggregate of the same calls, with the subagent's exact usage", () => {
     const b = createToolCalls().breakdown(breakdownTree(), { id: "root" })
     expect(validOutput("toolCalls", b)).toEqual(b)
     expect(b.calls).toBe(6)
+    expect(b.ordinary).toMatchObject({ n: 4, ms: 125053, tok: 2310 })
     // Hand-summed from the six calls in tool-tree-kit.
     const by = (t: string) => b.tools.find((x) => x.tool === t)
     expect(by("shell")).toMatchObject({
@@ -46,5 +48,24 @@ describe("breakdown numbers", () => {
     expect(() =>
       tools.list(breakdownTree(), { id: "nope", sort: "slowest", offset: 0, limit: 10 }),
     ).toThrow("Unknown session nope")
+  })
+  test("ordinary calls from a child session contribute to the tree totals", () => {
+    // covers: usage.calls-matrix, usage.calls-subagent-section
+    const f = fixture([
+      ["root", "", "Root", "build", "900"],
+      ["child", "root", "Child", "explore", "1000"],
+    ])
+    f.msg("child", "assistant", 1000, {
+      content: [
+        part(
+          "read",
+          { status: "completed", input: { filePath: "src/child.ts" }, content: [{ text: "x" }] },
+          { time: timed(1000, 7) },
+        ),
+      ],
+    })
+    const b = createToolCalls().breakdown(f.db, { id: "root" })
+    expect(b.ordinary).toMatchObject({ n: 1, ms: 7 })
+    expect(b.tools.find((tool) => tool.tool === "read")).toMatchObject({ n: 1, ms: 7 })
   })
 })

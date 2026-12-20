@@ -18,13 +18,53 @@ The system SHALL enable the Tool calls tab only when the selected session has at
 
 ### Requirement: Metric switch `usage.calls-metric`
 
-The system SHALL offer a Calls, Time and Est. tokens switch that sets the order of the breakdown and the figure each row emphasises.
+The system SHALL offer a Tokens, Time and Calls measure selector that sets the order and value
+emphasized in the call breakdown.
+
+#### Scenario: Tokens is the default
+
+- **GIVEN** the Tool calls tab opens
+- **WHEN** its measure is first shown
+- **THEN** Tokens is selected
 
 #### Scenario: Switch to time
 
-- **GIVEN** the switch is on Calls
+- **GIVEN** the selector is on Tokens
 - **WHEN** the user selects Time
 - **THEN** the rows are ordered by run time
+
+### Requirement: Contribution matrix `usage.calls-matrix`
+
+The system SHALL compare each displayed ordinary tool's calls, run time and estimated result tokens
+against whole-tree totals.
+
+#### Scenario: Bounded tool rows
+
+- **GIVEN** some tools are not listed in the matrix
+- **WHEN** the displayed contributions are compared
+- **THEN** the matrix identifies omitted tools and does not treat the displayed rows as the
+  whole-tree total
+
+### Requirement: Matrix selection `usage.calls-matrix-select`
+
+When the user selects a matrix value, the system SHALL set the measure and tool scope to that value.
+
+#### Scenario: Select a tool contribution
+
+- **GIVEN** the matrix compares ordinary tool contributions
+- **WHEN** the user selects a tool's result-token value
+- **THEN** the tool's Grouped calls view opens with Tokens selected
+
+### Requirement: Scoped call views `usage.calls-scoped-views`
+
+The system SHALL offer Grouped calls and Ranked calls views that retain the selected measure and
+tool or group when switching views.
+
+#### Scenario: Keep scope when switching views
+
+- **GIVEN** Grouped calls is scoped to a tool and measure
+- **WHEN** the user switches to Ranked calls and back
+- **THEN** the same tool and measure remain selected
 
 ### Requirement: Breakdown levels `usage.calls-levels`
 
@@ -44,7 +84,7 @@ The system SHALL show tools first, a tool's groups when the tool is opened, and 
 
 ### Requirement: Ranked call list `usage.calls-ranked-list`
 
-The system SHALL offer "See all" on a tool or group, and "Ranked calls →" on the breakdown, to open a ranked list of calls that can be sorted by Slowest, Largest or Newest and filtered by tool and group.
+The system SHALL offer "See all" on a tool or group, and "Ranked calls →" on the breakdown, to open a ranked list filtered by tool and group.
 
 #### Scenario: See all for a group
 
@@ -112,7 +152,8 @@ The system SHALL show every estimated token figure with a leading `~`.
 
 ### Requirement: Subagent section `usage.calls-subagent-section`
 
-The system SHALL list subagent dispatches in their own Subagents section, grouped by agent type, and keep them out of the tool rankings, the run-time totals and the slowest-calls list.
+The system SHALL list subagent dispatches in their own Subagents section, grouped by agent type,
+and keep dispatches out of ordinary tool contributions and unfiltered rankings.
 
 #### Scenario: Subagent in ranking
 
@@ -126,9 +167,18 @@ The system SHALL list subagent dispatches in their own Subagents section, groupe
 - **WHEN** it is shown
 - **THEN** subagent dispatches are not listed
 
+#### Scenario: Child ordinary tool calls
+
+- **GIVEN** a child session used a tool
+- **WHEN** the root session's contribution matrix is shown
+- **THEN** the child's tool call contributes to that tool's calls, run time and estimated result
+  tokens
+
 ### Requirement: Subagent figures `usage.calls-subagent-figures`
 
-The system SHALL show a subagent's run time as its wall time from dispatch to its last message, shown hatched, and its tokens and cost as the child session's exact usage.
+The system SHALL show a subagent's run time as its wall time from dispatch to its last message,
+shown hatched, and its tokens and cost as the child session's exact usage, separately from
+estimated tool-result tokens.
 
 #### Scenario: Wall time note
 
@@ -197,3 +247,16 @@ The system SHALL load the ranked list one page of 10 at a time, with the ranking
 - **GIVEN** the ranked list is open
 - **WHEN** the user chooses "Show 10 more"
 - **THEN** the next page of 10 calls is requested and appended
+
+### Requirement: Failed call filter `usage.calls-failed-only`
+
+While Ranked calls is open, the system SHALL offer Failed only to show calls that errored or timed
+out and keep the displayed matching count, run time and estimated result tokens accurate across
+pages.
+
+#### Scenario: Filter failures beyond the first page
+
+- **GIVEN** the first unfiltered page contains no failed calls but later pages contain an error and
+  a timeout
+- **WHEN** the user selects Failed only
+- **THEN** both failed calls appear in the filtered total and the page list
