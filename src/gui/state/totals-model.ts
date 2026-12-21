@@ -37,7 +37,7 @@ export function createTotalsModel(data: Accessor<LoadedTotals>, ui: Ui) {
 
   const agents = createMemo<Array<Entry>>(() =>
     data().agents.map((a, i) => ({
-      name: a.name,
+      name: a.other === true ? "Other agents" : a.name,
       sub: `${a.sessions} ${a.sessions === 1 ? "session" : "sessions"}`,
       color: agentColor(i),
     })),

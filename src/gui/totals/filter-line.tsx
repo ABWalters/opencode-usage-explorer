@@ -18,6 +18,8 @@ export function FilterLine(props: {
   whole: number
   metric: Metric
   loading?: boolean
+  scopePending?: boolean
+  scopeUnavailable?: boolean
   /** Shown with nothing selected; defaults to the Model view's hint. */
   hint?: string
 }) {
@@ -53,8 +55,17 @@ export function FilterLine(props: {
           )}
         </Show>
         <span class="tu-filter-share">
-          {format(props.part, props.metric)} of {format(props.whole, props.metric)} ·{" "}
-          <b>{percent(props.part, props.whole)}%</b> of the period
+          <Show
+            when={!props.scopePending && !props.scopeUnavailable}
+            fallback={
+              props.scopePending
+                ? "Loading exact selected total…"
+                : "Exact selected total unavailable"
+            }
+          >
+            {format(props.part, props.metric)} of {format(props.whole, props.metric)} ·{" "}
+            <b>{percent(props.part, props.whole)}%</b> of the period
+          </Show>
         </span>
       </Show>
     </div>

@@ -11,6 +11,18 @@ import { byCountThenName } from "../model/sort.ts"
 
 type Folded = { model: string; agent: string; t: number } & Omit<Slice, "m" | "a" | "t">
 
+/** Reusable bucket-boundary calculator for one time zone and grouping. */
+export function totalsBucketStartFor(tz: string | undefined, bar: "hour" | "day") {
+  const zone = zoneOf(tz)
+  return (at: number) => {
+    if (bar === "day") {
+      return zone.dayStart(at)
+    }
+    const day = zone.dayStart(at)
+    return day + Math.floor((at - day) / HOUR) * HOUR
+  }
+}
+
 /** Keys by usage, largest first, ties by name: stable, so colours stay put as the range changes. */
 const rank = (totals: Map<string, number>) =>
   [...totals].sort(
@@ -30,12 +42,7 @@ export function foldTotals(
   tz: string | undefined,
   bar: "hour" | "day",
 ): Totals {
-  const zone = zoneOf(tz)
-  // Hours count from the local midnight, so a zone at :30 or :45 gets hours that start there.
-  const hourStart = (at: number) => {
-    const day = zone.dayStart(at)
-    return day + Math.floor((at - day) / HOUR) * HOUR
-  }
+  const bucketStart = totalsBucketStartFor(tz, bar)
   const modelTotal = new Map<string, number>()
   const agentTotal = new Map<string, number>()
   const folded = new Map<string, Folded>()
@@ -45,7 +52,7 @@ export function foldTotals(
     modelTotal.set(g.model, (modelTotal.get(g.model) ?? 0) + tokens)
     agentTotal.set(agent, (agentTotal.get(agent) ?? 0) + tokens)
     const at = g.q * QUARTER
-    const t = bar === "hour" ? hourStart(at) : zone.dayStart(at)
+    const t = bucketStart(at)
     const slot = `${t}|${g.model}|${agent}`
     const row = folded.get(slot) ?? {
       model: g.model,

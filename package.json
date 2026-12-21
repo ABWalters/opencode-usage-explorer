@@ -43,7 +43,8 @@
     "./gui-experimental": "./gui/plugin.toml"
   },
   "scripts": {
-    "build": "vite build --config rune.vite.config.ts && bun scripts/package-rune.ts",
+    "build": "vite build --config rune.vite.config.ts && bun scripts/package-rune.ts && vite build --config standalone.vite.config.ts",
+    "build:standalone": "vite build --config standalone.vite.config.ts",
     "dev": "pnpm build",
     "typecheck": "tsc --noEmit",
     "test": "TZ=UTC bun test",

@@ -20,6 +20,8 @@ import { foldTotals } from "./totals.ts"
 import { createRateCatalog } from "./rate-catalog.ts"
 import type { ApiPricingModel } from "./db/api-pricing-read.ts"
 import type { ApiPricingRequest, ApiPricingResult } from "../wire/api-pricing.ts"
+import { reportTotals, standaloneTotals } from "./report.ts"
+import type { ReportGroupBy } from "./report.ts"
 
 /** The one error for a range over the limit; the wire schema checks the same rule. */
 function assertWindow(from: number, to: number) {
@@ -137,6 +139,20 @@ export function createUsage(opts: UsageOptions) {
     totals: async ({ tz, from, to, bar }: TotalsRequest) => {
       assertWindow(from, to)
       return foldTotals(await read<TotalsRead>("totals", { from, to }), tz, bar)
+    },
+    report: async (input: { from: number; to: number; groupBy: ReportGroupBy }) => {
+      assertWindow(input.from, input.to)
+      return reportTotals(
+        await read<TotalsRead>("totals", { from: input.from, to: input.to }),
+        input.groupBy,
+      )
+    },
+    standaloneTotals: async (input: TotalsRequest) => {
+      assertWindow(input.from, input.to)
+      return standaloneTotals(
+        await read<TotalsRead>("totals", { from: input.from, to: input.to }),
+        input,
+      )
     },
     sessions: async (input: SessionsRequest) => {
       const { from, to } = input

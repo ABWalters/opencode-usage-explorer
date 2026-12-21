@@ -5,6 +5,8 @@ import type { Range } from "../../model/range.ts"
 import type { ModelInfo } from "../../wire/shared.ts"
 import type { ApiPricingRequest } from "../../wire/api-pricing.ts"
 import type { UsageApi } from "../../fleet/types.ts"
+import type { TotalsRequest } from "../../wire/totals.ts"
+import type { StandaloneTotalsResponse } from "../../standalone/contract.ts"
 import { pickServer } from "./machines.ts"
 import { createSchedule } from "./refresh.ts"
 import type { ScheduleOptions } from "./refresh.ts"
@@ -24,6 +26,10 @@ export type UsageOptions = ScheduleOptions & {
   machine?: string
   /** The clock (ms) the period and plan limits are read against. Defaults to the real clock; the preview pins it. */
   now?: () => number
+  /** A local standalone host: no plan-limit reads or machine controls. */
+  standalone?: boolean
+  /** Standalone-only extension that supplies exact reports alongside bounded chart data. */
+  standaloneTotals?: (request: TotalsRequest) => Promise<StandaloneTotalsResponse>
 }
 
 /**
@@ -54,6 +60,7 @@ export function useUsage(options: UsageOptions) {
     visible: options.visible,
     refreshMs: options.refreshMs,
     now: clock,
+    enabled: !options.standalone,
   })
 
   /** One Totals read for the picked period: never more than 30 days (see `rangeFor`). */
@@ -65,7 +72,14 @@ export function useUsage(options: UsageOptions) {
     const period = ui.period()
     const now = clock()
     const { start, end, bar } = rangeFor(period.basis, period.span, now, period.offset)
-    totals.start(period, now, (tz) => api.totals(server, { tz, from: start, to: end, bar }))
+    totals.start(period, now, async (tz) => {
+      const request = { tz, from: start, to: end, bar }
+      if (!options.standaloneTotals) {
+        return api.totals(server, request)
+      }
+      const standaloneTotals = await options.standaloneTotals(request)
+      return { ...standaloneTotals.chart, standalone: standaloneTotals }
+    })
   }
 
   // The server the shown data belongs to. A change of machine clears the data and the model pick.
@@ -125,6 +139,7 @@ export function useUsage(options: UsageOptions) {
     machines: fleet.machines,
     now: clock,
     selected,
+    standaloneTotals: options.standaloneTotals,
     fillApiPricing: () => machine()?.fillApiPricing === true,
     apiPricing: (request: Accessor<ApiPricingRequest | undefined>) =>
       useApiPricing(

@@ -17,6 +17,7 @@ export function Readout(props: {
   /** "a day" or "an hour". */
   perBar: string
   loadingText?: string
+  omitStats?: boolean
 }) {
   return (
     <div class="tu-readout" aria-live="polite">
@@ -26,17 +27,19 @@ export function Readout(props: {
       >
         <span class="tu-readout-title">{props.title}</span>
         <b class="tu-readout-total">{format(props.total, props.metric)}</b>
-        <span class="tu-dim">
-          avg {format(props.average, props.metric)} {props.perBar}
-          <Show when={props.peak}>
-            {(p) => (
-              <>
-                {" "}
-                · peak {p().title} {format(p().total, props.metric)}
-              </>
-            )}
-          </Show>
-        </span>
+        <Show when={!props.omitStats}>
+          <span class="tu-dim">
+            avg {format(props.average, props.metric)} {props.perBar}
+            <Show when={props.peak}>
+              {(p) => (
+                <>
+                  {" "}
+                  · peak {p().title} {format(p().total, props.metric)}
+                </>
+              )}
+            </Show>
+          </span>
+        </Show>
       </Show>
     </div>
   )

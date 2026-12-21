@@ -12,7 +12,10 @@ import type { ScheduleOptions } from "./refresh.ts"
  */
 export function useCapacity(
   api: UsageApi,
-  options: Pick<ScheduleOptions, "visible" | "refreshMs"> & { now: () => number },
+  options: Pick<ScheduleOptions, "visible" | "refreshMs"> & {
+    now: () => number
+    enabled?: boolean
+  },
 ) {
   const [state, setState] = createSignal<CapacityState>({ busy: false })
   const [now, setNow] = createSignal(options.now())
@@ -22,6 +25,9 @@ export function useCapacity(
     onChange: setState,
   })
   createEffect(() => {
+    if (options.enabled === false) {
+      return
+    }
     if (options.visible && !options.visible()) {
       return core.close()
     }

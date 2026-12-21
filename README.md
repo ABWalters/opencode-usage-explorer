@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>See where your OpenCode tokens and dollars went, and how much Claude and Codex subscription is left.</b><br>
-  Per model, per session, per tool call. A Rune panel for OpenCode Desktop.
+  Per model, per session, per tool call. A Rune panel, CLI report and local dashboard.
 </p>
 
 <p align="center">
@@ -57,6 +57,40 @@ configuration shown above.
 
 This checkout has not been published as an installable package.
 
+## Standalone CLI and dashboard
+
+The checkout includes a Bun executable for a grouped report and a local,
+read-only dashboard. Build the Rune panel and dashboard assets from the
+checkout:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+```
+
+Run the executable directly, or add this checkout directory to `PATH`:
+
+```sh
+export PATH="/path/to/opencode-usage-explorer:$PATH"
+./usage-explorer usage --by model
+./usage-explorer usage --by agent --this-week --json
+./usage-explorer serve
+```
+
+The default report is grouped by model for the last seven rolling days in the
+local time zone. Use `--last 7d`, `--this-week`, or both inclusive date
+endpoints (`--from YYYY-MM-DD --to YYYY-MM-DD`); `--tz` selects an IANA time
+zone and `--database` selects a database. The range is limited to 30 days and
+is rejected rather than clipped. JSON output uses schema version 1. API-price
+estimates are off unless `--api-pricing` is supplied and are always separate
+from recorded USD.
+
+`serve` binds only to `127.0.0.1` and serves the built dashboard and its
+read-only same-origin API from the checkout, independent of the current
+working directory. Use `--port` or `--database` to override the defaults.
+Keep the server running while the dashboard is open. It serves one local
+database and does not include plan limits or machine selection.
+
 ## What you get
 
 - **Totals, grouped your way.** Tokens or dollars for the last 24 hours, 7 or 30 days, or for today or
@@ -106,12 +140,12 @@ The GUI loads from the package export `./gui-experimental`, which points to
 calls. The host brokers only named `token-usage.data` RPC operations through
 the selected connected server.
 
-|                                          |                                                            |
-| ---------------------------------------- | ---------------------------------------------------------- |
-| OpenCode Desktop 2.6.4                  | Target Rune panel; runtime proof pending                   |
-| OpenCode server 2.6.4 (any client)      | Data RPC target; runtime proof pending                     |
-| Other releases and OpenCode 1.x         | Not verified / not supported                               |
-| Runtime                                  | The OpenCode server (Bun). Database reads run in a Worker. |
+|                                    |                                                            |
+| ---------------------------------- | ---------------------------------------------------------- |
+| OpenCode Desktop 2.6.4             | Target Rune panel; runtime proof pending                   |
+| OpenCode server 2.6.4 (any client) | Data RPC target; runtime proof pending                     |
+| Other releases and OpenCode 1.x    | Not verified / not supported                               |
+| Runtime                            | The OpenCode server (Bun). Database reads run in a Worker. |
 
 ### Recovery
 

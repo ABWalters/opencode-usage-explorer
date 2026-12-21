@@ -25,10 +25,12 @@ export function Hero(props: {
   pricingEnabled: boolean
   hasUsage: boolean
   recordedCost: number
+  loading?: boolean
+  loadingLabel?: string
   pricing?: ApiPricingResult
   pricingStatus?: "loading" | "unavailable"
 }) {
-  const text = () => format(props.total, props.metric)
+  const text = () => (props.loading ? "—" : format(props.total, props.metric))
   return (
     <section
       class="tu-hero"
@@ -36,7 +38,11 @@ export function Hero(props: {
     >
       <PixelDigits
         value={text()}
-        label={`${text()} ${props.metric === "cost" && props.pricingEnabled ? "recorded cost" : props.metric}`}
+        label={
+          props.loading
+            ? (props.loadingLabel ?? "Exact selected bucket total loading")
+            : `${text()} ${props.metric === "cost" && props.pricingEnabled ? "recorded cost" : props.metric}`
+        }
       />
       <div class="tu-caption tu-caption-unit">
         <span class="tu-caption-side" aria-hidden="true" />
