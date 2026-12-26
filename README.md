@@ -74,18 +74,28 @@ Run the executable directly, or add this checkout directory to `PATH`:
 export PATH="/path/to/opencode-usage-explorer:$PATH"
 ./usage-explorer usage --by model
 ./usage-explorer usage --by agent --this-week --json
+./usage-explorer usage --by month --all
+./usage-explorer sessions --sort cost --last 30d
+./usage-explorer session <id>
 ./usage-explorer cache --last 30d --by model
 ./usage-explorer sync --check
 ./usage-explorer serve
 ```
 
 The default report is grouped by model for the last seven rolling days in the
-local time zone. Use `--last 7d`, `--this-week`, or both inclusive date
-endpoints (`--from YYYY-MM-DD --to YYYY-MM-DD`); `--tz` selects an IANA time
-zone and `--database` selects a database. For `usage`, the range is limited to 30
-days and is rejected rather than clipped. JSON output uses schema version 1. API-price
-estimates are off unless `--api-pricing` is supplied and are always separate
-from recorded USD.
+local time zone. Use `--last 7d` (any number of days), `--this-week`, `--all`
+for the whole history, or both inclusive date endpoints (`--from YYYY-MM-DD
+--to YYYY-MM-DD`); `--tz` selects an IANA time zone and `--database` selects a
+database. `usage` answers from the disposable store described below, and
+`--by` groups by model, agent, tree (a session tree: a root and its
+subagents), project, day, week or month. `cache` groups by session instead.
+JSON output uses schema version 1.
+API-price estimates are off unless `--api-pricing` is supplied; they are read
+live and are always separate from recorded USD.
+
+`sessions` lists session trees, largest first by `--sort cost`, `tokens` (the
+default) or `resent` (re-sent tokens). `session <id>` shows the tree that holds
+one session, over its whole history unless you give a period.
 
 `cache` reports where a session lost its prompt cache, over any period (`--all`
 for the whole history). Each row gives the hit rate, the misses, the re-sent
@@ -202,10 +212,13 @@ copied messages count once, and a negative token count counts as zero.
 ## Privacy
 
 - Usage comes from your local `opencode.db`, opened read-only. Nothing is uploaded.
-- The `cache` and `sync` commands keep a disposable store in your cache folder. It holds
-  request counts, token totals, cost, model and agent names, and notice kinds. It holds no
-  prompts, replies, tool input or output, commands, or session titles, and only you can
-  read it.
+- The `usage`, `sessions`, `session`, `cache` and `sync` commands keep a disposable store in
+  your cache folder. It holds request counts, token totals, cost, model and agent names, project
+  paths, and notice kinds. It holds no prompts, replies, tool input or output, or commands. Session
+  titles are read live from OpenCode when a command prints them, and are never stored. Only you can
+  read the store. The usage commands refresh the store, so that folder must be
+  writable; `--no-sync` reads without writing. The store also reads OpenCode's project table and message sequence
+  numbers, which the plugin does not read; a database without them is refused.
 - Plan limits call each provider's own usage endpoint (`api.anthropic.com/api/oauth/usage` for
   Claude, `chatgpt.com/backend-api/wham/usage` for Codex) with the login OpenCode already holds.
   Usage Explorer never stores or logs that credential.

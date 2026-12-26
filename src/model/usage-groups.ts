@@ -1,0 +1,147 @@
+import { localTimeAt, zoneOf } from "./zone.ts"
+
+/**
+ * Grouping rules for the CLI's usage answers, shared by `usage`, `sessions` and `session`. Every
+ * input is a plain sum from the store; nothing here reads a rule about what counts as usage.
+ */
+
+/** One group of usage: its key, and the tokens and recorded cost that fall in it. */
+export type UsageGroup = { key: string; tokens: number; cost: number }
+
+/** The time groupings: a local calendar day, a week (from its Monday), or a month. */
+export type TimeBy = "day" | "week" | "month"
+
+/** A session's own sums in the window; `root` is filled in when trees are rolled up. */
+export type SessionSum = {
+  id: string
+  requests: number
+  tokens: number
+  cost: number
+  misses: number
+  resent: number
+  last: number
+}
+
+/** A session as stored: its parent, project and creation time, for rolling up and ordering. */
+export type SessionRow = {
+  id: string
+  parentId: string | null
+  project: string | null
+  created: number
+}
+
+/** One session tree: the root and everything it delegated, summed. */
+export type TreeSum = {
+  root: string
+  project: string | null
+  requests: number
+  tokens: number
+  cost: number
+  misses: number
+  resent: number
+  last: number
+}
+
+/** Largest tokens first, then ascending key: the order every grouped report uses. */
+export function sortUsage<T extends { key: string; tokens: number }>(rows: Array<T>): Array<T> {
+  return [...rows].sort((a, b) => b.tokens - a.tokens || compareText(a.key, b.key))
+}
+
+const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
+
+/** The local calendar date (YYYY-MM-DD) of an instant in a zone. */
+export function localDate(ms: number, tz: string | undefined): string {
+  return localTimeAt(ms, zoneOf(tz).timeZone).date
+}
+
+/** The Monday that starts the ISO week holding `date` (YYYY-MM-DD), as YYYY-MM-DD. */
+function mondayOf(date: string): string {
+  const [year, month, day] = date.split("-").map(Number)
+  const weekday = new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1)).getUTCDay()
+  const back = (weekday + 6) % 7
+  return new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, (day ?? 1) - back))
+    .toISOString()
+    .slice(0, 10)
+}
+
+/** The bucket label of a local date for a time grouping: the day, its Monday, or the month. */
+function bucketOf(by: TimeBy, date: string): string {
+  if (by === "day") {
+    return date
+  }
+  if (by === "week") {
+    return mondayOf(date)
+  }
+  return date.slice(0, 7)
+}
+
+/**
+ * Sums quarter-hour rows into local day, week or month buckets. A quarter never straddles
+ * midnight, so each row lands in exactly one bucket.
+ */
+export function bucketQuarters(
+  rows: Array<{ at: number; tokens: number; cost: number }>,
+  by: TimeBy,
+  tz: string | undefined,
+): Array<UsageGroup> {
+  const buckets = new Map<string, UsageGroup>()
+  for (const row of rows) {
+    const key = bucketOf(by, localDate(row.at, tz))
+    const group = buckets.get(key) ?? { key, tokens: 0, cost: 0 }
+    group.tokens += row.tokens
+    group.cost += row.cost
+    buckets.set(key, group)
+  }
+  return sortUsage([...buckets.values()])
+}
+
+/** Each session's root: the first ancestor with no parent the store knows, or the session. */
+export function rootOf(id: string, parents: Map<string, string | null>): string {
+  const seen = new Set<string>()
+  let current = id
+  while (!seen.has(current)) {
+    seen.add(current)
+    const parent = parents.get(current)
+    if (!parent || !parents.has(parent)) {
+      break
+    }
+    current = parent
+  }
+  return current
+}
+
+/**
+ * Rolls each session's sums up into its tree. A session with no stored row is its own root. A
+ * tree appears once, with the project of its root.
+ */
+export function rollUpTrees(sessions: Array<SessionRow>, sums: Array<SessionSum>): Array<TreeSum> {
+  const parents = new Map(sessions.map((session) => [session.id, session.parentId]))
+  const projects = new Map(sessions.map((session) => [session.id, session.project]))
+  const trees = new Map<string, TreeSum>()
+  for (const sum of sums) {
+    const root = rootOf(sum.id, parents)
+    const tree = trees.get(root) ?? {
+      root,
+      project: projects.get(root) ?? null,
+      requests: 0,
+      tokens: 0,
+      cost: 0,
+      misses: 0,
+      resent: 0,
+      last: 0,
+    }
+    tree.requests += sum.requests
+    tree.tokens += sum.tokens
+    tree.cost += sum.cost
+    tree.misses += sum.misses
+    tree.resent += sum.resent
+    tree.last = Math.max(tree.last, sum.last)
+    trees.set(root, tree)
+  }
+  return [...trees.values()]
+}
+
+/** Trees as usage groups, keyed by the root session's ID. */
+export function treeGroups(trees: Array<TreeSum>): Array<UsageGroup> {
+  return sortUsage(trees.map((tree) => ({ key: tree.root, tokens: tree.tokens, cost: tree.cost })))
+}

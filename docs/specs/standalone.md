@@ -12,17 +12,24 @@ bridge/fleet behavior.
 ### Requirement: CLI usage command `usage.cli-command`
 
 The path-installed executable SHALL provide `usage-explorer usage --by
-model|agent`, defaulting to model, the last seven rolling days, local time,
-text output and OpenCode's database, and accepting `--database <path>`,
-`--tz <iana-zone>`, `--json` and opt-in `--api-pricing`; it is installed from
-a checkout.
+model|agent|tree|project|day|week|month`, defaulting to model, the last seven
+rolling days, local time, text output and OpenCode's database, and accepting
+`--database <path>`, `--tz <iana-zone>`, `--limit <n>` (text only), `--no-sync`,
+`--json` and opt-in `--api-pricing`; it is installed from a checkout. It answers
+from the usage store under `$XDG_CACHE_HOME/usage-explorer/`, which it refreshes
+from OpenCode's database first unless `--no-sync` is given. The store needs that
+cache folder to be writable when it refreshes the store; `--no-sync` reads without
+writing. If the folder cannot be written, the command exits 1 and names the folder. The store also needs OpenCode's project
+table and message sequence numbers. `--limit` with `--json` and `--no-sync` with
+`--api-pricing` are argument errors (exit 2). A period that starts before 1970
+is an argument error (exit 2).
 
 #### Scenario: Defaults
 
 - **GIVEN** the user runs `usage-explorer usage` without options
 - **WHEN** the report is produced
 - **THEN** it groups by model for the last seven rolling days in the process's
-  local time zone and uses OpenCode's database
+  local time zone, refreshing the store from OpenCode's database first
 
 #### Scenario: Explicit database and JSON
 
@@ -34,9 +41,10 @@ a checkout.
 ### Requirement: CLI period selection `usage.cli-period`
 
 The command SHALL accept exactly one period form (`--last <duration>`,
-`--this-week`, or `--from YYYY-MM-DD --to YYYY-MM-DD`), default to `--last 7d`,
-and accept positive whole-day rolling durations from `1d` to `30d` ending now.
-`--this-week` starts at local Monday midnight and ends now; explicit dates
+`--this-week`, `--all`, or `--from YYYY-MM-DD --to YYYY-MM-DD`), default to
+`--last 7d`, and accept positive whole-day rolling durations of any length ending
+now. `--all` starts at the first request the store holds. `--this-week` starts at
+local Monday midnight and ends now; explicit dates
 include both local dates through midnight after `to`, exclusively. `--tz`
 selects a valid IANA zone for boundaries and labels; otherwise local time is
 used.
@@ -74,25 +82,49 @@ used.
 - **WHEN** arguments are validated
 - **THEN** the command rejects the invocation with a usage error
 
-### Requirement: CLI range limit `usage.cli-range-limit`
+### Requirement: CLI any range `usage.cli-any-range`
 
-The CLI SHALL reject a scope longer than 30 elapsed days without clipping it,
-checking the range before reading usage rows; local dates across a clock change
-can therefore exceed the limit even when there are 30 dates.
+The `usage` command SHALL answer any period from the usage store, including
+`--all`, without the 30-day limit. The plugin and the dashboard keep their 30-day
+limit. For a period of at most 30 days, the command's recorded tokens and USD
+SHALL equal the plugin's live read for the same period and grouping: tokens
+exactly, USD within float rounding.
 
-#### Scenario: At the limit
+#### Scenario: Long period
 
-- **GIVEN** a rolling 30-day interval or an explicit range lasting at most
-  30 elapsed days
+- **GIVEN** a period longer than 30 days
 - **WHEN** the report is requested
-- **THEN** the full requested interval is reported
+- **THEN** the full period is answered from the store with no range error
 
-#### Scenario: Over the limit
+#### Scenario: Thirty days match the plugin
 
-- **GIVEN** an explicit local-date range lasts longer than 30 elapsed days
-- **WHEN** the report is requested
-- **THEN** the command returns a range error naming the 30-day limit and reads
-  no usage rows
+- **GIVEN** a period of at most 30 days
+- **WHEN** the command's totals are compared with the plugin's live read for the
+  same period
+- **THEN** the tokens match exactly and the recorded USD matches within float
+  rounding
+
+### Requirement: CLI groupings `usage.cli-groupings`
+
+`usage --by` SHALL group by model, agent, tree, project, day, week or month.
+A tree group is a session tree: its root and every subagent, keyed by the
+root's ID and named by the root's title, which is read live. `cache --by session`
+stays per session; only `usage` groups by tree. A project group is
+the project path kept in the store, and `unknown` when the session has none. A
+day, week or month group is a local calendar date in `--tz`; a week is keyed by
+its Monday. Groups SHALL be sorted by descending tokens, then ascending key.
+
+#### Scenario: Subagent usage counts under its root
+
+- **GIVEN** a root session and a subagent that it started
+- **WHEN** the report groups by tree
+- **THEN** the subagent's tokens and recorded USD are part of the root's group
+
+#### Scenario: Local days
+
+- **GIVEN** a request at 02:10 UTC on 20 December and `--tz Pacific/Honolulu`
+- **WHEN** the report groups by day
+- **THEN** the request falls in the 19 December group
 
 ### Requirement: Stable JSON report `usage.cli-report-json`
 
@@ -101,7 +133,9 @@ without mixed diagnostics, using version 1 fields `schemaVersion`, `groupBy`,
 `period` (`from`, `to`, `timeZone`, `kind`), `totals` (`tokens`, `recordedUsd`)
 and `groups` rows (`key`, `name`, `tokens`, `recordedUsd`) sorted by descending
 tokens then ascending key. Totals and groups cover the whole scope, not chart
-slices. Dates and names are strings, tokens are non-negative integers, and USD
+slices. The version 1 fields keep their names and meaning. The report adds
+`syncedAt`, the ISO 8601 time of the last refresh or null, which is an additive
+field and does not change the version. Dates and names are strings, tokens are non-negative integers, and USD
 values are numbers.
 
 #### Scenario: JSON contract and totals
@@ -135,9 +169,10 @@ when available, and `coverage` counts for `priced`, `unpriced` and
 ### Requirement: CLI text report `usage.cli-report-text`
 
 Without `--json`, the CLI SHALL print the same grouping, resolved local dates
-and zone, exact recorded token and USD totals, and complete groups as a
-human-readable table, identifying an empty scope without treating it as an
-error.
+and zone, exact recorded token and USD totals, and groups as a human-readable
+table, identifying an empty scope without treating it as an error. `--limit`
+(default 50) bounds the printed rows, and a note says how many were cut. JSON
+keeps every group, so `--limit` with `--json` is an argument error.
 
 #### Scenario: Human-readable scope
 
@@ -155,8 +190,7 @@ error.
 ### Requirement: CLI error exits `usage.cli-errors`
 
 The CLI SHALL exit 0 for any completed report, 2 for invalid arguments, dates,
-time zone or over-limit periods, and 1 for database or unsupported-schema
-failures; on failure it writes a concise stderr diagnostic and no partial
+or time zone, and 1 for database, unsupported-schema or missing-store failures; on failure it writes a concise stderr diagnostic and no partial
 stdout report, including in JSON mode.
 
 #### Scenario: Invalid invocation
@@ -172,11 +206,49 @@ stdout report, including in JSON mode.
 - **WHEN** the command exits
 - **THEN** it exits 1 with a concise diagnostic and no partial report
 
+#### Scenario: Missing store with no refresh
+
+- **GIVEN** the user passes `--no-sync` and the store has not been built
+- **WHEN** the command exits
+- **THEN** it exits 1 and says to run `usage-explorer sync`, and writes no store
+
 #### Scenario: Unexpected worker failure
 
 - **GIVEN** a database reader fails with an unexpected internal error
 - **WHEN** the command exits
 - **THEN** it writes a generic diagnostic without exposing internal details
+
+### Requirement: CLI session trees `usage.cli-sessions`
+
+`usage-explorer sessions` SHALL list the session trees with usage in the period,
+largest first by `--sort cost|tokens|resent` (default `tokens`), with each tree's
+root ID, title, project path, requests, tokens, recorded USD, re-sent tokens,
+misses and last active time. Re-sent tokens and misses come from the cache rule
+saved in the store. Titles are read live. It SHALL print a totals line over every
+tree, cut rows at `--limit` (default 50) with a note, and accept the same period,
+zone, store and output options as `usage`. `--json` writes version 1 with
+`schemaVersion`, `sort`, `period`, `syncedAt`, `totals`, `sessions`, and
+`truncated`.
+
+#### Scenario: Costliest trees first
+
+- **GIVEN** three session trees with different costs
+- **WHEN** the user runs `sessions --sort cost`
+- **THEN** the tree with the highest recorded USD is listed first
+
+### Requirement: CLI session tree `usage.cli-session`
+
+`usage-explorer session <id>` SHALL show the session tree that holds the given
+session: its root and every subagent, in tree order, one row per session with its
+usage in the period. The period defaults to the whole history. A session ID that
+the store does not hold SHALL exit 1 with a message naming it, not an empty tree.
+
+#### Scenario: Naming a subagent
+
+- **GIVEN** a subagent's session ID
+- **WHEN** the user runs `session <id>`
+- **THEN** the output is the whole tree that holds that subagent, and the JSON
+  `requested` field names the ID the user gave
 
 ### Requirement: Explicit separate API estimate `usage.standalone-api-estimate`
 

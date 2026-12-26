@@ -1,7 +1,8 @@
-import type { SessionMeta } from "./meta.ts"
+/** Only the two fields the walk reads, so the plugin's sessions and the store's can both pass. */
+type Link = { id: string; parent_id: string | null }
 
 /** The session tree under `rootId`: the root first, then breadth-first, parents before children. */
-export function sessionTree(meta: Array<SessionMeta>, rootId: string): Array<string> {
+export function sessionTree(meta: Array<Link>, rootId: string): Array<string> {
   const kids = new Map<string, Array<string>>()
   for (const s of meta) {
     if (s.parent_id) {

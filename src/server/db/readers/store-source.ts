@@ -12,6 +12,8 @@ import { COUNTED_FROM, COUNTED_WHERE, tokenCount } from "../usage-sql.ts"
 export type SourceSession = {
   id: string
   parentId: string | null
+  /** The project's worktree path, or null when the project row is missing. */
+  project: string | null
   forked: number
   created: number
   fpMessages: number
@@ -24,14 +26,15 @@ export type SourceSession = {
 export function readSourceSessions(db: Database): Array<SourceSession> {
   return db
     .query(
-      `SELECT s.id AS id, s.parent_id AS parentId, (s.fork_session_id IS NOT NULL) AS forked,
+      `SELECT s.id AS id, s.parent_id AS parentId, pr.worktree AS project,
+        (s.fork_session_id IS NOT NULL) AS forked,
         s.time_created AS created,
         (SELECT count(*) FROM session_message m WHERE m.session_id = s.id) AS fpMessages,
         (SELECT max(seq) FROM session_message m WHERE m.session_id = s.id) AS fpMaxSeq,
         (SELECT max(time_updated) FROM session_message m WHERE m.session_id = s.id) AS fpMessageUpdated,
         (SELECT count(*) FROM session_part p WHERE p.session_id = s.id) AS fpParts,
         (SELECT max(time_updated) FROM session_part p WHERE p.session_id = s.id) AS fpPartUpdated
-      FROM session_v2 s`,
+      FROM session_v2 s LEFT JOIN project pr ON pr.id = s.project_id`,
     )
     .all() as Array<SourceSession>
 }

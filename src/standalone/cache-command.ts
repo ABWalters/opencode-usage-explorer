@@ -1,60 +1,26 @@
-import { existsSync } from "node:fs"
 import { resolveConfig } from "../server/options.ts"
-import { readTitles } from "../server/db/readers/store-source.ts"
 import { CACHE_RULE, CACHE_RULES_VERSION } from "../model/cache-rule.ts"
 import { sortGroups, totalsOf } from "../model/cache-report.ts"
 import type { CacheGroup, CacheTotals, ReasonTotals } from "../model/cache-report.ts"
 import { databaseOption } from "./database-option.ts"
-import { dateAt, resolvePeriod } from "./period.ts"
 import type { ResolvedPeriod } from "./period.ts"
 import { parseCacheArgs } from "./store-args.ts"
 import type { CacheArgs } from "./store-args.ts"
 import { storeDir } from "../server/db/store/paths.ts"
 import { cacheGroups, cacheTotal, firstCreated } from "../server/db/store/query.ts"
 import { readMeta } from "../server/db/store/schema.ts"
-import { openReadyStore, openSource, syncStore } from "../server/db/store/sync.ts"
+import { openReadyStore, syncStore } from "../server/db/store/sync.ts"
+import { liveTitles, storePeriod } from "./store-read.ts"
 
 const CACHE_SCHEMA_VERSION = 1
 
 type StoreHandle = ReturnType<typeof openReadyStore>
-
-/** Cache figures cover any period the store holds, so the usage limit does not apply here. */
-const UNLIMITED = Number.POSITIVE_INFINITY
 
 const HEADINGS: Record<CacheArgs["groupBy"], string> = {
   model: "Model",
   agent: "Agent",
   session: "Session",
   trigger: "Trigger",
-}
-
-/**
- * The period for `cache`. `--all` runs from the first request the store holds, so the printed
- * dates are real; an empty store runs from today.
- */
-function cachePeriod(parsed: CacheArgs, first: number | undefined, now: number): ResolvedPeriod {
-  const base = resolvePeriod(
-    {
-      last: parsed.last,
-      thisWeek: parsed.thisWeek,
-      from: parsed.from,
-      to: parsed.to,
-      tz: parsed.tz,
-      all: parsed.all,
-    },
-    now,
-    UNLIMITED,
-  )
-  if (base.kind !== "all") {
-    return base
-  }
-  const start = first ?? now
-  const dated = resolvePeriod(
-    { from: dateAt(start, base.timeZone), to: dateAt(now, base.timeZone), tz: base.timeZone },
-    now,
-    UNLIMITED,
-  )
-  return { ...dated, kind: "all" }
 }
 
 export async function executeCache(
@@ -64,7 +30,7 @@ export async function executeCache(
 ): Promise<{ stdout: string; exitCode: number }> {
   const parsed = parseCacheArgs(args)
   // Check the period before any sync or store write, so a bad period fails with exit 2 at once.
-  cachePeriod(parsed, undefined, now)
+  storePeriod(parsed, undefined, now)
   const config = resolveConfig({ database: databaseOption(parsed.database) })
   const dir = storeDir(env)
   if (!parsed.noSync) {
@@ -75,7 +41,10 @@ export async function executeCache(
     const snapshot = readSnapshot(store, parsed, now)
     const { period, totals, syncedAt } = snapshot
     const sorted = sortGroups(snapshot.rows, parsed.limit)
-    const titles = sessionTitles(parsed, config.path, sorted.groups)
+    const titles = liveTitles(
+      config.path,
+      parsed.groupBy === "session" ? sorted.groups.map((group) => group.key) : [],
+    )
     const groups = sorted.groups.map((group) => ({
       ...group,
       name: titles.get(group.key) || group.key,
@@ -103,7 +72,7 @@ export async function executeCache(
 function readSnapshot(store: StoreHandle, parsed: CacheArgs, now: number) {
   store.run("BEGIN")
   try {
-    const period = cachePeriod(parsed, firstCreated(store), now)
+    const period = storePeriod(parsed, firstCreated(store), now)
     const window = { from: period.from, to: period.to }
     return {
       period,
@@ -149,26 +118,6 @@ function jsonView(
     groups,
     warnings,
     truncated,
-  }
-}
-
-/** Titles are read live from OpenCode, and only for the rows a command prints. */
-function sessionTitles(
-  parsed: CacheArgs,
-  sourcePath: string,
-  groups: Array<CacheGroup>,
-): Map<string, string> {
-  if (parsed.groupBy !== "session" || groups.length === 0 || !existsSync(sourcePath)) {
-    return new Map()
-  }
-  const source = openSource(sourcePath)
-  try {
-    return readTitles(
-      source,
-      groups.map((group) => group.key),
-    )
-  } finally {
-    source.close()
   }
 }
 

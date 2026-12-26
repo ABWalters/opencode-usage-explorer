@@ -1,0 +1,137 @@
+import { UsageArgumentError } from "./period.ts"
+import type { PeriodInput } from "./store-read.ts"
+import { DEFAULT_LIMIT, definedOnly, scan, text, wholeNumber } from "./store-args.ts"
+import type { Flags } from "./store-args.ts"
+
+/** `tree` is a session tree (a root and its subagents); `cache --by session` is per session. */
+const USAGE_GROUPINGS = ["model", "agent", "tree", "project", "day", "week", "month"] as const
+export type UsageGroupBy = (typeof USAGE_GROUPINGS)[number]
+
+const SESSION_SORTS = ["cost", "tokens", "resent"] as const
+export type SessionSort = (typeof SESSION_SORTS)[number]
+
+/** Flags shared by the store reports: the period, the zone, the store, and the output. */
+const PERIOD_FLAGS = [
+  "--last",
+  "--this-week",
+  "--from",
+  "--to",
+  "--all",
+  "--tz",
+  "--database",
+  "--json",
+  "--no-sync",
+  "--limit",
+] as const
+
+const USAGE_FLAGS: ReadonlySet<string> = new Set([...PERIOD_FLAGS, "--by", "--api-pricing"])
+const SESSIONS_FLAGS: ReadonlySet<string> = new Set([...PERIOD_FLAGS, "--sort"])
+const SESSION_FLAGS: ReadonlySet<string> = new Set(PERIOD_FLAGS)
+
+const isGrouping = (value: string): value is UsageGroupBy =>
+  USAGE_GROUPINGS.some((name) => name === value)
+const isSort = (value: string): value is SessionSort => SESSION_SORTS.some((name) => name === value)
+
+type ReportOptions = {
+  period: PeriodInput
+  database?: string
+  json: boolean
+  noSync: boolean
+  /** The `--limit` as given; each command decides what an absent limit means. */
+  limit?: number
+}
+
+/** The period, store and output flags every store report reads. `defaultAll` covers all history when no period is named. */
+function reportOptions(flags: Flags, defaultAll: boolean): ReportOptions {
+  const last = text(flags, "--last")
+  const from = text(flags, "--from")
+  const to = text(flags, "--to")
+  const thisWeek = flags.has("--this-week")
+  const forms =
+    Number(last !== undefined) +
+    Number(thisWeek) +
+    Number(from !== undefined || to !== undefined) +
+    Number(flags.has("--all"))
+  if (forms > 1 || (from === undefined) !== (to === undefined)) {
+    throw new UsageArgumentError(
+      "Choose one period: --last <Nd>, --this-week, --all, or both --from and --to.",
+    )
+  }
+  const hasPeriod = forms > 0
+  return {
+    period: {
+      thisWeek,
+      all: flags.has("--all") || (defaultAll && !hasPeriod),
+      ...definedOnly({ last, from, to, tz: text(flags, "--tz") }),
+    },
+    database: text(flags, "--database"),
+    json: flags.has("--json"),
+    noSync: flags.has("--no-sync"),
+    limit: wholeNumber(text(flags, "--limit")),
+  }
+}
+
+type UsageArgs = ReportOptions & {
+  groupBy: UsageGroupBy
+  apiPricing: boolean
+  limit: number
+}
+
+/**
+ * `usage` prints text rows up to `--limit` (default 50). Its JSON always lists every group, so
+ * `--limit` cannot be given with `--json`. The API estimate is always a live read, so it has no
+ * store step for `--no-sync` to skip.
+ */
+export function parseUsageArgs(args: Array<string>): UsageArgs {
+  const flags = scan(args, USAGE_FLAGS)
+  const by = text(flags, "--by") ?? "model"
+  if (!isGrouping(by)) {
+    throw new UsageArgumentError(`--by must be ${USAGE_GROUPINGS.join(", ")}.`)
+  }
+  const options = reportOptions(flags, false)
+  if (options.json && options.limit !== undefined) {
+    throw new UsageArgumentError(
+      "--limit applies to text output. JSON always lists every group, so drop --limit or --json.",
+    )
+  }
+  const apiPricing = flags.has("--api-pricing")
+  if (options.noSync && apiPricing) {
+    throw new UsageArgumentError(
+      "--no-sync cannot be combined with --api-pricing: the estimate is always read live from OpenCode's database.",
+    )
+  }
+  return {
+    ...options,
+    groupBy: by,
+    apiPricing,
+    limit: options.limit ?? DEFAULT_LIMIT,
+  }
+}
+
+type SessionsArgs = ReportOptions & { sort: SessionSort; limit: number }
+
+export function parseSessionsArgs(args: Array<string>): SessionsArgs {
+  const flags = scan(args, SESSIONS_FLAGS)
+  const sort = text(flags, "--sort") ?? "tokens"
+  if (!isSort(sort)) {
+    throw new UsageArgumentError("--sort must be cost, tokens or resent.")
+  }
+  const options = reportOptions(flags, false)
+  return { ...options, sort, limit: options.limit ?? DEFAULT_LIMIT }
+}
+
+type SessionArgs = ReportOptions & { id: string; limit: number }
+
+/**
+ * `session <id>` takes one session ID first. Its period defaults to the whole history, and it
+ * lists the whole tree unless `--limit` is given. A limit still keeps the root and the requested
+ * session.
+ */
+export function parseSessionArgs(args: Array<string>): SessionArgs {
+  const [id, ...rest] = args
+  if (id === undefined || id === "" || id.startsWith("--")) {
+    throw new UsageArgumentError("session needs a session ID, for example: session <id>.")
+  }
+  const options = reportOptions(scan(rest, SESSION_FLAGS), true)
+  return { ...options, id, limit: options.limit ?? Number.POSITIVE_INFINITY }
+}

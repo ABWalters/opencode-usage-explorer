@@ -10,7 +10,9 @@ stay live and capped at 30 days, as recorded in the decision
 [the CLI keeps a disposable store](../decisions/2026-12-26-cli-disposable-store.md).
 
 Agents use the commands only. The store's tables are private and may change at
-any time. There is no SQL interface and no documented view in this phase.
+any time. There is no SQL interface and no documented view. The store keeps each
+session's project path, which `sessions`, `session` and `usage --by project` show;
+it keeps no session titles, prompts or tool text.
 
 ## Requirements
 
@@ -293,8 +295,9 @@ With `--json`, `cache` SHALL write one object with `schemaVersion` (1),
 
 ### Requirement: Long periods `cache.cli-period-any-length`
 
-`cache` SHALL accept any whole number of days. The 30-day limit applies to
-`usage` and to the plugin, and is unchanged for them.
+`cache` SHALL accept any whole number of days. The 30-day limit applies to the
+plugin and the dashboard only; the CLI's store answers any period, as the
+`usage` command does (see `usage.cli-any-range`).
 
 ### Requirement: All history `cache.cli-period-all`
 
@@ -326,8 +329,9 @@ show `no cache data`.
 
 ## Out of scope in phase 1
 
-- Tool calls in the store, `usage` on the store, `sessions`, `session`, `tools`,
-  `compare`, and list prices. These are later phases of the plan.
+- Tool calls in the store, `tools`, `compare`, and list prices. These are later
+  phases of the plan. (`usage`, `sessions` and `session` on the store are phase 2,
+  described in `standalone.md`.)
 - SQL and schema commands, and any documented view. The store is private.
 - Any change to the plugin: its reads stay live, capped at 30 days, with no
   store and no panel change.

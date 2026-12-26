@@ -12,8 +12,9 @@ export const tokens = (input: number, output: number) => ({
 export function fixture(sessions: Array<Array<string>> = [], path = ":memory:") {
   const db = new Database(path)
   db.run(
-    "CREATE TABLE session_v2 (id TEXT, parent_id TEXT, fork_session_id TEXT, title TEXT, agent TEXT, time_created INTEGER)",
+    "CREATE TABLE session_v2 (id TEXT, parent_id TEXT, fork_session_id TEXT, project_id TEXT, title TEXT, agent TEXT, time_created INTEGER)",
   )
+  db.run("CREATE TABLE project (id TEXT, worktree TEXT)")
   db.run(
     "CREATE TABLE session_message (id TEXT, session_id TEXT, type TEXT, time_created INTEGER, time_updated INTEGER, data TEXT)",
   )
@@ -21,13 +22,10 @@ export function fixture(sessions: Array<Array<string>> = [], path = ":memory:") 
     "CREATE TABLE session_part (message_id TEXT, session_id TEXT, ordinal INTEGER, type TEXT, data TEXT)",
   )
   for (const s of sessions) {
-    db.run("INSERT INTO session_v2 VALUES (?, ?, NULL, ?, ?, ?)", [
-      s[0] ?? null,
-      s[1] || null,
-      s[2] ?? null,
-      s[3] ?? null,
-      Number(s[4]),
-    ])
+    db.run(
+      "INSERT INTO session_v2 (id, parent_id, fork_session_id, project_id, title, agent, time_created) VALUES (?, ?, NULL, NULL, ?, ?, ?)",
+      [s[0] ?? null, s[1] || null, s[2] ?? null, s[3] ?? null, Number(s[4])],
+    )
   }
   let n = 0
   const msg = (session: string, type: string, time: number, data: unknown) =>
@@ -81,4 +79,14 @@ export function tree() {
   f.msg("root", "assistant", 5000, { model: opus, content: [] }) // unfinished: no tokens
   f.msg("root", "user", 6000, { text: "hi" })
   return f.db
+}
+
+/**
+ * The two columns the CLI store reads that the plugin's fixtures omit: a message sequence number
+ * and a part update time. Call it on a fixture that the store will read.
+ */
+export function addStoreColumns(db: Database) {
+  db.run("ALTER TABLE session_message ADD COLUMN seq INTEGER")
+  db.run("UPDATE session_message SET seq = rowid")
+  db.run("ALTER TABLE session_part ADD COLUMN time_updated INTEGER")
 }

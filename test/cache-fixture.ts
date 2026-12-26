@@ -10,8 +10,9 @@ export function createSourceDb(path: string): Database {
   const db = new Database(path)
   db.run(
     `CREATE TABLE session_v2 (id TEXT PRIMARY KEY, parent_id TEXT, fork_session_id TEXT,
-      title TEXT, agent TEXT, time_created INTEGER NOT NULL)`,
+      project_id TEXT, title TEXT, agent TEXT, time_created INTEGER NOT NULL)`,
   )
+  db.run("CREATE TABLE project (id TEXT PRIMARY KEY, worktree TEXT NOT NULL)")
   db.run(
     `CREATE TABLE session_message (id TEXT PRIMARY KEY, session_id TEXT NOT NULL, type TEXT NOT NULL,
       seq INTEGER NOT NULL, time_created INTEGER NOT NULL, time_updated INTEGER NOT NULL,
@@ -28,11 +29,24 @@ export function createSourceDb(path: string): Database {
 export function addSession(
   db: Database,
   id: string,
-  opts: { parent?: string; fork?: string; created: number },
+  opts: { parent?: string; fork?: string; created: number; project?: string },
 ) {
+  let projectId: string | null = null
+  if (opts.project !== undefined) {
+    projectId = `project-of-${opts.project}`
+    db.run("INSERT OR IGNORE INTO project (id, worktree) VALUES (?, ?)", [projectId, opts.project])
+  }
   db.run(
-    "INSERT INTO session_v2 (id, parent_id, fork_session_id, title, agent, time_created) VALUES (?, ?, ?, ?, ?, ?)",
-    [id, opts.parent ?? null, opts.fork ?? null, `title of ${id}`, "build", opts.created],
+    "INSERT INTO session_v2 (id, parent_id, fork_session_id, project_id, title, agent, time_created) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    [
+      id,
+      opts.parent ?? null,
+      opts.fork ?? null,
+      projectId,
+      `title of ${id}`,
+      "build",
+      opts.created,
+    ],
   )
 }
 

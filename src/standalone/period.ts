@@ -223,6 +223,12 @@ export function resolvePeriod(
     from = now - days * DAY
     kind = "last"
   }
+  // OpenCode's history starts in 1970; an older start is a bad period, not a date to compute.
+  if (!(from >= 0)) {
+    throw new UsageArgumentError(
+      "The period starts before 1970, when OpenCode's history begins. Choose a shorter period.",
+    )
+  }
   if (to < from || to - from > maxDays * DAY) {
     throw new UsageArgumentError(`The requested period exceeds the ${maxDays}-day usage limit.`)
   }

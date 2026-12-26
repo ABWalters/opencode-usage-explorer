@@ -20,6 +20,7 @@ export type RefreshResult = {
 type Stored = Pick<
   SourceSession,
   | "parentId"
+  | "project"
   | "forked"
   | "created"
   | "fpMessages"
@@ -76,6 +77,7 @@ export function refreshStore(
 function storedOf(row: Record<string, unknown>): Stored {
   return {
     parentId: (row.parent_id as string | null) ?? null,
+    project: (row.project as string | null) ?? null,
     forked: Number(row.forked),
     created: Number(row.created),
     fpMessages: Number(row.fp_messages),
@@ -90,6 +92,7 @@ function sameAsStored(session: SourceSession, stored: Stored | undefined): boole
   return (
     stored !== undefined &&
     stored.parentId === session.parentId &&
+    stored.project === session.project &&
     stored.forked === session.forked &&
     stored.created === session.created &&
     stored.fpMessages === session.fpMessages &&
@@ -177,12 +180,13 @@ function loadSession(store: Database, source: Database, session: SourceSession) 
   }
   store
     .query(
-      `INSERT INTO sessions (id, parent_id, forked, created, fp_messages, fp_max_seq,
-        fp_message_updated, fp_parts, fp_part_updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO sessions (id, parent_id, project, forked, created, fp_messages, fp_max_seq,
+        fp_message_updated, fp_parts, fp_part_updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       session.id,
       session.parentId,
+      session.project,
       session.forked,
       session.created,
       session.fpMessages,

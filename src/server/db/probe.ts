@@ -17,8 +17,10 @@ const NEEDED: Record<string, Array<string>> = {
  * are checked only when the store opens a source; the plugin's own check is unchanged.
  */
 const STORE_NEEDED: Record<string, Array<string>> = {
+  session_v2: ["project_id"],
   session_message: ["seq"],
   session_part: ["session_id", "time_updated"],
+  project: ["id", "worktree"],
 }
 
 /** The usage fields of an assistant message, as the SQL reads them from `data`. */

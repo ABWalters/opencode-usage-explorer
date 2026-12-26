@@ -2,9 +2,10 @@ import { describe, expect, test } from "bun:test"
 import { writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { reportTotals, standaloneTotals } from "../src/server/report.ts"
-import { executeUsage, textReport, usageFailureMessage } from "../src/standalone/cli.ts"
+import { usageFailureMessage } from "../src/standalone/cli.ts"
+import { executeUsage } from "../src/standalone/usage-command.ts"
 import { DbError } from "../src/server/db/errors.ts"
-import { tree } from "./server-fixture.ts"
+import { addStoreColumns, tree } from "./server-fixture.ts"
 import { withTempDir } from "./tmp-kit.ts"
 import { OTHER_AGENT_OVERFLOW_KEY } from "../src/model/agent-key.ts"
 import { MODEL_OVERFLOW_KEY } from "../src/model/model-key.ts"
@@ -180,21 +181,6 @@ describe("exact standalone reports", () => {
     )
   })
 
-  test("text reports retain sub-cent recorded USD", () => {
-    const report = textReport({
-      groupBy: "model",
-      period: { from: "2026-12-01", to: "2026-12-01", timeZone: "UTC", kind: "dates" },
-      totals: { tokens: 5, recordedUsd: 0.004200001 },
-      groups: [
-        { key: "provider/model", name: "provider/model", tokens: 4, recordedUsd: 0.0042 },
-        { key: "provider/tiny", name: "provider/tiny", tokens: 1, recordedUsd: 1e-9 },
-      ],
-    })
-    expect(report).toContain("Recorded USD: $0.004200001")
-    expect(report).toContain("provider/model\t4\t$0.0042")
-    expect(report).toContain("provider/tiny\t1\t$1e-9")
-  })
-
   // covers: usage.cli-command, usage.cli-errors
   // covers: usage.cli-report-json
   // covers: usage.cli-report-text
@@ -203,13 +189,17 @@ describe("exact standalone reports", () => {
   test("CLI emits deterministic JSON and does not include estimate unless opted in", async () => {
     const { dir, cleanup } = withTempDir("usage-report-")
     const path = join(dir, "opencode.db")
+    // The store is written under the test folder, never the user cache.
+    const env = { XDG_CACHE_HOME: join(dir, "cache") }
     const db = tree()
+    addStoreColumns(db)
     writeFileSync(path, db.serialize())
     db.close()
     try {
       const report = await executeUsage(
-        ["--by", "model", "--last", "7d", "--json", "--database", path],
+        ["--by", "model", "--all", "--json", "--database", path],
         10_000,
+        env,
       )
       expect(report.exitCode).toBe(0)
       expect(report.stdout.endsWith("\n")).toBe(true)
@@ -219,13 +209,14 @@ describe("exact standalone reports", () => {
       expect(parsed).not.toHaveProperty("apiPricing")
       expect(parsed).toHaveProperty("groups")
 
-      const text = await executeUsage(["--by", "agent", "--last", "7d", "--database", path], 10_000)
+      const text = await executeUsage(["--by", "agent", "--all", "--database", path], 10_000, env)
       expect(text.stdout).toContain("Usage by agent")
       expect(text.stdout).toContain("Recorded USD")
 
       const priced = await executeUsage(
-        ["--by", "model", "--last", "7d", "--json", "--api-pricing", "--database", path],
+        ["--by", "model", "--all", "--json", "--api-pricing", "--database", path],
         10_000,
+        env,
       )
       const pricedJson = JSON.parse(priced.stdout) as Record<string, unknown>
       expect(pricedJson).toHaveProperty("apiPricing")

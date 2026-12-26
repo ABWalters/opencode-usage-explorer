@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { parseUsageArgs } from "../src/standalone/cli.ts"
+import { parseUsageArgs } from "../src/standalone/usage-args.ts"
 import { UsageArgumentError, resolvePeriod } from "../src/standalone/period.ts"
 
 const instant = Date.parse("2026-12-16T18:00:00Z")
@@ -85,7 +85,7 @@ describe("standalone period selection", () => {
   // covers: usage.cli-command, usage.cli-errors
   test("rejects invalid IANA zones and malformed flags", () => {
     expect(() => resolvePeriod({ tz: "Not/AZone" }, instant)).toThrow(/IANA/)
-    expect(() => parseUsageArgs(["--by", "session"])).toThrow(UsageArgumentError)
+    expect(() => parseUsageArgs(["--by", "bogus"])).toThrow(UsageArgumentError)
     expect(() =>
       parseUsageArgs(["--this-week", "--from", "2026-12-01", "--to", "2026-12-02"]),
     ).toThrow(UsageArgumentError)

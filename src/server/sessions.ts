@@ -5,7 +5,7 @@ import { zoneOf } from "../model/zone.ts"
 import type { SessionsData, SessionsRequest } from "../wire/sessions.ts"
 import { SESSIONS_MAX } from "../wire/sessions.ts"
 import type { SessionUsage } from "./db/readers/sessions.ts"
-import { rootOf } from "./db/readers/meta.ts"
+import { rootOf } from "../model/usage-groups.ts"
 import { titleOf } from "../model/session-title.ts"
 import { QUARTER } from "../shared/time.ts"
 

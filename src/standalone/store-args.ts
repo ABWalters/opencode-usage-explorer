@@ -17,7 +17,7 @@ export type CacheArgs = {
 
 type SyncArgs = { check: boolean; rebuild: boolean; database?: string }
 
-const DEFAULT_LIMIT = 50
+export const DEFAULT_LIMIT = 50
 const MAX_LIMIT = 10_000
 
 /** Flags that take no value. Every other flag takes exactly one. */
@@ -28,6 +28,7 @@ const SWITCHES: ReadonlySet<string> = new Set([
   "--no-sync",
   "--check",
   "--rebuild",
+  "--api-pricing",
 ])
 
 const CACHE_FLAGS: ReadonlySet<string> = new Set([
@@ -47,9 +48,9 @@ const CACHE_FLAGS: ReadonlySet<string> = new Set([
 const SYNC_FLAGS: ReadonlySet<string> = new Set(["--check", "--rebuild", "--database"])
 
 /** The flags as given: a switch maps to `true`, a valued flag to its value. */
-type Flags = Map<string, string | true>
+export type Flags = Map<string, string | true>
 
-function scan(args: Array<string>, allowed: ReadonlySet<string>): Flags {
+export function scan(args: Array<string>, allowed: ReadonlySet<string>): Flags {
   const flags: Flags = new Map()
   for (let i = 0; i < args.length; i++) {
     const arg = args[i] ?? ""
@@ -74,7 +75,7 @@ function scan(args: Array<string>, allowed: ReadonlySet<string>): Flags {
 }
 
 /** The value of a valued flag, or undefined when it is absent. */
-function text(flags: Flags, name: string): string | undefined {
+export function text(flags: Flags, name: string): string | undefined {
   const value = flags.get(name)
   return typeof value === "string" ? value : undefined
 }
@@ -121,7 +122,7 @@ export function parseSyncArgs(args: Array<string>): SyncArgs {
 }
 
 /** Keeps only the keys that have a value, so an absent option stays absent. */
-function definedOnly<T extends Record<string, string | undefined>>(
+export function definedOnly<T extends Record<string, string | undefined>>(
   values: T,
 ): { [K in keyof T]?: string } {
   const kept: Partial<Record<keyof T, string>> = {}
@@ -135,7 +136,7 @@ function definedOnly<T extends Record<string, string | undefined>>(
 }
 
 /** A whole number from 1 to the maximum, or undefined when the flag is absent. */
-function wholeNumber(value: string | undefined): number | undefined {
+export function wholeNumber(value: string | undefined): number | undefined {
   if (value === undefined) {
     return undefined
   }
