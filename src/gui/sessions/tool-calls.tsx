@@ -2,7 +2,7 @@ import { createSignal, For, Show } from "solid-js"
 import { SUBAGENT } from "../../model/tools/types.ts"
 import type { ToolMetric } from "../../model/tools/types.ts"
 import type { SessionDetail } from "../../model/session-detail.ts"
-import type { ToolAgg, ToolBreakdown } from "../../wire/tools.ts"
+import type { ToolBreakdown } from "../../wire/tools.ts"
 import type { ListFn, ToolCallsState } from "../state/use-tool-calls.ts"
 import { fmtCalls, fmtCount, fmtValue } from "../copy/tools.ts"
 import { metricValue } from "../../model/tools/aggregate.ts"
@@ -57,15 +57,18 @@ function Loaded(props: { breakdown: ToolBreakdown; list: ListFn }) {
   const [rankedTotals, setRankedTotals] = createSignal<RankedTotals>()
   const tool = () => ranking()?.tool ?? ""
   const amount = () => {
-    if (view() === "ranked" && rankedTotals()) {
-      const totals = rankedTotals() as RankedTotals
+    const ranked = view() === "ranked" ? rankedTotals() : undefined
+    if (ranked) {
+      const totals = ranked
       return metric() === "calls"
         ? fmtCalls(totals.n)
         : metric() === "time"
           ? fmtMs(totals.ms)
           : `${tool() === "subagent" ? "" : "~"}${fmtCount(totals.tok)}`
     }
-    if (view() === "ranked") return "…"
+    if (view() === "ranked") {
+      return "…"
+    }
     const scope = tool() ? props.breakdown.tools.find((entry) => entry.tool === tool()) : undefined
     const group =
       ranking()?.group && scope
@@ -104,7 +107,9 @@ function Loaded(props: { breakdown: ToolBreakdown; list: ListFn }) {
     queueMicrotask(() => document.getElementById("tc-tab-grouped")?.focus())
   }
   const key = (event: KeyboardEvent) => {
-    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+      return
+    }
     event.preventDefault()
     const next =
       event.key === "Home"
@@ -150,10 +155,12 @@ function Loaded(props: { breakdown: ToolBreakdown; list: ListFn }) {
         <div class="tc-tabs-row">
           <div class="tc-tabs" role="tablist" aria-label="Call detail">
             <For
-              each={[
-                { id: "grouped", label: "Grouped calls" },
-                { id: "ranked", label: "Ranked calls" },
-              ]}
+              each={
+                [
+                  { id: "grouped", label: "Grouped calls" },
+                  { id: "ranked", label: "Ranked calls" },
+                ] as const
+              }
             >
               {(tab) => (
                 <button
@@ -164,7 +171,7 @@ function Loaded(props: { breakdown: ToolBreakdown; list: ListFn }) {
                   aria-controls="tc-tab-panel"
                   tabIndex={view() === tab.id ? 0 : -1}
                   onKeyDown={key}
-                  onClick={() => setView(tab.id as View)}
+                  onClick={() => setView(tab.id)}
                 >
                   {tab.label}
                 </button>

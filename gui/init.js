@@ -3,46 +3,74 @@ const ui = require("@opencode/ui")
 const bundle = require("./bundle")
 
 const methods = new Set([
-  "info", "totals", "capacity", "sessions", "session", "sessionDay", "toolCalls",
+  "info",
+  "totals",
+  "capacity",
+  "sessions",
+  "session",
+  "sessionDay",
+  "toolCalls",
   "toolCallList",
 ])
 const MAX_REPLY = 1024 * 1024 - 1024
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value)
 
 function validInput(method, value) {
-  if (!isRecord(value)) return false
-  if (method === "info") return Object.keys(value).length === 0
-  if (method === "capacity") return value.force === undefined || typeof value.force === "boolean"
+  if (!isRecord(value)) {
+    return false
+  }
+  if (method === "info") {
+    return Object.keys(value).length === 0
+  }
+  if (method === "capacity") {
+    return value.force === undefined || typeof value.force === "boolean"
+  }
   if (method === "totals") {
-    return Number.isFinite(value.from) && Number.isFinite(value.to) &&
+    return (
+      Number.isFinite(value.from) &&
+      Number.isFinite(value.to) &&
       (value.bar === "hour" || value.bar === "day") &&
       (value.tz === undefined || typeof value.tz === "string")
+    )
   }
   if (method === "sessions") {
-    return Number.isFinite(value.from) && Number.isFinite(value.to) &&
-      Array.isArray(value.models) && value.models.length <= 200 &&
+    return (
+      Number.isFinite(value.from) &&
+      Number.isFinite(value.to) &&
+      Array.isArray(value.models) &&
+      value.models.length <= 200 &&
       value.models.every((model) => typeof model === "string") &&
       Number.isFinite(value.limit) &&
       (value.tz === undefined || typeof value.tz === "string") &&
       (value.model === undefined || typeof value.model === "string")
+    )
   }
   if (method === "session" || method === "sessionDay") {
-    return typeof value.id === "string" && value.id.length > 0 && value.id.length <= 256 &&
-      Array.isArray(value.models) && value.models.length <= 200 &&
+    return (
+      typeof value.id === "string" &&
+      value.id.length > 0 &&
+      value.id.length <= 256 &&
+      Array.isArray(value.models) &&
+      value.models.length <= 200 &&
       value.models.every((model) => typeof model === "string") &&
       (value.tz === undefined || typeof value.tz === "string") &&
-      (method !== "sessionDay" ||
-        Number.isFinite(value.from) && Number.isFinite(value.to))
+      (method !== "sessionDay" || (Number.isFinite(value.from) && Number.isFinite(value.to)))
+    )
   }
   if (method === "toolCalls") {
     return typeof value.id === "string" && value.id.length > 0 && value.id.length <= 256
   }
   if (method === "toolCallList") {
-    return typeof value.id === "string" && value.id.length > 0 && value.id.length <= 256 &&
+    return (
+      typeof value.id === "string" &&
+      value.id.length > 0 &&
+      value.id.length <= 256 &&
       ["slowest", "largest", "newest"].includes(value.sort) &&
-      Number.isFinite(value.offset) && Number.isFinite(value.limit) &&
+      Number.isFinite(value.offset) &&
+      Number.isFinite(value.limit) &&
       (value.tool === undefined || typeof value.tool === "string") &&
       (value.group === undefined || typeof value.group === "string")
+    )
   }
   return false
 }
@@ -71,7 +99,7 @@ module.exports = plugin.defineWindow((ctx) => {
   const Theme = ctx.GetService("Theme")
   const font = () => Theme.Font("mono")
   const App = ctx.GetService("App")
-  const theme = () => Theme.IsDark() ? "dark" : "light"
+  const theme = () => (Theme.IsDark() ? "dark" : "light")
   const changed = ctx.CreateSignal()
   let embed
   let embedError
@@ -81,9 +109,10 @@ module.exports = plugin.defineWindow((ctx) => {
   let createPending
 
   const send = (type, value, target = embed) => {
-    if (!target || target !== embed) return
-    const payload = type === "reply" && isRecord(value)
-      ? { type, ...value } : { type, value }
+    if (!target || target !== embed) {
+      return
+    }
+    const payload = type === "reply" && isRecord(value) ? { type, ...value } : { type, value }
     Embeds.PostMessage(target, payload)
   }
   const init = () => send("init", serverList(Servers))
@@ -92,9 +121,13 @@ module.exports = plugin.defineWindow((ctx) => {
     active = false
     generation++
     embedError = undefined
-    if (embed) Embeds.Close(embed)
+    if (embed) {
+      Embeds.Close(embed)
+    }
     embed = undefined
-    if (changedState) changed.Fire()
+    if (changedState) {
+      changed.Fire()
+    }
   }
   const command = () => {
     if (!Sessions.Routed()) {
@@ -104,13 +137,17 @@ module.exports = plugin.defineWindow((ctx) => {
     Layout.TogglePanel("usage")
   }
   const ensureEmbed = () => {
-    if (!active || disposed || embed || createPending || embedError) return
+    if (!active || disposed || embed || createPending || embedError) {
+      return
+    }
     const task = { generation: ++generation }
     createPending = task
     const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Token usage</title></head><body style="margin:0"><div id="root"></div><script>${bundle}</script></body></html>`
     Embeds.CreateAsync({ html, title: "Token usage" })
       .then((id) => {
-        if (createPending === task) createPending = undefined
+        if (createPending === task) {
+          createPending = undefined
+        }
         if (disposed || !active || task.generation !== generation) {
           Embeds.Close(id)
           changed.Fire()
@@ -125,8 +162,12 @@ module.exports = plugin.defineWindow((ctx) => {
         changed.Fire()
       })
       .catch((error) => {
-        if (createPending === task) createPending = undefined
-        if (disposed) return
+        if (createPending === task) {
+          createPending = undefined
+        }
+        if (disposed) {
+          return
+        }
         if (!active || task.generation !== generation) {
           ensureEmbed()
           return
@@ -139,8 +180,7 @@ module.exports = plugin.defineWindow((ctx) => {
   ctx.AddCommand({
     id: "open",
     title: "Open token usage",
-    bind: /mac/i.test(App.Platform || "")
-      ? "ctrl+meta+u" : "ctrl+alt+u",
+    bind: /mac/i.test(App.Platform || "") ? "ctrl+meta+u" : "ctrl+alt+u",
     run: command,
   })
   ctx.AddPanel({
@@ -156,8 +196,12 @@ module.exports = plugin.defineWindow((ctx) => {
         return null
       }
       active = true
-      if (embedError) return ui.text(embedError)
-      if (!Embeds.Available()) return ui.text("Embedded views are not available in this build.")
+      if (embedError) {
+        return ui.text(embedError)
+      }
+      if (!Embeds.Available()) {
+        return ui.text("Embedded views are not available in this build.")
+      }
       if (embed && Embeds.State(embed).status === "unavailable") {
         return ui.text("The embedded view is unavailable. Close and reopen the panel.")
       }
@@ -167,7 +211,9 @@ module.exports = plugin.defineWindow((ctx) => {
     onClose: deactivate,
   })
   Embeds.Message.Connect((id, message) => {
-    if (!isRecord(message)) return
+    if (!isRecord(message)) {
+      return
+    }
     if (id !== embed || !active) {
       if (message.type === "rpc" && typeof message.id === "string") {
         Embeds.PostMessage(id, {
@@ -185,9 +231,14 @@ module.exports = plugin.defineWindow((ctx) => {
       send("visibility", active)
       return
     }
-    if (message.type !== "rpc" || typeof message.id !== "string" ||
-        message.id.length > 80 || typeof message.server !== "string" ||
-        !methods.has(message.method) || !validInput(message.method, message.input)) {
+    if (
+      message.type !== "rpc" ||
+      typeof message.id !== "string" ||
+      message.id.length > 80 ||
+      typeof message.server !== "string" ||
+      !methods.has(message.method) ||
+      !validInput(message.method, message.input)
+    ) {
       if (typeof message.id === "string") {
         send("reply", { id: message.id, error: "Invalid Usage Explorer request." }, id)
       }
@@ -201,21 +252,33 @@ module.exports = plugin.defineWindow((ctx) => {
     }
     Server.RpcAsync("token-usage.data", message.method, message.input, { server: message.server })
       .then((response) => {
-        if (!response.ok) throw new Error(response.error || `Server returned HTTP ${response.status}`)
+        if (!response.ok) {
+          throw new Error(response.error || `Server returned HTTP ${response.status}`)
+        }
         const value = response.json?.output
         const serialized = JSON.stringify(value)
-        const byteLength = typeof serialized === "string"
-          ? new TextEncoder().encode(serialized).byteLength : Infinity
+        const byteLength =
+          typeof serialized === "string"
+            ? new TextEncoder().encode(serialized).byteLength
+            : Infinity
         if (byteLength > MAX_REPLY) {
           throw new Error("The server response is too large to display.")
         }
-        if (!isRecord(value)) throw new Error("The server returned an invalid Usage Explorer response.")
+        if (!isRecord(value)) {
+          throw new Error("The server returned an invalid Usage Explorer response.")
+        }
         send("reply", { id: message.id, value }, id)
       })
-      .catch((error) => send("reply", {
-        id: message.id,
-        error: String(error?.message || error).slice(0, 1000),
-      }, id))
+      .catch((error) =>
+        send(
+          "reply",
+          {
+            id: message.id,
+            error: String(error?.message || error).slice(0, 1000),
+          },
+          id,
+        ),
+      )
   })
   Servers.Changed.Connect(init)
   Theme.Changed.Connect(() => send("theme", theme()))
@@ -230,7 +293,9 @@ module.exports = plugin.defineWindow((ctx) => {
     active = false
     generation++
     createPending = undefined
-    if (embed) Embeds.Close(embed)
+    if (embed) {
+      Embeds.Close(embed)
+    }
     embed = undefined
   })
 })

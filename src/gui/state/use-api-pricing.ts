@@ -30,12 +30,16 @@ export function useApiPricing(
     setPending(true)
     void fetch(value.server, value.request).then(
       (result) => {
-        if (id !== generation || tag !== currentKey()) return
+        if (id !== generation || tag !== currentKey()) {
+          return
+        }
         setLoaded({ key: tag, result })
         setPending(false)
       },
       (error: unknown) => {
-        if (id !== generation || tag !== currentKey()) return
+        if (id !== generation || tag !== currentKey()) {
+          return
+        }
         setFailed(error instanceof Error ? error.message : String(error))
         setPending(false)
       },

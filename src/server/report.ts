@@ -9,17 +9,17 @@ import { QUARTER } from "../shared/time.ts"
 const FOLDED_AGENT_KEY = "\u0000folded-agent-other"
 
 export type ReportGroupBy = "model" | "agent"
-export type UsageReportGroup = {
+type UsageReportGroup = {
   key: string
   name: string
   tokens: number
   recordedUsd: number
 }
-export type UsageReport = {
+type UsageReport = {
   totals: { tokens: number; recordedUsd: number }
   groups: Array<UsageReportGroup>
 }
-export type StandaloneTotals = {
+type StandaloneTotals = {
   chart: Totals
   model: UsageReport
   agent: UsageReport

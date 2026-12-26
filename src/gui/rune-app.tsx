@@ -4,6 +4,7 @@ import { createFleet } from "../fleet/fleet.ts"
 import type { ServerSource, ServerView } from "../fleet/source.ts"
 import type { UsageRpc } from "../wire/contract.ts"
 import { MINUTE } from "../shared/time.ts"
+import { isRecord } from "../shared/record.ts"
 import { UsageView } from "./panel.tsx"
 import { createBridgeGate } from "./bridge-gate.ts"
 import type { HostBridge, HostMessage } from "./bridge-gate.ts"
@@ -20,19 +21,32 @@ type ServerInfo = {
   compatible: boolean
 }
 
+const isServerInfo = (value: unknown): value is ServerInfo =>
+  isRecord(value) &&
+  typeof value.key === "string" &&
+  typeof value.name === "string" &&
+  typeof value.isLocal === "boolean" &&
+  typeof value.current === "boolean" &&
+  typeof value.state === "string" &&
+  typeof value.compatible === "boolean"
+const isServerList = (value: unknown): value is Array<ServerInfo> =>
+  Array.isArray(value) && value.every(isServerInfo)
+
 declare global {
   interface Window {
     opencode?: HostBridge
   }
 }
 
+const noop = (): void => undefined
+
 const root = document.getElementById("root")
 if (!root) {
   document.body.textContent = "Usage Explorer could not start. Close and reopen the panel."
 } else {
-  let deliver: (message: HostMessage) => void = () => undefined
-  let stopGate: () => void = () => {}
-  let disposeApp: () => void = () => {}
+  let deliver: (message: HostMessage) => void = noop
+  let stopGate: () => void = noop
+  let disposeApp: () => void = noop
 
   stopGate = createBridgeGate(window, {
     onReady(bridge, queued) {
@@ -81,8 +95,11 @@ if (!root) {
           timer,
           resolve: (reply) => {
             clearTimeout(timer)
-            if (reply.error) reject(new Error(reply.error))
-            else resolve(reply.value)
+            if (reply.error) {
+              reject(new Error(reply.error))
+            } else {
+              resolve(reply.value)
+            }
           },
         })
         bridge.postMessage({ type: "rpc", id, server, method, input })
@@ -91,7 +108,11 @@ if (!root) {
       list: () => servers().map((server) => server.key),
       get(key) {
         const server = servers().find((item) => item.key === key)
-        if (!server) return undefined
+        if (!server) {
+          return undefined
+        }
+        // The host's replies are typed by the wire contract (UsageRpc). This is the one trust point.
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion
         const rpc = Object.fromEntries(
           (
             [
@@ -125,13 +146,16 @@ if (!root) {
       if (message.type === "reply" && message.id) {
         pending.get(message.id)?.resolve(message)
         pending.delete(message.id)
-      } else if (message.type === "init" && Array.isArray(message.value)) {
-        setServers(message.value as Array<ServerInfo>)
+      } else if (message.type === "init" && isServerList(message.value)) {
+        setServers(message.value)
       } else if (message.type === "visibility") {
         setVisible(message.value === true)
       } else if (message.type === "font" && typeof message.value === "string") {
         setFont(message.value)
-      } else if (message.type === "theme" && (message.value === "light" || message.value === "dark")) {
+      } else if (
+        message.type === "theme" &&
+        (message.value === "light" || message.value === "dark")
+      ) {
         document.documentElement.dataset.theme = message.value
         document.documentElement.style.colorScheme = message.value
       }
@@ -144,13 +168,19 @@ if (!root) {
           font={font()}
           visible={visible}
           refreshMs={MINUTE}
-          refreshOn={() => servers().map((server) => `${server.key}:${server.state}`).join(",")}
+          refreshOn={() =>
+            servers()
+              .map((server) => `${server.key}:${server.state}`)
+              .join(",")
+          }
         />
       ),
       appRoot,
     )
     disposeApp = () => {
-      for (const request of pending.values()) clearTimeout(request.timer)
+      for (const request of pending.values()) {
+        clearTimeout(request.timer)
+      }
       pending.clear()
       dispose()
     }

@@ -25,18 +25,19 @@ type Mock = {
   command: { run: () => void }
 }
 
+const fixtureRpc = async (): Promise<Response> => ({
+  ok: true,
+  status: 200,
+  json: { output: { host: "fixture" } },
+})
+
 async function harness(options: { deferredCreate?: boolean } = {}): Promise<Mock> {
   const source = await readFile(new URL("../gui/init.js", import.meta.url), "utf8")
   let message: Mock["message"] | undefined
   let panel: Panel | undefined
   let command: Mock["command"] | undefined
-  let embedIndex = 0
-  let route: object | null = null
-  let runRpc = async (): Promise<Response> => ({
-    ok: true,
-    status: 200,
-    json: { output: { host: "fixture" } },
-  })
+  const route: object | null = null
+  let runRpc = fixtureRpc
   const createResolvers: Array<(id: string) => void> = []
   const replies: Mock["replies"] = []
   const rpcCalls: Mock["rpcCalls"] = []
@@ -64,8 +65,12 @@ async function harness(options: { deferredCreate?: boolean } = {}): Promise<Mock
       CreateAsync: () => {
         createCount++
         const id = `embed-${createCount}`
-        if (!options.deferredCreate) return Promise.resolve(id)
-        return new Promise<string>((resolve) => createResolvers.push(resolve))
+        if (!options.deferredCreate) {
+          return Promise.resolve(id)
+        }
+        return new Promise<string>((resolve) => {
+          createResolvers.push(resolve)
+        })
       },
       PostMessage: (id: string, payload: Record<string, unknown>) => {
         replies.push({ embed: id, payload })
@@ -84,9 +89,15 @@ async function harness(options: { deferredCreate?: boolean } = {}): Promise<Mock
     module: { exports: {} as unknown },
     TextEncoder,
     require(name: string) {
-      if (name === "@opencode/plugin") return { defineWindow: (fn: unknown) => fn }
-      if (name === "@opencode/ui") return { text: () => null, embed: () => null }
-      if (name === "./bundle") return ""
+      if (name === "@opencode/plugin") {
+        return { defineWindow: (fn: unknown) => fn }
+      }
+      if (name === "@opencode/ui") {
+        return { text: () => null, embed: () => null }
+      }
+      if (name === "./bundle") {
+        return ""
+      }
       throw new Error(`Unexpected require: ${name}`)
     },
   }
@@ -106,7 +117,9 @@ async function harness(options: { deferredCreate?: boolean } = {}): Promise<Mock
   assert.ok(panel)
   assert.ok(command)
   panel.render(null, { active: true })
-  await new Promise((resolve) => setTimeout(resolve, 0))
+  await new Promise((resolve) => {
+    setTimeout(resolve, 0)
+  })
   return {
     message,
     setRpc: (run) => (runRpc = run),
@@ -140,7 +153,7 @@ test("Rune broker validates calls and explicitly routes through the selected ser
     method: "server-write",
     input: {},
   })
-  assert.deepEqual(JSON.parse(JSON.stringify(bridge.replies.at(-1)?.payload)), {
+  assert.deepEqual(structuredClone(bridge.replies.at(-1)?.payload), {
     type: "reply",
     id: "bad",
     error: "Invalid Usage Explorer request.",
@@ -153,13 +166,15 @@ test("Rune broker validates calls and explicitly routes through the selected ser
     method: "info",
     input: {},
   })
-  await new Promise((resolve) => setTimeout(resolve, 0))
-  assert.deepEqual(JSON.parse(JSON.stringify(bridge.replies.at(-1)?.payload)), {
+  await new Promise((resolve) => {
+    setTimeout(resolve, 0)
+  })
+  assert.deepEqual(structuredClone(bridge.replies.at(-1)?.payload), {
     type: "reply",
     id: "good",
     value: { host: "fixture" },
   })
-  assert.deepEqual(JSON.parse(JSON.stringify(bridge.rpcCalls.at(-1))), [
+  assert.deepEqual(structuredClone(bridge.rpcCalls.at(-1)), [
     "token-usage.data",
     "info",
     {},
@@ -177,7 +192,9 @@ test("Rune broker rejects malformed and oversized replies recoverably", async ()
     method: "info",
     input: {},
   })
-  await new Promise((resolve) => setTimeout(resolve, 0))
+  await new Promise((resolve) => {
+    setTimeout(resolve, 0)
+  })
   const malformed = bridge.replies.find((item) => item.payload.id === "malformed")
   assert.ok(malformed)
   assert.match(String(malformed.payload.error), /invalid Usage Explorer response/)
@@ -194,7 +211,9 @@ test("Rune broker rejects malformed and oversized replies recoverably", async ()
     method: "info",
     input: {},
   })
-  await new Promise((resolve) => setTimeout(resolve, 0))
+  await new Promise((resolve) => {
+    setTimeout(resolve, 0)
+  })
   const large = bridge.replies.find((item) => item.payload.id === "large")
   assert.ok(large)
   assert.match(String(large.payload.error), /too large/)
@@ -210,12 +229,16 @@ test("pending embed is unique; close/reopen closes late allocation and retries",
   assert.equal(bridge.createCount, 1)
 
   bridge.resolveCreate("late-embed")
-  await new Promise((resolve) => setTimeout(resolve, 0))
+  await new Promise((resolve) => {
+    setTimeout(resolve, 0)
+  })
   assert.deepEqual(bridge.closed, ["late-embed"])
   assert.equal(bridge.createCount, 2)
 
   bridge.resolveCreate("active-embed")
-  await new Promise((resolve) => setTimeout(resolve, 0))
+  await new Promise((resolve) => {
+    setTimeout(resolve, 0)
+  })
   assert.ok(bridge.replies.some((item) => item.embed === "active-embed"))
   bridge.close()
   assert.deepEqual(bridge.closed, ["late-embed", "active-embed"])
@@ -224,7 +247,12 @@ test("pending embed is unique; close/reopen closes late allocation and retries",
 test("late RPC replies are not forwarded into a replacement embed", async () => {
   const bridge = await harness()
   let resolve!: (response: Response) => void
-  bridge.setRpc(() => new Promise((done) => (resolve = done)))
+  bridge.setRpc(
+    () =>
+      new Promise((done) => {
+        resolve = done
+      }),
+  )
   bridge.message("embed-1", {
     type: "rpc",
     id: "stale",
@@ -242,10 +270,17 @@ test("late RPC replies are not forwarded into a replacement embed", async () => 
   })
   assert.equal(bridge.replies.at(-1)?.payload.error, "Usage Explorer is not active.")
   bridge.render(true)
-  await new Promise((resolve) => setTimeout(resolve, 0))
+  await new Promise((resolve) => {
+    setTimeout(resolve, 0)
+  })
   resolve({ ok: true, status: 200, json: { output: { host: "old" } } })
-  await new Promise((resolve) => setTimeout(resolve, 0))
-  assert.equal(bridge.replies.some((item) => item.payload.id === "stale"), false)
+  await new Promise((resolve) => {
+    setTimeout(resolve, 0)
+  })
+  assert.equal(
+    bridge.replies.some((item) => item.payload.id === "stale"),
+    false,
+  )
 })
 
 test("shortcut without a routed session reports the specified toast without opening", async () => {

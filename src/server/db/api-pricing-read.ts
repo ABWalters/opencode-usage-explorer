@@ -9,12 +9,12 @@ export type ApiPricingModel = { id: string; pricing?: PricingObject | null }
 export type ApiPricingScope =
   | { range: Range; focus?: ApiPricingFocus }
   | { sessionIds: Array<string>; window?: { from: number; to: number }; focus?: ApiPricingFocus }
-export type ApiPricingFocus =
+type ApiPricingFocus =
   | { kind: "model"; model: string }
   | { kind: "agent"; agent: string }
   | { kind: "other"; namedModels?: Array<string>; namedAgents?: Array<string> }
 
-export type ApiPricingGroup = {
+type ApiPricingGroup = {
   q: number
   model: string
   agent: string

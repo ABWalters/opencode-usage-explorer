@@ -125,7 +125,7 @@ export function rowsForRange<T extends Slice>(rows: Array<T>, range: Range): Arr
     (bucket) => bucket.start <= range.start && bucket.end > range.start,
   )
   const last = [...range.buckets].reverse().find((bucket) => bucket.start <= range.end)
-  return first && last ? rowsIn(rows, { start: first.start, end: last.start }) : []
+  return first && last ? rowsIn(rows, { start: first.start, end: range.end }) : []
 }
 
 export type TotalsModel = ReturnType<typeof createTotalsModel>

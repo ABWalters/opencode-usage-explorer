@@ -122,7 +122,7 @@ describe("ranking", () => {
     const many = pageOf(calls, { id: "root", sort: "slowest", offset: 0, limit: 500 })
     expect(many.calls.length).toBe(4)
     const past = pageOf(calls, { id: "root", sort: "slowest", offset: 99, limit: 3 })
-    expect(past).toEqual({ total: 4, ms: 125053, tok: 2351, calls: [] })
+    expect(past).toEqual({ total: 4, ms: 125_053, tok: 2351, calls: [] })
   })
 })
 

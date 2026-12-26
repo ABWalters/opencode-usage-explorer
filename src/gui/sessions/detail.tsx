@@ -27,7 +27,6 @@ import { ToolCalls } from "./tool-calls.tsx"
 import { titleOf } from "../../model/session-title.ts"
 import { valueOf } from "../../model/unit.ts"
 import type { ApiPricingResult } from "../../wire/api-pricing.ts"
-import type { ApiPricingRequest } from "../../wire/api-pricing.ts"
 import type { Usage } from "../state/use-usage.ts"
 import { ApiPricingCaption } from "../api-pricing-caption.tsx"
 

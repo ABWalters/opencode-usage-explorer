@@ -36,7 +36,7 @@ describe("list", () => {
     expect([...first.calls, ...second.calls].map((c) => c.id)).toEqual([2, 0, 1, 3])
     expect(tools.list(db, { id: "root", sort: "slowest", offset: 99, limit: 2 })).toEqual({
       total: 4,
-      ms: 125053,
+      ms: 125_053,
       tok: 2310,
       calls: [],
     })

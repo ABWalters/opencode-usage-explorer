@@ -1,7 +1,7 @@
 import { For, Show } from "solid-js"
 import { percent } from "../../model/format.ts"
 
-export type ShareSegment = {
+type ShareSegment = {
   id: string
   name: string
   share: number

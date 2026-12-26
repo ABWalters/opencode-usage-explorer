@@ -25,7 +25,14 @@ export function startOfDay(ms: number, days = 0): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days).getTime()
 }
 
-export const startOfHour = (ms: number) => Math.floor(ms / HOUR) * HOUR
+/**
+ * The start of the local hour containing `ms`. It sits on the same grid as the server's hourly
+ * buckets (local midnight plus whole hours), so zones offset by half or quarter hours line up.
+ */
+export function startOfHour(ms: number): number {
+  const day = startOfDay(ms)
+  return day + Math.floor((ms - day) / HOUR) * HOUR
+}
 
 /** Monday-first weekday, 0 = Monday. */
 export const weekday = (ms: number) => (new Date(ms).getDay() + 6) % 7

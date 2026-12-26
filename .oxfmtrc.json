@@ -10,6 +10,7 @@
   "ignorePatterns": [
     "dist/**",
     "gui-experimental.cjs",
+    "gui/bundle.js",
     "pnpm-lock.yaml",
     "fallow-baselines/**",
     "docs/design/**"

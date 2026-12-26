@@ -33,6 +33,37 @@ type UsageArgs = {
   apiPricing: boolean
 }
 
+/** The help flags, which both option parsers answer before anything else. */
+const isHelp = (arg: string) => arg === "--help" || arg === "-h"
+
+/**
+ * Walks the option words in order. `visit` gets each option and `take`, which reads the value
+ * after it and skips that word. Empty words are skipped; a repeated option throws.
+ */
+function eachOption(
+  args: Array<string>,
+  visit: (arg: string, take: (flag: string) => string) => void,
+) {
+  const seen = new Set<string>()
+  let next = 0
+  while (next < args.length) {
+    const arg = args[next]
+    next++
+    if (!arg) {
+      continue
+    }
+    if (seen.has(arg)) {
+      throw new UsageArgumentError(`Option ${arg} may be used only once.`)
+    }
+    seen.add(arg)
+    visit(arg, (flag) => {
+      const value = needValue(args, next - 1, flag)
+      next++
+      return value
+    })
+  }
+}
+
 function needValue(args: Array<string>, index: number, flag: string): string {
   const value = args[index + 1]
   if (!value || value.startsWith("--")) {
@@ -48,23 +79,13 @@ export function parseUsageArgs(args: Array<string>): UsageArgs {
     json: false,
     apiPricing: false,
   }
-  const seen = new Set<string>()
-  for (let i = 0; i < args.length; i++) {
-    const arg = args[i]
-    if (!arg) {
-      continue
-    }
-    if (arg === "--help" || arg === "-h") {
+  eachOption(args, (arg, take) => {
+    if (isHelp(arg)) {
       throw new UsageArgumentError("help")
     }
-    if (seen.has(arg)) {
-      throw new UsageArgumentError(`Option ${arg} may be used only once.`)
-    }
-    seen.add(arg)
     switch (arg) {
       case "--by": {
-        const value = needValue(args, i, arg)
-        i++
+        const value = take(arg)
         if (value !== "model" && value !== "agent") {
           throw new UsageArgumentError("--by must be model or agent.")
         }
@@ -72,27 +93,22 @@ export function parseUsageArgs(args: Array<string>): UsageArgs {
         break
       }
       case "--last":
-        result.last = needValue(args, i, arg)
-        i++
+        result.last = take(arg)
         break
       case "--this-week":
         result.thisWeek = true
         break
       case "--from":
-        result.from = needValue(args, i, arg)
-        i++
+        result.from = take(arg)
         break
       case "--to":
-        result.to = needValue(args, i, arg)
-        i++
+        result.to = take(arg)
         break
       case "--tz":
-        result.tz = needValue(args, i, arg)
-        i++
+        result.tz = take(arg)
         break
       case "--database":
-        result.database = needValue(args, i, arg)
-        i++
+        result.database = take(arg)
         break
       case "--json":
         result.json = true
@@ -103,7 +119,7 @@ export function parseUsageArgs(args: Array<string>): UsageArgs {
       default:
         throw new UsageArgumentError(`Unknown option "${arg}".`)
     }
-  }
+  })
   const periodCount =
     Number(result.last !== undefined) +
     Number(result.thisWeek) +
@@ -130,34 +146,30 @@ function parseServeArgs(args: Array<string>) {
   let port = 4178
   let database: string | undefined
   let apiPricing = false
-  const seen = new Set<string>()
-  for (let i = 0; i < args.length; i++) {
-    const arg = args[i]
-    if (!arg) {
-      continue
-    }
-    if (arg === "--help" || arg === "-h") {
+  try {
+    eachOption(args, (arg, take) => {
+      if (isHelp(arg)) {
+        throw new UsageArgumentError("help")
+      }
+      if (arg === "--api-pricing") {
+        apiPricing = true
+      } else if (arg === "--port") {
+        const value = take(arg)
+        if (!/^\d+$/.test(value) || Number(value) < 1 || Number(value) > 65_535) {
+          throw new UsageArgumentError("--port must be a whole number from 1 through 65535.")
+        }
+        port = Number(value)
+      } else if (arg === "--database") {
+        database = take(arg)
+      } else {
+        throw new UsageArgumentError(`Unknown serve option "${arg}".`)
+      }
+    })
+  } catch (error) {
+    if (error instanceof UsageArgumentError && error.message === "help") {
       return { help: true as const }
     }
-    if (seen.has(arg)) {
-      throw new UsageArgumentError(`Option ${arg} may be used only once.`)
-    }
-    seen.add(arg)
-    if (arg === "--api-pricing") {
-      apiPricing = true
-    } else if (arg === "--port") {
-      const value = needValue(args, i, arg)
-      i++
-      if (!/^\d+$/.test(value) || Number(value) < 1 || Number(value) > 65_535) {
-        throw new UsageArgumentError("--port must be a whole number from 1 through 65535.")
-      }
-      port = Number(value)
-    } else if (arg === "--database") {
-      database = needValue(args, i, arg)
-      i++
-    } else {
-      throw new UsageArgumentError(`Unknown serve option "${arg}".`)
-    }
+    throw error
   }
   return { port, database: databaseOption(database), apiPricing }
 }

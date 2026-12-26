@@ -34,10 +34,13 @@ export function bucketTotals(
   }))
   const first = out[0]
   const last = out.at(-1)
-  if (!first || !last) return out
+  if (!first || !last) {
+    return out
+  }
   let cursor = 0
-  // The server stamps partial first buckets at their actual local calendar boundary.
-  const displayedRows = rowsIn(rows, { start: first.start, end: last.start }, keep)
+  // The server stamps partial first buckets at their actual local calendar boundary. Rows up to
+  // `range.end` land in a bar: the last bar ends after it.
+  const displayedRows = rowsIn(rows, { start: first.start, end: range.end }, keep)
   for (const r of displayedRows.sort((a, b) => a.t - b.t)) {
     while (cursor < out.length - 1 && r.t >= (out[cursor] as BucketTotals).end) {
       cursor++

@@ -22,5 +22,5 @@ export const StandaloneTotalsResponse = z.object({
   omitted: z.nullable(z.object({ model: UsageReport, agent: UsageReport })),
 })
 
-export type StandaloneTotalsRequest = z.infer<typeof StandaloneTotalsRequest>
+type StandaloneTotalsRequest = z.infer<typeof StandaloneTotalsRequest>
 export type StandaloneTotalsResponse = z.infer<typeof StandaloneTotalsResponse>

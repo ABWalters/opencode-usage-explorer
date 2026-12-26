@@ -51,12 +51,14 @@ export function ModelTables(props: {
         </div>
         <ShareStrip
           label="Model share"
-          segments={v().modelTable().map((t) => ({
-            id: String(t.group),
-            name: v().models()[t.group]?.name ?? "Unknown model",
-            share: v().share(t, v().modelSum()),
-            color: v().models()[t.group]?.color ?? "var(--faint)",
-          }))}
+          segments={v()
+            .modelTable()
+            .map((t) => ({
+              id: String(t.group),
+              name: v().models()[t.group]?.name ?? "Unknown model",
+              share: v().share(t, v().modelSum()),
+              color: v().models()[t.group]?.color ?? "var(--faint)",
+            }))}
           selected={props.focus?.kind === "model" ? String(props.focus.index) : undefined}
           dimOthers={props.focus?.kind === "model"}
           onSelect={(id) => props.onFocus({ kind: "model", index: Number(id) })}
@@ -88,12 +90,14 @@ export function ModelTables(props: {
         </div>
         <ShareStrip
           label="Agent share"
-          segments={v().agentTable().map((t) => ({
-            id: String(t.group),
-            name: v().agents()[t.group]?.name ?? "Unknown agent",
-            share: v().share(t, v().agentSum()),
-            color: v().agents()[t.group]?.color ?? "var(--faint)",
-          }))}
+          segments={v()
+            .agentTable()
+            .map((t) => ({
+              id: String(t.group),
+              name: v().agents()[t.group]?.name ?? "Unknown agent",
+              share: v().share(t, v().agentSum()),
+              color: v().agents()[t.group]?.color ?? "var(--faint)",
+            }))}
           selected={props.focus?.kind === "agent" ? String(props.focus.index) : undefined}
           dimOthers={props.focus?.kind === "agent"}
           onSelect={(id) => props.onFocus({ kind: "agent", index: Number(id) })}

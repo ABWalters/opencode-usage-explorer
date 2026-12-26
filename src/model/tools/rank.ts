@@ -10,9 +10,6 @@ const KEY: Record<SortKey, (c: Call) => number> = {
   newest: (c) => c.at,
 }
 
-/** The ways a call list can be ranked, in menu order. */
-export const SORT_KEYS: Array<SortKey> = ["slowest", "largest", "newest"]
-
 /** What a metric calls "worst": the latest calls, the slowest, the largest. */
 export const WORST: Record<ToolMetric, { sort: SortKey }> = {
   calls: { sort: "newest" },

@@ -65,6 +65,12 @@ export default defineConfig({
       rules: { "typescript/only-throw-error": "off", "prefer-promise-reject-errors": "off" },
     },
     {
+      // The host loads gui/init.js as a CommonJS plugin script (plugin.toml; bundle.js is
+      // module.exports), so it must use require rather than import.
+      files: ["gui/init.js"],
+      rules: { "typescript/no-require-imports": "off" },
+    },
+    {
       files: ["src/server/**", "test/**", "scripts/**"],
       rules: { "no-restricted-imports": "off" },
     },

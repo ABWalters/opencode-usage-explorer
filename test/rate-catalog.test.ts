@@ -38,13 +38,19 @@ describe("OpenAI provider rate cache", () => {
         expect(String(_input)).toBe("https://models.dev/experimental/v2.0/providers/openai.json")
         expect(init).toMatchObject({ method: "GET", credentials: "omit", redirect: "manual" })
         expect(new Headers(init?.headers).get("authorization")).toBeNull()
-        if (fail) throw new Error("offline")
-        if (calls === 1) return reply(shard, 200, { etag: '"rates-1"' })
+        if (fail) {
+          throw new Error("offline")
+        }
+        if (calls === 1) {
+          return reply(shard, 200, { etag: '"rates-1"' })
+        }
         if (calls === 2) {
           expect(new Headers(init?.headers).get("if-none-match")).toBe('"rates-1"')
           return reply(undefined, 304)
         }
-        if (calls === 3) expect(new Headers(init?.headers).get("if-none-match")).toBe('"rates-1"')
+        if (calls === 3) {
+          expect(new Headers(init?.headers).get("if-none-match")).toBe('"rates-1"')
+        }
         if (!waitForResponse) {
           waitForResponse = new Promise<Response>((resolve) => {
             release = resolve
@@ -409,7 +415,9 @@ describe("OpenAI provider rate cache", () => {
           const models: Record<string, unknown> = {
             current: { id: "current", cost: rate(3) },
           }
-          if (calls === 1 || keep) models.previous = { id: "previous", cost: rate(calls) }
+          if (calls === 1 || keep) {
+            models.previous = { id: "previous", cost: rate(calls) }
+          }
           return reply({ id: "openai", models })
         },
       })
@@ -529,10 +537,10 @@ describe("OpenAI provider rate cache", () => {
     const catalog = createRateCatalog({
       cacheDir,
       now: () => time,
-      fetch: (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      fetch: async (_input: RequestInfo | URL, init?: RequestInit) => {
         validators.push(new Headers(init?.headers).get("if-none-match"))
         return reply(undefined, 304)
-      }) as typeof fetch,
+      },
     })
     await catalog.get(["uncovered"])
     expect(validators).toEqual([])

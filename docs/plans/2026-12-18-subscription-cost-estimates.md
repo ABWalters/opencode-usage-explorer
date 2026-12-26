@@ -208,21 +208,21 @@ truncating, and keep “not a charge” and coverage visible.
 Expand “Est.” to “Estimated” for assistive technology. Announce a
 user-triggered scope change once. Never add the two amounts.
 
-| Area | Shows | Action |
-| --- | --- | --- |
-| Hero caption | Recorded cost; scoped estimate and counts | Existing period/day/focus |
-| Session/day detail | Independent cost, estimate, and counts | Existing session/day selection |
-| Existing cost views | Recorded-cost values and order unchanged | Existing controls |
+| Area                | Shows                                     | Action                         |
+| ------------------- | ----------------------------------------- | ------------------------------ |
+| Hero caption        | Recorded cost; scoped estimate and counts | Existing period/day/focus      |
+| Session/day detail  | Independent cost, estimate, and counts    | Existing session/day selection |
+| Existing cost views | Recorded-cost values and order unchanged  | Existing controls              |
 
-| State | What the user sees |
-| --- | --- |
-| Disabled | Existing recorded usage; no estimate status or rate fetch |
-| Priced messages | Estimate and all three counts, including zeros |
-| None priced; some unpriced or unknown | Unavailable (not `$0.00`) and actual counts |
-| All routes verified non-subscription | Not applicable; all counts zero |
-| No usage | Keep current empty-range message; omit caption |
-| Lookup pending or failed | Keep recorded usage; show Loading… or Unavailable, no old-scope result |
-| Stale last-good snapshot | Show estimate with stale status and original fetched source date |
+| State                                 | What the user sees                                                     |
+| ------------------------------------- | ---------------------------------------------------------------------- |
+| Disabled                              | Existing recorded usage; no estimate status or rate fetch              |
+| Priced messages                       | Estimate and all three counts, including zeros                         |
+| None priced; some unpriced or unknown | Unavailable (not `$0.00`) and actual counts                            |
+| All routes verified non-subscription  | Not applicable; all counts zero                                        |
+| No usage                              | Keep current empty-range message; omit caption                         |
+| Lookup pending or failed              | Keep recorded usage; show Loading… or Unavailable, no old-scope result |
+| Stale last-good snapshot              | Show estimate with stale status and original fetched source date       |
 
 ## Scenarios
 
@@ -267,11 +267,11 @@ user-triggered scope change once. Never add the two amounts.
 
 - [x] Resolve the opt-in allowlist and bound accepted model selections.
 - [x] Add an independent, scoped `apiPricing` RPC with local route classification
-  before rate lookup and per-message pricing before aggregation.
+      before rate lookup and per-message pricing before aggregation.
 - [x] Bound the selected rate snapshot, preserve source fetch date on stale
-  fallback, and reject unsupported or ambiguous pricing terms.
+      fallback, and reject unsupported or ambiguous pricing terms.
 - [x] Add separate estimate/status output and labels without changing recorded
-  cost views.
+      cost views.
 
 ## Verification
 

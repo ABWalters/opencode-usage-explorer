@@ -8,7 +8,7 @@ export type Span = "month" | "week" | "day"
 export type ShortHours = 1 | 3 | 6 | 12
 
 /** A calendar or rolling period from the original picker. */
-export type PresetPeriod = { basis: Basis; span: Span; offset: number }
+type PresetPeriod = { basis: Basis; span: Span; offset: number }
 /** An exact elapsed duration. A negative offset is a fixed interval stepped back from now. */
 export type DurationPeriod = {
   basis: "duration"
@@ -72,7 +72,9 @@ export function stepPeriod(p: Period, dir: -1 | 1, now = Number.POSITIVE_INFINIT
 
 /** The same period ending now. */
 export const backToNow = (p: Period): Period => {
-  if (p.basis === "custom") return p
+  if (p.basis === "custom") {
+    return p
+  }
   if (p.basis === "duration") {
     return { basis: "duration", span: "hour", hours: p.hours, offset: 0 }
   }
@@ -82,7 +84,9 @@ export const backToNow = (p: Period): Period => {
 export const isStepped = (p: Period) => p.basis !== "custom" && p.offset < 0
 
 export function samePeriod(a: Period, b: Period) {
-  if (a.basis !== b.basis) return false
+  if (a.basis !== b.basis) {
+    return false
+  }
   if (a.basis === "custom" && b.basis === "custom") {
     return a.start === b.start && a.end === b.end
   }

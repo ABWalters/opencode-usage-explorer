@@ -84,7 +84,9 @@ export function localTimeAt(ms: number, timeZone: string): LocalTimeChoice {
  * their distinct offsets, so a select value always identifies one instant.
  */
 export function localTimeChoices(date: string, timeZone: string): Array<LocalTimeChoice> {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return []
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return []
+  }
   const [year, month, day] = date.split("-").map(Number)
   const anchor = Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1)
   const choices: Array<LocalTimeChoice> = []
@@ -94,10 +96,14 @@ export function localTimeChoices(date: string, timeZone: string): Array<LocalTim
     instant += 15 * 60_000
   ) {
     const choice = localTimeAt(instant, timeZone)
-    if (choice.date === date && Number(choice.time.slice(-2)) % 15 === 0) choices.push(choice)
+    if (choice.date === date && Number(choice.time.slice(-2)) % 15 === 0) {
+      choices.push(choice)
+    }
   }
   const counts = new Map<string, number>()
-  for (const choice of choices) counts.set(choice.time, (counts.get(choice.time) ?? 0) + 1)
+  for (const choice of choices) {
+    counts.set(choice.time, (counts.get(choice.time) ?? 0) + 1)
+  }
   return choices.map((choice) => ({
     ...choice,
     label:
@@ -111,7 +117,9 @@ export function localTimeChoices(date: string, timeZone: string): Array<LocalTim
 export function zoneOf(tz?: string): Zone {
   const key = tz ?? ""
   const cached = zoneCache.get(key)
-  if (cached) return cached
+  if (cached) {
+    return cached
+  }
   let timeZone: string
   try {
     timeZone = new Intl.DateTimeFormat("en-US", { timeZone: tz }).resolvedOptions().timeZone

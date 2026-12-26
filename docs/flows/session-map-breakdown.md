@@ -47,11 +47,11 @@ the calls or failures that explain it.
 ### Extensions
 
 2a. When a group has more calls than its preview, the developer opens all calls in that group.
-    [usage.calls-ranked-list]
+[usage.calls-ranked-list]
 3a. When they want only unsuccessful calls, the developer selects Failed only.
-    [usage.calls-failed-only]
+[usage.calls-failed-only]
 4a. When the session tree has a subagent dispatch, the developer reads child model usage apart
-    from ordinary tool contributions. [usage.calls-subagent-section] [usage.calls-subagent-figures]
+from ordinary tool contributions. [usage.calls-subagent-section] [usage.calls-subagent-figures]
 
 [usage.calls-failed-only]: ../specs/tool-calls.md#requirement-failed-call-filter-usagecalls-failed-only
 [usage.calls-levels]: ../specs/tool-calls.md#requirement-breakdown-levels-usagecalls-levels

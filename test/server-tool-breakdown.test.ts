@@ -10,7 +10,7 @@ describe("breakdown numbers", () => {
     const b = createToolCalls().breakdown(breakdownTree(), { id: "root" })
     expect(validOutput("toolCalls", b)).toEqual(b)
     expect(b.calls).toBe(6)
-    expect(b.ordinary).toMatchObject({ n: 4, ms: 125053, tok: 2310 })
+    expect(b.ordinary).toMatchObject({ n: 4, ms: 125_053, tok: 2310 })
     // Hand-summed from the six calls in tool-tree-kit.
     const by = (t: string) => b.tools.find((x) => x.tool === t)
     expect(by("shell")).toMatchObject({

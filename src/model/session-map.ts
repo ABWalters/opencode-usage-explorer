@@ -30,11 +30,7 @@ export type MapSource = { blocks: Array<MapItem>; total: number }
 /**
  * The caption uses the wire's all-session count, including sessions with no cost in this metric.
  */
-export function sessionMapNote(
-  drawn: number,
-  totalSessions: number,
-  metric: Metric,
-): string {
+export function sessionMapNote(drawn: number, totalSessions: number, metric: Metric): string {
   return `${drawn} of ${totalSessions} sessions shown · area = ${metric}`
 }
 
@@ -96,10 +92,7 @@ export function fieldBoxes(source: MapSource, width: number, height: number): Ar
       width,
       height,
     )
-    if (
-      (n === 1 && narrow) ||
-      tiles.every((t) => t.w >= MIN_WIDTH && t.h >= MIN_HEIGHT)
-    ) {
+    if ((n === 1 && narrow) || tiles.every((t) => t.w >= MIN_WIDTH && t.h >= MIN_HEIGHT)) {
       const byId = new Map(items.map((s) => [s.id, s]))
       return tiles.flatMap((t) => {
         const item = byId.get(t.id)

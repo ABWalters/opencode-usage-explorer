@@ -40,7 +40,7 @@ function message(
   cost: number,
   input: number,
   credentialID = "sub",
-  time = session === "child" ? 1_000_000 : 1_000,
+  time = session === "child" ? 1_000_000 : 1000,
   providerID = "openai",
 ) {
   db.query(`INSERT INTO session_message VALUES (?, ?, 'assistant', ?, ?, ?)`).run(
@@ -80,13 +80,17 @@ function usage(catalog: Pick<ReturnType<typeof createRateCatalog>, "get">, enabl
 
 describe("server API pricing RPC", () => {
   test("recorded reads finish before catalog fetch; root scope includes older rows", async () => {
-    message("old", "root", "gpt-priced", 0, 1_000_000, "sub", 1_000)
+    message("old", "root", "gpt-priced", 0, 1_000_000, "sub", 1000)
     message("new", "root", "gpt-priced", 0, 1_000_000, "sub", 901_000)
     message("child", "child", "gpt-priced", 0, 1_000_000, "sub", 1_000_000)
     let beginFetch!: () => void
-    const fetchStarted = new Promise<void>((resolve) => (beginFetch = resolve))
+    const fetchStarted = new Promise<void>((resolve) => {
+      beginFetch = resolve
+    })
     let finishFetch!: () => void
-    const fetchGate = new Promise<void>((resolve) => (finishFetch = resolve))
+    const fetchGate = new Promise<void>((resolve) => {
+      finishFetch = resolve
+    })
     let fetches = 0
     const catalog = {
       get: async (selection: Array<string>) => {
@@ -146,7 +150,7 @@ describe("server API pricing RPC", () => {
     message("paid", "root", "gpt-priced", 0.1, 1_000_000)
     message("api", "root", "gpt-priced", 0, 1_000_000, "api")
     message("unknown", "root", "gpt-priced", 0, 1_000_000, "missing")
-    message("claude", "root", "claude-sonnet-5", 0, 1_000_000, "sub", 1_000, "claude-agent")
+    message("claude", "root", "claude-sonnet-5", 0, 1_000_000, "sub", 1000, "claude-agent")
     message("unfamiliar", "root", "new-exact-model", 0, 1_000_000)
     let fetches = 0
     let selected: Array<string> = []
@@ -190,7 +194,7 @@ describe("server API pricing RPC", () => {
   })
 
   test("model discovery follows each requested range", async () => {
-    message("early", "root", "early-unlisted-model", 0, 1_000_000, "sub", 1_000)
+    message("early", "root", "early-unlisted-model", 0, 1_000_000, "sub", 1000)
     message("late", "root", "late-unlisted-model", 0, 1_000_000, "sub", 1_500_000)
     const selections: Array<Array<string>> = []
     const catalog = {
@@ -203,7 +207,7 @@ describe("server API pricing RPC", () => {
     try {
       await api.apiPricing({
         scope: "range",
-        window: { from: 0, to: 2_000 },
+        window: { from: 0, to: 2000 },
       })
       await api.apiPricing({
         scope: "range",

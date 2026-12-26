@@ -67,7 +67,11 @@ const pricingMode = params.get("pricing")
 const pricingEnabled = pricingMode === "partial" || pricingMode === "unavailable"
 const previewPricing = async () => {
   const delay = Number(params.get("pricingDelay") ?? 0)
-  if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay))
+  if (delay > 0) {
+    await new Promise((resolve) => {
+      setTimeout(resolve, delay)
+    })
+  }
   return pricingMode === "partial"
     ? {
         cost: 1.24,
@@ -76,7 +80,7 @@ const previewPricing = async () => {
         unknownRoute: 3,
         eligible: 10,
         stale: params.get("pricingStale") === "1",
-        fetchedAt: params.get("pricingStale") === "1" ? CAST_NOW - 86400000 * 10 : CAST_NOW,
+        fetchedAt: params.get("pricingStale") === "1" ? CAST_NOW - 86_400_000 * 10 : CAST_NOW,
       }
     : {
         cost: 0,

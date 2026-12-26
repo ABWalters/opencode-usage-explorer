@@ -8,8 +8,9 @@ import { Caret } from "./glyphs.tsx"
 import { PeriodMenu } from "./period-menu.tsx"
 import { CustomRangeEditor } from "./custom-range.tsx"
 import type { CustomRangeDraft } from "./custom-range.tsx"
+import { DAY } from "../../shared/time.ts"
 
-const MAX_WAKE_DELAY_MS = 24 * 60 * 60_000
+const MAX_WAKE_DELAY_MS = DAY
 
 const Arrow = (props: { dir: -1 | 1; off: boolean; onClick: () => void }) => (
   <button
@@ -74,9 +75,13 @@ export function PeriodPill(props: {
     const period = props.period
     const now = clock()
     setClockNow(now)
-    if (period.basis !== "custom") return
+    if (period.basis !== "custom") {
+      return
+    }
     const nextAt = period.end + (period.end - period.start)
-    if (nextAt <= now) return
+    if (nextAt <= now) {
+      return
+    }
     let timer: number
     const wake = () => {
       const current = clock()
@@ -91,7 +96,9 @@ export function PeriodPill(props: {
 
   onMount(() => {
     const visibilityChanged = () => {
-      if (document.visibilityState === "visible") refreshClock()
+      if (document.visibilityState === "visible") {
+        refreshClock()
+      }
     }
     window.addEventListener("focus", refreshClock)
     document.addEventListener("visibilitychange", visibilityChanged)

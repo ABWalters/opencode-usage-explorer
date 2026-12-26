@@ -24,7 +24,7 @@ export type Range = {
   offset: number
   hours?: ShortHours
 }
-export type RangeBounds = Pick<Range, "start" | "end" | "bar">
+type RangeBounds = Pick<Range, "start" | "end" | "bar">
 
 /**
  * Where the range starts and ends (ms, inclusive). A rolling range ends now, or, stepped back
@@ -141,10 +141,18 @@ export function customRangeProblem(
   end: number | null,
   now: number,
 ): string | undefined {
-  if (start === null) return "Choose a start date and time."
-  if (end === null) return "Choose an end date and time."
-  if (end <= start) return "The end must be later than the start."
-  if (end - 1 > now) return "The end cannot be in the future."
+  if (start === null) {
+    return "Choose a start date and time."
+  }
+  if (end === null) {
+    return "Choose an end date and time."
+  }
+  if (end <= start) {
+    return "The end must be later than the start."
+  }
+  if (end - 1 > now) {
+    return "The end cannot be in the future."
+  }
   if (end - start > MAX_WINDOW_MS) {
     return "This range is longer than 30 days. Shorten the start date."
   }
@@ -164,11 +172,15 @@ function bucketsFor(start: number, end: number, bar: "hour" | "day"): Array<Buck
     } else {
       const nextDay = zone.dayStart(dayStart + 26 * HOUR)
       for (let at = dayStart; at < nextDay; at += HOUR) {
-        if (at + HOUR > start && at <= end) starts.add(at)
+        if (at + HOUR > start && at <= end) {
+          starts.add(at)
+        }
       }
     }
     const nextDay = zone.dayStart(dayStart + 26 * HOUR)
-    if (nextDay <= dayStart) break
+    if (nextDay <= dayStart) {
+      break
+    }
     dayStart = nextDay
   }
   if (bar === "day") {

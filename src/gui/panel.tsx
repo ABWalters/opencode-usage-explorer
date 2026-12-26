@@ -78,6 +78,10 @@ function Loading(props: { usage: Usage }) {
   )
 }
 
+/** Whether a scope has any tokens or recorded cost. */
+const exactScopeHasUsage = (scope: { tokens: number; recordedUsd: number } | undefined) =>
+  (scope?.tokens ?? 0) > 0 || (scope?.recordedUsd ?? 0) > 0
+
 /**
  * The loaded view: hero, filter line, then the grouping's figures. The hero and the filter line
  * follow the selected day in both groupings; only Model has a focused row to name.
@@ -162,8 +166,6 @@ function Body(props: { data: Accessor<LoadedTotals>; usage: Usage }) {
   const exactDayUnavailable = () => omittedDay() && currentOmittedDayState()?.error === true
   const exactTotal = () =>
     ui.metric() === "cost" ? (exactScope()?.recordedUsd ?? 0) : (exactScope()?.tokens ?? 0)
-  const exactScopeHasUsage = (scope: { tokens: number; recordedUsd: number } | undefined) =>
-    (scope?.tokens ?? 0) > 0 || (scope?.recordedUsd ?? 0) > 0
   const wholeTotal = () => {
     const report = props.data().standalone?.model.totals
     return ui.metric() === "cost" ? (report?.recordedUsd ?? 0) : (report?.tokens ?? 0)

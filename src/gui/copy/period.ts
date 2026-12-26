@@ -11,21 +11,26 @@ const ROLLING: Record<Span, string> = {
 const STEPPED: Record<Span, string> = { month: "30 days", week: "7 days", day: "24 hours" }
 /** A calendar period is a day or a week; a calendar month is never offered (it can pass 30 days). */
 const calendarName = (span: Span) => (span === "day" ? "today" : "this week")
+/** The spans the named periods above cover; a duration or custom range has another span. */
+const isSpan = (span: Range["span"]): span is Span =>
+  span === "month" || span === "week" || span === "day"
 
 /** What a range is called, lower case: "last 7 days", "this week", "yesterday", "3 months ago". */
 export function rangeName(range: Pick<Range, "basis" | "span" | "offset" | "hours">): string {
   const { basis, span, offset } = range
-  if (basis === "custom") return "custom range"
+  if (basis === "custom") {
+    return "custom range"
+  }
   if (basis === "duration") {
     const hours = "hours" in range ? range.hours : 1
     const length = `${hours} ${hours === 1 ? "hour" : "hours"}`
     return offset < 0 ? length : `last ${length}`
   }
-  if (basis === "relative") {
-    return offset < 0 ? STEPPED[span as Span] : ROLLING[span as Span]
+  if (basis === "relative" && isSpan(span)) {
+    return offset < 0 ? STEPPED[span] : ROLLING[span]
   }
-  if (offset >= 0) {
-    return calendarName(span as Span)
+  if (offset >= 0 && isSpan(span)) {
+    return calendarName(span)
   }
   if (offset === -1) {
     return span === "day" ? "yesterday" : "last week"

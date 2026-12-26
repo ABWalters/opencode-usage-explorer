@@ -8,11 +8,7 @@ export function Facts(props: { d: SessionDetail }) {
 
   return (
     <div class="tu-facts">
-      <Fact
-        value={`${percent(props.d.hitRate, 1)}%`}
-        label="cache hit rate"
-        prominent
-      />
+      <Fact value={`${percent(props.d.hitRate, 1)}%`} label="cache hit rate" prominent />
       <Fact value={duration(props.d.minutes)} label="duration" />
       <Fact value={String(props.d.messages)} label="messages" />
       <Fact value={String(calls())} label="tool calls" />

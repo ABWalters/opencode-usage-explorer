@@ -2,15 +2,19 @@
   "$schema": "./node_modules/fallow/schema.json",
   "entry": [
     "index.ts",
-    "gui.tsx",
+    "usage-explorer",
+    "src/standalone/cli.ts",
+    "src/gui/rune-app.tsx",
+    "src/gui/standalone.tsx",
     "preview/**/*.{ts,tsx}",
     "scripts/*.ts",
     "test/**/*.ts",
-    "vite.config.ts"
+    "*.vite.config.ts"
   ],
   "ignorePatterns": ["gui-experimental.cjs", "docs/design/**"],
-  // Kept as devDependencies on purpose: the OpenCode host supplies @opencode/plugin, and the GUI build inlines solid-js.
-  "ignoreDependencies": ["@opencode/plugin", "solid-js"],
+  // Kept as devDependencies on purpose: the OpenCode host supplies @opencode/plugin and
+  // @opencode/ui (gui/init.js requires it at runtime), and the GUI build inlines solid-js.
+  "ignoreDependencies": ["@opencode/plugin", "@opencode/ui", "solid-js"],
   "boundaries": {
     "zones": [
       { "name": "shared", "patterns": ["src/shared/**"] },

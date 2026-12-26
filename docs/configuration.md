@@ -27,10 +27,10 @@ entry:
 
 ## Options
 
-| Option | Value | Default |
-| --- | --- | --- |
-| `database` | A file path | The database OpenCode itself uses |
-| `fillApiPricing` | `true` or `false` | `false` |
+| Option           | Value             | Default                           |
+| ---------------- | ----------------- | --------------------------------- |
+| `database`       | A file path       | The database OpenCode itself uses |
+| `fillApiPricing` | `true` or `false` | `false`                           |
 
 ### `database`
 

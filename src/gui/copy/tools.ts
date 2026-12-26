@@ -1,8 +1,8 @@
-import type { Agg, Call, SortKey } from "../../wire/tools.ts"
+import type { Agg, Call } from "../../wire/tools.ts"
 import { fmtMs } from "../../model/duration.ts"
 import { compact } from "../../model/format.ts"
-import { metricValue, TOOL_METRICS } from "../../model/tools/aggregate.ts"
-import { SORT_KEYS, WORST_COUNT } from "../../model/tools/rank.ts"
+import { metricValue } from "../../model/tools/aggregate.ts"
+import { WORST_COUNT } from "../../model/tools/rank.ts"
 import { isSub } from "../../model/tools/types.ts"
 import type { ToolMetric } from "../../model/tools/types.ts"
 
@@ -32,22 +32,6 @@ export function fmtValue(a: Agg, m: ToolMetric): string {
 
 /** A single call's tokens: exact for a subagent, otherwise an estimate. */
 export const fmtCallTokens = (c: Call) => (isSub(c) ? compact(c.tok) : fmtEst(c.tok))
-
-/** The metric toggle's labels. */
-const METRIC_LABEL: Record<ToolMetric, string> = {
-  calls: "Calls",
-  time: "Time",
-  tokens: "Est. tokens",
-}
-export const METRIC_ITEMS = TOOL_METRICS.map((id) => ({ id, label: METRIC_LABEL[id] }))
-
-/** The ranking's sort labels. */
-const SORT_LABEL: Record<SortKey, string> = {
-  slowest: "Slowest",
-  largest: "Largest",
-  newest: "Newest",
-}
-export const SORT_ITEMS = SORT_KEYS.map((id) => ({ id, label: SORT_LABEL[id] }))
 
 /** The first word of each "worst" list heading, before the count. */
 const WORST_WORD: Record<ToolMetric, string> = {

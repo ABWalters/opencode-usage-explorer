@@ -2,7 +2,7 @@ import { isRecord } from "../shared/record.ts"
 
 export type PricingObject = Record<string, unknown>
 
-export type TokenUsage = {
+type TokenUsage = {
   input: number
   output: number
   reasoning: number
@@ -12,8 +12,6 @@ export type TokenUsage = {
 
 const numeric = (value: unknown) =>
   typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : undefined
-
-type SideRates = { price?: number; cacheRead?: number; cacheWrite?: number }
 
 type ContextOverride = { threshold: number; rates: PricingObject }
 
@@ -47,10 +45,10 @@ function ratesFor(side: unknown, cache: boolean, context: number, writesUsed: bo
       return undefined
     }
     const parsed = overrides.map(contextOverride)
-    if (parsed.some((item) => !item)) {
+    const valid = parsed.filter((item) => item !== undefined)
+    if (valid.length !== parsed.length) {
       return undefined
     }
-    const valid = parsed as Array<ContextOverride>
     const thresholds = new Set(valid.map((item) => item.threshold))
     if (thresholds.size !== valid.length) {
       return undefined

@@ -16,7 +16,9 @@ export function ApiPricingCaption(props: {
       return "Unavailable"
     }
     const pricing = props.pricing
-    if (!pricing) return "Unavailable"
+    if (!pricing) {
+      return "Unavailable"
+    }
     if (pricing.priced === 0) {
       return pricing.unpriced + pricing.unknownRoute === 0 ? "Not applicable" : "Unavailable"
     }
@@ -49,9 +51,10 @@ export function ApiPricingCaption(props: {
                 Claude Agent messages count as unknown because persisted external login metadata
                 does not establish whether use was a subscription.
               </Show>
-              <Show when={pricing().stale && pricing().fetchedAt}>
-                {" "}
-                · Stale rates fetched {new Date(pricing().fetchedAt!).toLocaleDateString()}
+              <Show when={pricing().stale ? pricing().fetchedAt : undefined}>
+                {(fetchedAt) => (
+                  <> · Stale rates fetched {new Date(fetchedAt()).toLocaleDateString()}</>
+                )}
               </Show>
             </div>
           </>

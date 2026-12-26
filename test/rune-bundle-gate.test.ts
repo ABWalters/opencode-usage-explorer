@@ -66,9 +66,9 @@ test("built Rune bundle listens before bridge injection, queues messages, and ti
   assert.equal(ready.length, 0)
   target.opencode = api
   timers.shift()?.()
-  assert.deepEqual(JSON.parse(JSON.stringify(ready)), [[{ type: "init" }]])
+  assert.deepEqual(structuredClone(ready), [[{ type: "init" }]])
   receive({ detail: { type: "reply" } } as CustomEvent<Message>)
-  assert.deepEqual(JSON.parse(JSON.stringify(delivered)), [{ type: "reply" }])
+  assert.deepEqual(structuredClone(delivered), [{ type: "reply" }])
   stop()
   assert.equal(removed, true)
 

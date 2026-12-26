@@ -1,8 +1,8 @@
 import { DAY } from "../shared/time.ts"
 import { zoneOf } from "../model/zone.ts"
 
-export type PeriodKind = "last" | "this-week" | "dates"
-export type ResolvedPeriod = {
+type PeriodKind = "last" | "this-week" | "dates"
+type ResolvedPeriod = {
   from: number
   to: number
   fromDate: string

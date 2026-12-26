@@ -5,7 +5,7 @@ import { MAX_WINDOW_MS } from "../../shared/time.ts"
 import { localTimeAt, localTimeChoices } from "../../model/zone.ts"
 import type { LocalTimeChoice } from "../../model/zone.ts"
 
-export type CustomEndpointDraft = { date: string; instant: number | null }
+type CustomEndpointDraft = { date: string; instant: number | null }
 export type CustomRangeDraft = { start: CustomEndpointDraft; end: CustomEndpointDraft }
 
 const weekdays = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
@@ -60,11 +60,15 @@ function changeDate(
   date: string,
   zone: string,
 ): CustomEndpointDraft {
-  if (endpoint.instant === null) return { date, instant: null }
+  if (endpoint.instant === null) {
+    return { date, instant: null }
+  }
   const previous = localTimeAt(endpoint.instant, zone)
   const candidates = localTimeChoices(date, zone).filter((choice) => choice.time === previous.time)
   const exact = candidates.find((choice) => choice.offset === previous.offset)
-  if (exact) return { date, instant: exact.instant }
+  if (exact) {
+    return { date, instant: exact.instant }
+  }
   return { date, instant: candidates.length === 1 ? (candidates[0]?.instant ?? null) : null }
 }
 
@@ -92,6 +96,12 @@ export function CustomRangeEditor(props: {
   const [pickingEnd, setPickingEnd] = createSignal(false)
   let calendar: HTMLDivElement | undefined
   const problem = () => customRangeProblem(start().instant, end().instant, props.now())
+  const lower = () => (start().date <= end().date ? start().date : end().date)
+  const upper = () => (start().date <= end().date ? end().date : start().date)
+  const endsBeforeNow = () => {
+    const to = end().instant
+    return to !== null && to - 1 <= props.now()
+  }
   const overLimit = () => {
     const from = start().instant
     const to = end().instant
@@ -123,7 +133,9 @@ export function CustomRangeEditor(props: {
   const summary = () => {
     const from = start().instant
     const to = end().instant
-    if (from === null || to === null) return "Choose a start and end time."
+    if (from === null || to === null) {
+      return "Choose a start and end time."
+    }
     const includeYear = yearFormatter.format(from) !== yearFormatter.format(to)
     const minutes = Math.round((to - from) / 60_000)
     const duration =
@@ -161,7 +173,9 @@ export function CustomRangeEditor(props: {
           onInput={(event) => {
             const date = event.currentTarget.value
             set(changeDate(value(), date, zone))
-            if (isCompleteDate(date)) setCursor(date)
+            if (isCompleteDate(date)) {
+              setCursor(date)
+            }
             setPickingEnd(false)
           }}
         />
@@ -203,8 +217,9 @@ export function CustomRangeEditor(props: {
       ArrowDown: 7 * 86_400_000,
     }
     let next: string | undefined
-    if (event.key in keyMoves) next = dateText(dateNumber(date) + (keyMoves[event.key] ?? 0))
-    else if (event.key === "Home") {
+    if (event.key in keyMoves) {
+      next = dateText(dateNumber(date) + (keyMoves[event.key] ?? 0))
+    } else if (event.key === "Home") {
       next = dateText(dateNumber(date) - weekdayIndex(date) * 86_400_000)
     } else if (event.key === "End") {
       next = dateText(dateNumber(date) + (6 - weekdayIndex(date)) * 86_400_000)
@@ -216,8 +231,12 @@ export function CustomRangeEditor(props: {
       const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()
       next = dateText(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), Math.min(day, last)))
     }
-    if (!next) return
-    if (next > currentDate()) next = currentDate()
+    if (!next) {
+      return
+    }
+    if (next > currentDate()) {
+      next = currentDate()
+    }
     event.preventDefault()
     setCursor(next)
     queueMicrotask(() => calendar?.querySelector<HTMLElement>(`[data-date="${next}"]`)?.focus())
@@ -228,7 +247,9 @@ export function CustomRangeEditor(props: {
   }
   const moveStartToLimit = () => {
     const endInstant = end().instant
-    if (endInstant === null || endInstant - 1 > props.now()) return
+    if (endInstant === null || endInstant - 1 > props.now()) {
+      return
+    }
     const instant = endInstant - MAX_WINDOW_MS
     updateStart({ date: localTimeAt(instant, zone).date, instant })
     document.getElementById("tu-range-start-date")?.focus()
@@ -239,7 +260,9 @@ export function CustomRangeEditor(props: {
     const issue = problem()
     const from = start().instant
     const to = end().instant
-    if (issue || from === null || to === null) return
+    if (issue || from === null || to === null) {
+      return
+    }
     props.onApply({
       basis: "custom",
       span: "custom",
@@ -283,8 +306,6 @@ export function CustomRangeEditor(props: {
               <For each={weekdays}>{(day) => <span>{day}</span>}</For>
               <For each={monthDays(cursor())}>
                 {(date) => {
-                  const lower = () => (start().date <= end().date ? start().date : end().date)
-                  const upper = () => (start().date <= end().date ? end().date : start().date)
                   const inRange = () => date >= lower() && date <= upper()
                   const edge = () => date === start().date || date === end().date
                   const month = () => date.slice(0, 7) === cursor().slice(0, 7)
@@ -330,11 +351,7 @@ export function CustomRangeEditor(props: {
           aria-live="polite"
           aria-atomic="true"
         >
-          <Show
-            when={
-              overLimit() && end().instant !== null && (end().instant as number) - 1 <= props.now()
-            }
-          >
+          <Show when={overLimit() && endsBeforeNow()}>
             <button type="button" class="tu-pp-move-start" onClick={moveStartToLimit}>
               Move start to 30 days before end
             </button>

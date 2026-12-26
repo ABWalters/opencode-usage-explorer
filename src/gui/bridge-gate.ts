@@ -9,6 +9,10 @@ type EventWindow = {
 
 type Timer = ReturnType<typeof setTimeout> | number
 
+/** A host message: an object with a string `type`. */
+const isHostMessage = (value: unknown): value is HostMessage =>
+  typeof value === "object" && value !== null && "type" in value && typeof value.type === "string"
+
 type GateOptions = {
   onReady: (bridge: HostBridge, queued: Array<HostMessage>) => void
   onMessage: (message: HostMessage) => void
@@ -32,9 +36,13 @@ export function createBridgeGate(target: EventWindow, options: GateOptions) {
   let timer: Timer | undefined
 
   const receive = (event: Event) => {
-    if (stopped) return
-    const message = (event as CustomEvent<HostMessage>).detail
-    if (!message || typeof message.type !== "string") return
+    if (stopped) {
+      return
+    }
+    const message: unknown = "detail" in event ? event.detail : undefined
+    if (!isHostMessage(message)) {
+      return
+    }
     if (ready) {
       options.onMessage(message)
     } else if (queued.length < 32) {
@@ -43,15 +51,21 @@ export function createBridgeGate(target: EventWindow, options: GateOptions) {
   }
 
   const stop = () => {
-    if (stopped) return
+    if (stopped) {
+      return
+    }
     stopped = true
-    if (timer !== undefined) cancelSchedule(timer)
+    if (timer !== undefined) {
+      cancelSchedule(timer)
+    }
     target.removeEventListener("opencode:message", receive)
     queued.length = 0
   }
 
   const check = () => {
-    if (stopped) return
+    if (stopped) {
+      return
+    }
     const bridge = target.opencode
     if (bridge && typeof bridge.postMessage === "function") {
       ready = true

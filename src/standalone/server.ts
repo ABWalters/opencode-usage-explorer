@@ -11,6 +11,7 @@ import { SessionDayRequest, SessionRequest } from "../wire/session.ts"
 import { SessionsRequest } from "../wire/sessions.ts"
 import { ToolCallsRequest } from "../wire/tools.ts"
 import { TotalsRequest } from "../wire/totals.ts"
+import { readBodyCapped } from "../shared/bytes.ts"
 import { windowProblem } from "../shared/time.ts"
 import { StandaloneTotalsRequest, StandaloneTotalsResponse } from "./contract.ts"
 import { CapacityRequest } from "../wire/capacity.ts"
@@ -84,6 +85,29 @@ function safeFailure(error: unknown) {
   return { code: error.code, message: error.message }
 }
 
+/** The 405 or 415 answer to a request that is not a JSON POST; undefined when it is one. */
+function notJsonPost(request: Request): Response | undefined {
+  if (request.method !== "POST") {
+    return new Response("Method not allowed.", { status: 405, headers: jsonHeaders })
+  }
+  if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
+    return new Response("Content-Type must be application/json.", {
+      status: 415,
+      headers: jsonHeaders,
+    })
+  }
+  return undefined
+}
+
+/** The answer to a JSON call that threw: its HTTP status, or a safe error body. */
+function failureResponse(error: unknown): Response {
+  if (isHttpFailure(error)) {
+    return new Response(error.message, { status: error.status, headers: jsonHeaders })
+  }
+  const safe = safeFailure(error)
+  return jsonResponse({ error: safe }, safe.code === "window-too-large" ? 400 : 500)
+}
+
 async function readJson(request: Request) {
   const declared = request.headers.get("content-length")
   if (declared !== null && (!/^\d+$/.test(declared) || Number(declared) > BODY_MAX)) {
@@ -92,31 +116,11 @@ async function readJson(request: Request) {
   if (!request.body) {
     throw new HttpFailure("A JSON request body is required.", 400)
   }
-  const reader = request.body.getReader()
-  const chunks: Array<Uint8Array> = []
-  let size = 0
-  try {
-    for (;;) {
-      const { done, value } = await reader.read()
-      if (done) {
-        break
-      }
-      size += value.byteLength
-      if (size > BODY_MAX) {
-        await reader.cancel()
-        throw new HttpFailure("Request body is too large.", 413)
-      }
-      chunks.push(value)
-    }
-  } finally {
-    reader.releaseLock()
-  }
-  const bytes = new Uint8Array(size)
-  let offset = 0
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset)
-    offset += chunk.byteLength
-  }
+  const bytes = await readBodyCapped(
+    request.body.getReader(),
+    BODY_MAX,
+    () => new HttpFailure("Request body is too large.", 413),
+  )
   try {
     return JSON.parse(new TextDecoder().decode(bytes)) as unknown
   } catch {
@@ -204,7 +208,7 @@ function selectsDatabase(value: unknown): boolean {
   return false
 }
 
-export function createStandaloneHandler(options: {
+function createStandaloneHandler(options: {
   usage: ReturnType<typeof createUsage>
   port: number | (() => number)
   assetDir?: string
@@ -265,14 +269,9 @@ export function createStandaloneHandler(options: {
       return jsonResponse({ fillApiPricing: options.fillApiPricing })
     }
     if (url.pathname === "/api/standaloneTotals") {
-      if (request.method !== "POST") {
-        return new Response("Method not allowed.", { status: 405, headers: jsonHeaders })
-      }
-      if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
-        return new Response("Content-Type must be application/json.", {
-          status: 415,
-          headers: jsonHeaders,
-        })
+      const rejected = notJsonPost(request)
+      if (rejected) {
+        return rejected
       }
       try {
         const raw = await readJson(request)
@@ -287,23 +286,14 @@ export function createStandaloneHandler(options: {
         }
         return new Response(body, { headers: jsonHeaders })
       } catch (error) {
-        if (isHttpFailure(error)) {
-          return new Response(error.message, { status: error.status, headers: jsonHeaders })
-        }
-        const safe = safeFailure(error)
-        return jsonResponse({ error: safe }, safe.code === "window-too-large" ? 400 : 500)
+        return failureResponse(error)
       }
     }
     const method = requestMethod(url.pathname)
     if (method) {
-      if (request.method !== "POST") {
-        return new Response("Method not allowed.", { status: 405, headers: jsonHeaders })
-      }
-      if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
-        return new Response("Content-Type must be application/json.", {
-          status: 415,
-          headers: jsonHeaders,
-        })
+      const rejected = notJsonPost(request)
+      if (rejected) {
+        return rejected
       }
       try {
         const raw = await readJson(request)
@@ -317,11 +307,7 @@ export function createStandaloneHandler(options: {
         const body = await checkedOutput(method, output)
         return new Response(body, { headers: jsonHeaders })
       } catch (error) {
-        if (isHttpFailure(error)) {
-          return new Response(error.message, { status: error.status, headers: jsonHeaders })
-        }
-        const safe = safeFailure(error)
-        return jsonResponse({ error: safe }, safe.code === "window-too-large" ? 400 : 500)
+        return failureResponse(error)
       }
     }
     if (url.pathname.startsWith("/api/")) {

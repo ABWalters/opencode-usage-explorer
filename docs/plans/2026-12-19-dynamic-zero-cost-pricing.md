@@ -182,13 +182,13 @@ Consumers: the opt-in estimate path only; the cache is defined in
 ## Tasks
 
 - [x] Remove model-list and hardcoded-ID eligibility; discover exact IDs from
-  scoped positive-token, explicit-zero candidate messages.
+      scoped positive-token, explicit-zero candidate messages.
 - [x] Classify OpenAI routes from historical same-database metadata; keep Claude's
-  shared route unknown with no fetch.
+      shared route unknown with no fetch.
 - [x] Add provider-level coalescing, ETag refresh, bounded requested-rate and
-  negative-coverage persistence, and warm ephemeral coverage.
+      negative-coverage persistence, and warm ephemeral coverage.
 - [x] Preserve independent scope/focus behavior, original stale source dates,
-  and unchanged recorded usage/UI.
+      and unchanged recorded usage/UI.
 
 ## Verification
 

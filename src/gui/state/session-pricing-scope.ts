@@ -8,8 +8,12 @@ export function sessionPricingScopeMatches(
   selectedDay: DayWindow | undefined,
   renderedDays: Array<SessionDay> | undefined,
 ): boolean {
-  if (selectedId !== renderedId) return false
-  if (!selectedDay) return true
+  if (selectedId !== renderedId) {
+    return false
+  }
+  if (!selectedDay) {
+    return true
+  }
   return (
     renderedDays?.some(
       (day) => day.tokens > 0 && day.start === selectedDay.start && day.end === selectedDay.end,

@@ -1,30 +1,5 @@
-import { For, Show } from "solid-js"
+import { Show } from "solid-js"
 import type { Call } from "../../wire/tools.ts"
-
-/** A row of pills where one is pressed. */
-export function Seg<T extends string>(props: {
-  label: string
-  items: Array<{ id: T; label: string }>
-  value: T
-  onPick: (id: T) => void
-}) {
-  return (
-    // A fieldset brings a border and legend the pills do not want.
-    <div class="tc-seg" role="group" aria-label={props.label}>
-      <For each={props.items}>
-        {(it) => (
-          <button
-            type="button"
-            aria-pressed={props.value === it.id}
-            onClick={() => props.onPick(it.id)}
-          >
-            {it.label}
-          </button>
-        )}
-      </For>
-    </div>
-  )
-}
 
 /** A share bar: `part` of `whole`, never thinner than a sliver. Hatched for wall time. */
 export function Bar(props: { part: number; whole: number; warn?: boolean; wall?: boolean }) {

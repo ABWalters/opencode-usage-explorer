@@ -9,9 +9,9 @@ peerDependencyRules:
     # @cloudflare/oxlint-config lists vite-plus as an optional peer; this repo does not use it.
     - vite-plus
 minimumReleaseAgeExclude:
-  - '@opencode/ai@2.6.4'
-  - '@opencode/client@2.6.4'
-  - '@opencode/plugin@2.6.4'
-  - '@opencode/protocol@2.6.4'
-  - '@opencode/schema@2.6.4'
-  - '@opencode/util@2.6.4'
+  - "@opencode/ai@2.6.4"
+  - "@opencode/client@2.6.4"
+  - "@opencode/plugin@2.6.4"
+  - "@opencode/protocol@2.6.4"
+  - "@opencode/schema@2.6.4"
+  - "@opencode/util@2.6.4"

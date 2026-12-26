@@ -24,7 +24,7 @@ import { valueOf } from "../../model/unit.ts"
 import { ApiPricingCaption } from "../api-pricing-caption.tsx"
 import type { ApiPricingResult } from "../../wire/api-pricing.ts"
 import type { ApiPricingRequest } from "../../wire/api-pricing.ts"
-import { useApiPricing } from "../state/use-api-pricing.ts"
+import type { useApiPricing } from "../state/use-api-pricing.ts"
 
 type Props = {
   /** The whole session's detail: the figures under the ribbon and the single-day timeline. */

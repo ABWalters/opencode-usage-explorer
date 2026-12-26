@@ -3,6 +3,7 @@ import { sessionBlocks, sessionMapNote } from "../../model/session-map.ts"
 import type { Metric } from "../../model/unit.ts"
 import type { SessionsState } from "../state/use-sessions.ts"
 import type { TotalsModel } from "../state/totals-model.ts"
+import type { Usage } from "../state/use-usage.ts"
 import { rippleCols } from "../state/ui.ts"
 import { Async } from "../ui/async.tsx"
 import { FailedNotice } from "../ui/failed.tsx"
@@ -25,7 +26,7 @@ export function Sessions(props: {
   pricingEnabled: boolean
   pricing: () => ApiPricingResult | undefined
   pricingStatus?: "loading" | "unavailable"
-  apiPricing: import("../state/use-usage.ts").Usage["apiPricing"]
+  apiPricing: Usage["apiPricing"]
 }) {
   const s = props.state
   let mapRoot: HTMLElement | undefined
@@ -40,7 +41,9 @@ export function Sessions(props: {
     return sessionMapNote(drawn, s.allTotal(), props.metric)
   }
   const focusHeading = (id: string) => {
-    if (!s.detailReady() || s.detailData().id !== id) return
+    if (!s.detailReady() || s.detailData().id !== id) {
+      return
+    }
     if (document.activeElement !== invokingTile) {
       pendingFocusId = undefined
       return
@@ -52,7 +55,9 @@ export function Sessions(props: {
     on(
       () => (s.detailReady() ? s.detailData().id : undefined),
       (id) => {
-        if (id && id === pendingFocusId) focusHeading(id)
+        if (id && id === pendingFocusId) {
+          focusHeading(id)
+        }
       },
     ),
   )
@@ -65,9 +70,10 @@ export function Sessions(props: {
   }
   const returnToMap = () => {
     pendingFocusId = undefined
-    const target = [...(mapRoot?.querySelectorAll<HTMLButtonElement>(".tu-block") ?? [])].find(
-      (tile) => tile.dataset.sessionId === invokingTileId,
-    ) ?? mapRoot?.querySelector<HTMLButtonElement>(".tu-block")
+    const target =
+      [...(mapRoot?.querySelectorAll<HTMLButtonElement>(".tu-block") ?? [])].find(
+        (tile) => tile.dataset.sessionId === invokingTileId,
+      ) ?? mapRoot?.querySelector<HTMLButtonElement>(".tu-block")
     target?.focus()
   }
   const onDetailKeyDown = (event: KeyboardEvent) => {

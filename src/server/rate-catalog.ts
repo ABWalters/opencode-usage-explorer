@@ -1,6 +1,7 @@
 import { homedir } from "node:os"
 import { join } from "node:path"
 import { mkdir, open, rename, unlink, writeFile } from "node:fs/promises"
+import { readBodyCapped } from "../shared/bytes.ts"
 import { isRecord } from "../shared/record.ts"
 
 const SOURCE = "https://models.dev/experimental/v2.0/providers/openai.json"
@@ -12,7 +13,7 @@ const MAX_RETAINED_IDS = 256
 const CACHE_FILE = "openai-v2.json"
 const CACHE_VERSION = 2
 
-type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }
+type JsonValue = null | boolean | number | string | Array<JsonValue> | { [key: string]: JsonValue }
 type Pricing = { [key: string]: JsonValue }
 type CacheData = {
   models: Record<string, Pricing | null>
@@ -21,7 +22,7 @@ type CacheData = {
   checkedAt: number
   retryAfter?: number
 }
-export type RateSnapshot = {
+type RateSnapshot = {
   selection: Array<string>
   models: Record<string, Pricing | null>
   fetchedAt?: number
@@ -51,35 +52,58 @@ function isJson(value: unknown): value is JsonValue {
   ) {
     return true
   }
-  if (Array.isArray(value)) return value.every(isJson)
+  if (Array.isArray(value)) {
+    return value.every(isJson)
+  }
   return isRecord(value) && Object.values(value).every(isJson)
 }
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  if (!isRecord(value)) return false
-  const prototype = Object.getPrototypeOf(value)
+  if (!isRecord(value)) {
+    return false
+  }
+  const prototype: unknown = Object.getPrototypeOf(value)
   return prototype === Object.prototype || prototype === null
 }
 
 function validEtag(value: unknown): string | undefined {
-  return typeof value === "string" && /^(?:W\/)?"[\x21\x23-\x7e]*"$/.test(value) ? value : undefined
+  return typeof value === "string" && /^(?:W\/)?"[\u0021\u0023-\u007e]*"$/.test(value)
+    ? value
+    : undefined
 }
 
 function pricingOf(value: unknown): Pricing | null | undefined {
-  if (value === undefined || value === null) return null
-  if (!isPlainRecord(value) || !isPlainRecord(value.text) || !isJson(value)) return null
+  if (value === undefined || value === null) {
+    return null
+  }
+  if (!isPlainRecord(value) || !isPlainRecord(value.text) || !isJson(value)) {
+    return null
+  }
   const text: Record<string, JsonValue> = {}
   for (const side of ["input", "output"] as const) {
     const raw = value.text[side]
-    if (raw === undefined) continue
-    if (!isPlainRecord(raw)) return null
+    if (raw === undefined) {
+      continue
+    }
+    if (!isPlainRecord(raw)) {
+      return null
+    }
     const selected: Record<string, JsonValue> = {}
     for (const field of ["price", "cache", "overrides", "unit"] as const) {
-      if (raw[field] !== undefined) selected[field] = raw[field] as JsonValue
+      if (raw[field] !== undefined) {
+        selected[field] = raw[field]
+      }
     }
     text[side] = selected
   }
   return { text }
+}
+
+/** An empty map with no prototype, so an id such as "constructor" is an ordinary key. */
+function emptyModels(): Record<string, Pricing | null> {
+  const models: Record<string, Pricing | null> = {}
+  Object.setPrototypeOf(models, null)
+  return models
 }
 
 function validData(value: unknown, now: number): CacheData | undefined {
@@ -98,10 +122,12 @@ function validData(value: unknown, now: number): CacheData | undefined {
   ) {
     return undefined
   }
-  const models = Object.create(null) as Record<string, Pricing | null>
+  const models = emptyModels()
   for (const [id, model] of entries) {
-    if (model !== null && !isJson(model)) return undefined
-    models[id] = model as Pricing | null
+    if (model !== null && !isJson(model)) {
+      return undefined
+    }
+    models[id] = pricingOf(model) ?? null
   }
   const fetchedAt =
     typeof value.fetchedAt === "number" && Number.isFinite(value.fetchedAt) && value.fetchedAt > 0
@@ -135,7 +161,7 @@ function sortedBounded(
   requested: Array<string>,
   limit = MAX_RETAINED_IDS,
 ) {
-  const retained = Object.create(null) as Record<string, Pricing | null>
+  const retained = emptyModels()
   const priority = [...new Set(requested)].filter((id) => Object.hasOwn(models, id))
   const remaining = Object.keys(models)
     .filter((id) => !priority.includes(id))
@@ -187,14 +213,18 @@ export function createRateCatalog(deps: Dependencies = {}) {
       try {
         const buffer = Buffer.alloc(MAX_BYTES + 1)
         const read = await file.read(buffer, 0, buffer.length, 0)
-        if (read.bytesRead > MAX_BYTES) return undefined
+        if (read.bytesRead > MAX_BYTES) {
+          return undefined
+        }
         bytes = buffer.subarray(0, read.bytesRead)
       } finally {
         await file.close()
       }
       const time = now()
       const data = validData(JSON.parse(bytes.toString("utf8")), time)
-      if (data?.retryAfter !== undefined) retryStarted = time
+      if (data?.retryAfter !== undefined) {
+        retryStarted = time
+      }
       return data
     } catch {
       return undefined
@@ -208,7 +238,9 @@ export function createRateCatalog(deps: Dependencies = {}) {
 
   async function writeLatest(): Promise<void> {
     const data = generation
-    if (!data) return
+    if (!data) {
+      return
+    }
     const path = cachePath
     const temp = `${path}.${process.pid}.${crypto.randomUUID()}.tmp`
     try {
@@ -225,10 +257,16 @@ export function createRateCatalog(deps: Dependencies = {}) {
         })
       let value = serialize()
       while (Buffer.byteLength(value, "utf8") > MAX_BYTES && Object.keys(models).length) {
-        delete models[Object.keys(models).at(-1)!]
+        const last = Object.keys(models).at(-1)
+        if (last === undefined) {
+          break
+        }
+        delete models[last]
         value = serialize()
       }
-      if (Buffer.byteLength(value, "utf8") > MAX_BYTES) return
+      if (Buffer.byteLength(value, "utf8") > MAX_BYTES) {
+        return
+      }
       data.diskModels = models
       await mkdir(cacheDir, { recursive: true })
       await writeFile(temp, value, { mode: 0o600 })
@@ -243,11 +281,15 @@ export function createRateCatalog(deps: Dependencies = {}) {
   }
 
   async function getGeneration(): Promise<Generation | undefined> {
-    if (generation) return generation
+    if (generation) {
+      return generation
+    }
     loadPromise ??= loadDisk()
     const data = await loadPromise
     loadPromise = undefined
-    if (!data) return undefined
+    if (!data) {
+      return undefined
+    }
     generation = { ...data, complete: false, diskModels: data.models }
     return generation
   }
@@ -256,14 +298,18 @@ export function createRateCatalog(deps: Dependencies = {}) {
     conditional: boolean,
     requested: Array<string>,
   ): Promise<Acquisition> {
-    if (providerFlight) return providerFlight
+    if (providerFlight) {
+      return providerFlight
+    }
     const run = async (): Promise<Acquisition> => {
       const before = await getGeneration()
       const controller = new AbortController()
       const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS)
       try {
         const headers = new Headers({ accept: "application/json" })
-        if (conditional && before?.etag) headers.set("if-none-match", before.etag)
+        if (conditional && before?.etag) {
+          headers.set("if-none-match", before.etag)
+        }
         const response = await fetcher(SOURCE, {
           method: "GET",
           headers,
@@ -294,14 +340,18 @@ export function createRateCatalog(deps: Dependencies = {}) {
         if (!isRecord(body) || body.id !== "openai" || !isRecord(body.models)) {
           throw new Error("Provider shard identity mismatch")
         }
-        const projected = Object.create(null) as Record<string, Pricing | null>
+        const projected = emptyModels()
         for (const [id, model] of Object.entries(body.models)) {
-          if (!isRecord(model) || model.id !== id) throw new Error("Malformed provider shard")
+          if (!isRecord(model) || model.id !== id) {
+            throw new Error("Malformed provider shard")
+          }
           const pricing = pricingOf(model.cost)
-          if (pricing === undefined) throw new Error("Malformed provider pricing")
+          if (pricing === undefined) {
+            throw new Error("Malformed provider pricing")
+          }
           projected[id] = pricing
         }
-        const diskEntries: Record<string, Pricing | null> = Object.create(null)
+        const diskEntries: Record<string, Pricing | null> = emptyModels()
         for (const id of new Set([...Object.keys(before?.diskModels ?? {}), ...requested])) {
           diskEntries[id] = Object.hasOwn(projected, id) ? projected[id] : null
         }
@@ -342,13 +392,19 @@ export function createRateCatalog(deps: Dependencies = {}) {
   async function resolve(selection: Array<string>): Promise<Acquisition | undefined> {
     let data = await getGeneration()
     const time = now()
-    if (data && (data.complete || covered(data, selection)) && fresh(data, time)) return undefined
+    if (data && (data.complete || covered(data, selection)) && fresh(data, time)) {
+      return undefined
+    }
     if (retryStarted && time < retryStarted) {
       retryStarted = 0
       retryUntil = 0
-      if (data) data.retryAfter = undefined
+      if (data) {
+        data.retryAfter = undefined
+      }
     }
-    if (time < Math.max(retryUntil, data?.retryAfter ?? 0)) return undefined
+    if (time < Math.max(retryUntil, data?.retryAfter ?? 0)) {
+      return undefined
+    }
     const canValidate = Boolean(
       data?.etag &&
       data.fetchedAt !== undefined &&
@@ -359,13 +415,14 @@ export function createRateCatalog(deps: Dependencies = {}) {
     data = generation
     if (outcome.status === "unchanged" && data && !(data.complete || covered(data, selection))) {
       outcome = await fetchProvider(false, selection)
-      data = generation
     }
     return outcome.status === "updated" ? outcome : undefined
   }
 
   async function addSelection(selection: Array<string>, projected: Record<string, Pricing | null>) {
-    if (!generation?.complete) return
+    if (!generation?.complete) {
+      return
+    }
     const diskModels = { ...generation.diskModels }
     for (const id of selection) {
       diskModels[id] = Object.hasOwn(projected, id) ? projected[id] : null
@@ -393,7 +450,7 @@ export function createRateCatalog(deps: Dependencies = {}) {
       } else if (data?.complete && sorted.some((id) => !Object.hasOwn(data.diskModels, id))) {
         await addSelection(sorted, data.models)
       }
-      const models = Object.create(null) as Record<string, Pricing | null>
+      const models = emptyModels()
       let coveredCount = 0
       for (const id of sorted) {
         if (acquisition?.status === "updated") {
@@ -428,28 +485,13 @@ async function boundedJson(response: Response): Promise<unknown> {
     throw new Error("Provider response exceeds the snapshot limit")
   }
   const reader = response.body?.getReader()
-  if (!reader) throw new Error("Provider response has no body")
-  const chunks: Array<Uint8Array> = []
-  let size = 0
-  try {
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) break
-      size += value.byteLength
-      if (size > MAX_BYTES) {
-        await reader.cancel()
-        throw new Error("Provider response exceeds the snapshot limit")
-      }
-      chunks.push(value)
-    }
-  } finally {
-    reader.releaseLock()
+  if (!reader) {
+    throw new Error("Provider response has no body")
   }
-  const bytes = new Uint8Array(size)
-  let offset = 0
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset)
-    offset += chunk.byteLength
-  }
+  const bytes = await readBodyCapped(
+    reader,
+    MAX_BYTES,
+    () => new Error("Provider response exceeds the snapshot limit"),
+  )
   return JSON.parse(new TextDecoder().decode(bytes))
 }
