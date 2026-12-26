@@ -104,13 +104,36 @@ The system SHALL define a token total as input + output + reasoning + cache read
 
 ### Requirement: Cost definition `usage.cost-definition`
 
-The system SHALL show cost as the cost OpenCode recorded for each message, not as a cost the panel estimates itself.
+The system SHALL show recorded cost as the cost OpenCode recorded for each message. The daily chart,
+By agent and Session Breakdown SHALL show recorded cost only. Only the Model Cost column, and the
+hero, rank and share that follow it in the Model view, MAY add verified API-equivalent estimates
+from [`usage.subscription-api-estimate`](totals.md), and only when that estimate is enabled. Any
+amount that includes an estimate SHALL carry an asterisk and a disclosure that it is not a charge.
 
 #### Scenario: Recorded cost of zero
 
 - **GIVEN** messages recorded with a cost of zero
 - **WHEN** cost is shown
-- **THEN** those messages add $0 to the cost totals
+- **THEN** those messages add $0 to the recorded cost totals
+
+#### Scenario: Recorded-only views
+
+- **GIVEN** API estimates are enabled
+- **WHEN** the daily chart, By agent or Session Breakdown is shown
+- **THEN** every cost shown is recorded cost, and no estimate is added to it
+
+#### Scenario: Model Cost with an estimate
+
+- **GIVEN** API estimates are enabled and a model has at least one priced message
+- **WHEN** the Model Cost column is shown
+- **THEN** its amount is recorded cost plus that model's estimate, marked with an asterisk and a
+  disclosure that the estimate is not a charge
+
+#### Scenario: Model Cost without an estimate
+
+- **GIVEN** API estimates are disabled, pending, unavailable, or a model has no priced message
+- **WHEN** the Model Cost column is shown
+- **THEN** its amount is recorded cost, with no asterisk
 
 ### Requirement: Header order `usage.header-order`
 

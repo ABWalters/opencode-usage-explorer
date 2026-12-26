@@ -22,6 +22,8 @@ import type { ApiPricingModel } from "./db/api-pricing-read.ts"
 import type { ApiPricingRequest, ApiPricingResult } from "../wire/api-pricing.ts"
 import { reportTotals, standaloneTotals } from "./report.ts"
 import type { ReportGroupBy } from "./report.ts"
+import type { StandaloneTotalsRequest } from "../standalone/contract.ts"
+import { pricingModelPartitions } from "../model/model-cost.ts"
 
 /** The one error for a range over the limit; the wire schema checks the same rule. */
 function assertWindow(from: number, to: number) {
@@ -70,6 +72,7 @@ export function createUsage(opts: UsageOptions) {
   }
   const rates = async () => [...parseRates(await opts.listModels().catch(() => []))]
   const apiPricing = async (request: ApiPricingRequest): Promise<ApiPricingResult> => {
+    const modelKeys = request.models ? new Set(request.models) : undefined
     if (!opts.fillApiPricing) {
       return {
         cost: 0,
@@ -78,10 +81,12 @@ export function createUsage(opts: UsageOptions) {
         unknownRoute: 0,
         eligible: 0,
         stale: false,
+        ...(request.models || request.other ? { models: [] } : {}),
       }
     }
     const classification = await read<
       Array<{
+        provider: string
         model: string
         amount: number
         priced: number
@@ -103,9 +108,30 @@ export function createUsage(opts: UsageOptions) {
         unknownRoute: classification.reduce((sum, group) => sum + group.unknownRoute, 0),
         eligible: 0,
         stale: false,
+        ...(request.models || request.other
+          ? {
+              models: pricingModelPartitions(classification, modelKeys, request.other === true),
+            }
+          : {}),
       }
     }
     const snapshot = await catalog.get(discovered)
+    if (!snapshot.available) {
+      return {
+        cost: 0,
+        priced: 0,
+        unpriced: classification.reduce((sum, group) => sum + group.unpriced, 0),
+        unknownRoute: classification.reduce((sum, group) => sum + group.unknownRoute, 0),
+        eligible: classification.reduce((sum, group) => sum + group.unpriced, 0),
+        stale: false,
+        unavailable: true,
+        ...(request.models || request.other
+          ? {
+              models: pricingModelPartitions(classification, modelKeys, request.other === true),
+            }
+          : {}),
+      }
+    }
     const models: Array<ApiPricingModel> = snapshot.selection.map((id) => ({
       id,
       pricing: snapshot.models[id] ?? null,
@@ -119,6 +145,9 @@ export function createUsage(opts: UsageOptions) {
       eligible: groups.reduce((sum, group) => sum + group.priced + group.unpriced, 0),
       stale: snapshot.stale,
       ...(snapshot.fetchedAt === undefined ? {} : { fetchedAt: snapshot.fetchedAt }),
+      ...(request.models || request.other
+        ? { models: pricingModelPartitions(groups, modelKeys, request.other === true) }
+        : {}),
     }
   }
   const sessionInput = async (
@@ -147,7 +176,7 @@ export function createUsage(opts: UsageOptions) {
         input.groupBy,
       )
     },
-    standaloneTotals: async (input: TotalsRequest) => {
+    standaloneTotals: async (input: StandaloneTotalsRequest) => {
       assertWindow(input.from, input.to)
       return standaloneTotals(
         await read<TotalsRead>("totals", { from: input.from, to: input.to }),

@@ -44,3 +44,39 @@ export function Readout(props: {
     </div>
   )
 }
+
+/** DS1 summary above the recorded-only Cost chart. */
+export function DailyCostReadout(props: {
+  title: string
+  total: number
+  average: number
+  peak?: { title: string; total: number }
+  perBar: string
+  loadingText?: string
+}) {
+  return (
+    <div
+      class="tu-cost-summary"
+      aria-label={`${props.title} · recorded cost chart summary`}
+      aria-live="polite"
+    >
+      <Show
+        when={!props.loadingText}
+        fallback={<span class="tu-cost-summary-loading">{props.loadingText}</span>}
+      >
+        <div class="tu-cost-summary-item">
+          <strong>{format(props.total, "cost")}</strong>
+          <span>Recorded total</span>
+        </div>
+        <div class="tu-cost-summary-item">
+          <strong>{format(props.average, "cost")}</strong>
+          <span>{props.perBar === "an hour" ? "Hourly average" : "Daily average"}</span>
+        </div>
+        <div class="tu-cost-summary-item">
+          <strong>{props.peak ? format(props.peak.total, "cost") : "—"}</strong>
+          <span>Peak · {props.peak?.title ?? "—"}</span>
+        </div>
+      </Show>
+    </div>
+  )
+}

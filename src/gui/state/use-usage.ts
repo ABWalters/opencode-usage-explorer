@@ -5,8 +5,10 @@ import type { Range } from "../../model/range.ts"
 import type { ModelInfo } from "../../wire/shared.ts"
 import type { ApiPricingRequest } from "../../wire/api-pricing.ts"
 import type { UsageApi } from "../../fleet/types.ts"
-import type { TotalsRequest } from "../../wire/totals.ts"
-import type { StandaloneTotalsResponse } from "../../standalone/contract.ts"
+import type {
+  StandaloneTotalsRequest,
+  StandaloneTotalsResponse,
+} from "../../standalone/contract.ts"
 import { pickServer } from "./machines.ts"
 import { createSchedule } from "./refresh.ts"
 import type { ScheduleOptions } from "./refresh.ts"
@@ -29,7 +31,7 @@ export type UsageOptions = ScheduleOptions & {
   /** A local standalone host: no plan-limit reads or machine controls. */
   standalone?: boolean
   /** Standalone-only extension that supplies exact reports alongside bounded chart data. */
-  standaloneTotals?: (request: TotalsRequest) => Promise<StandaloneTotalsResponse>
+  standaloneTotals?: (request: StandaloneTotalsRequest) => Promise<StandaloneTotalsResponse>
 }
 
 /**
@@ -141,14 +143,14 @@ export function useUsage(options: UsageOptions) {
     selected,
     standaloneTotals: options.standaloneTotals,
     fillApiPricing: () => machine()?.fillApiPricing === true,
-    apiPricing: (request: Accessor<ApiPricingRequest | undefined>) =>
+    apiPricing: (request: Accessor<ApiPricingRequest | undefined>, revision?: Accessor<number>) =>
       useApiPricing(
         () => {
           const server = selected()
           const m = machine()
           const req = request()
           return server && m?.online && m.fillApiPricing && req
-            ? { server, request: req }
+            ? { server, request: req, ...(revision ? { revision: revision() } : {}) }
             : undefined
         },
         (server, req) => api.apiPricing(server, req),

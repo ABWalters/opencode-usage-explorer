@@ -220,6 +220,61 @@ describe("server API pricing RPC", () => {
     }
   })
 
+  test("prices only the retained interval when the same model spans a dropped bucket", async () => {
+    message("dropped-bucket", "root", "same-model", 0, 1_000_000, "sub", 1000)
+    message("retained-bucket", "root", "same-model", 0, 1_000_000, "sub", 4_000_000)
+    const catalog = {
+      get: async (selection: Array<string>) => ({
+        selection,
+        models: { "same-model": price },
+        stale: false,
+        available: true,
+      }),
+    }
+    const { api, cleanup } = usage(catalog)
+    try {
+      const totals = await api.totals({ from: 0, to: 7_200_000, bar: "hour", tz: "UTC" })
+      expect(totals.rows.map((row) => row.t)).toEqual([0, 3_600_000])
+      expect(
+        await api.apiPricing({
+          scope: "range",
+          window: { from: 3_600_000, to: 4_000_000 },
+        }),
+      ).toMatchObject({ priced: 1, unpriced: 0 })
+    } finally {
+      api.close()
+      cleanup()
+    }
+  })
+
+  test("cold catalog failure returns recorded-fallback status instead of rejecting pricing", async () => {
+    message("cold", "root", "cold-cache-model", 0, 1_000_000)
+    const catalog = {
+      get: async (selection: Array<string>) => ({
+        selection,
+        models: {},
+        stale: false,
+        available: false,
+      }),
+    }
+    const { api, cleanup } = usage(catalog)
+    try {
+      expect(
+        await api.apiPricing({ ...rootRequest, models: ["openai/cold-cache-model"] }),
+      ).toMatchObject({
+        cost: 0,
+        priced: 0,
+        unpriced: 1,
+        eligible: 1,
+        unavailable: true,
+        models: [{ key: "openai/cold-cache-model", unpriced: 1 }],
+      })
+    } finally {
+      api.close()
+      cleanup()
+    }
+  })
+
   test("Other model and Other agent scopes share the configured rate snapshot", async () => {
     message("model", "root", "gpt-priced", 0, 1_000_000)
     message("agent", "child", "gpt-missing", 0, 1_000_000)
@@ -267,6 +322,79 @@ describe("server API pricing RPC", () => {
       api.close()
       cleanup()
       cleanCatalog()
+    }
+  })
+
+  test("returns provider-qualified partitions, with missing-rate and Other coverage kept distinct", async () => {
+    message("openai", "root", "same-id", 0, 1_000_000)
+    message("claude", "root", "same-id", 0, 1_000_000, "sub", 1000, "claude-agent")
+    message("missing", "root", "no-rate", 0, 1_000_000)
+    message("other", "root", "other", 0, 1_000_000, "sub", 1000, "claude-agent")
+    const catalog = {
+      get: async (selection: Array<string>) => ({
+        selection,
+        models: { "same-id": price },
+        stale: false,
+        available: true,
+      }),
+    }
+    const { api, cleanup } = usage(catalog)
+    try {
+      const result = await api.apiPricing({
+        ...rootRequest,
+        models: ["openai/same-id", "claude-agent/same-id", "other/other"],
+        other: true,
+      })
+      expect(result.models).toEqual([
+        {
+          key: "openai/same-id",
+          cost: 2,
+          priced: 1,
+          unpriced: 0,
+          unknownRoute: 0,
+        },
+        {
+          key: "claude-agent/same-id",
+          cost: 0,
+          priced: 0,
+          unpriced: 0,
+          unknownRoute: 1,
+        },
+        {
+          key: "other/other",
+          cost: 0,
+          priced: 0,
+          unpriced: 0,
+          unknownRoute: 0,
+        },
+        {
+          key: "other/__usage_explorer_overflow__",
+          cost: 0,
+          priced: 0,
+          unpriced: 1,
+          unknownRoute: 1,
+        },
+      ])
+      expect(result).toMatchObject({ priced: 1, unpriced: 1, unknownRoute: 2 })
+      const noOther = await api.apiPricing({
+        ...rootRequest,
+        models: ["openai/same-id"],
+      })
+      expect(noOther.models?.map((row) => row.key)).toEqual(["openai/same-id"])
+      const agentScope = await api.apiPricing({
+        ...rootRequest,
+        focus: { kind: "agent", agent: "root-agent" },
+        models: ["openai/same-id"],
+        other: true,
+      })
+      expect(agentScope).toMatchObject({ priced: 1, unpriced: 1, unknownRoute: 2 })
+      expect(agentScope.models?.map((row) => [row.key, row.priced, row.unpriced])).toEqual([
+        ["openai/same-id", 1, 0],
+        ["other/__usage_explorer_overflow__", 0, 1],
+      ])
+    } finally {
+      api.close()
+      cleanup()
     }
   })
 

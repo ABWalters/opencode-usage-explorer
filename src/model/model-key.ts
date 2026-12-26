@@ -11,4 +11,6 @@ export function modelOf(key: string, rate?: Rate): ModelInfo {
 
 /** The entry that stands for every model past the list bound. */
 export const OTHER_KEY = modelKey("other", "other")
-export const OTHER_MODEL = modelOf(OTHER_KEY)
+/** Pricing and exact parent-group identity for the synthetic overflow bucket only. */
+export const MODEL_OVERFLOW_KEY = modelKey("other", "__usage_explorer_overflow__")
+export const OTHER_MODEL = { ...modelOf(OTHER_KEY), other: true as const }

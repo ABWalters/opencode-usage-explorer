@@ -9,4 +9,4 @@ export const DEFAULT_GROUP: GroupBy = "model"
 
 /** A row's agent or model index: what the By agent and By model tables total by. */
 export const agentOf = (r: Slice) => r.a
-export const modelOf = (r: Slice) => r.m
+export const modelIndexOf = (r: Slice) => r.m

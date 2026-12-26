@@ -16,11 +16,19 @@ cost accumulated and which models and agents contributed.
    filters the other table.
 4. They can clear the day while keeping row focus, or clear row focus while
    keeping the day selection.
-5. When they select a session day for its Timeline, that detail is requested
+5. In cost mode, they can inspect a marked By model cell's recorded and
+   verified API-equivalent split. Model ranking, shares, hero and footer use
+   the same combined known-value basis; the chart and By agent remain recorded-only.
+   Cost info explains pending, partial and failed pricing without a separate hero
+   estimate line. This applies in desktop and standalone. Standalone keeps its
+   exact report and CLI recorded amounts separate; an omitted day is refetched
+   inside the clipped parent period before its exact cost is shown.
+6. When they select a session day for its Timeline, that detail is requested
    separately from the summary and slices, which share one database snapshot.
 
 ## Requirements
 
+- [`usage.subscription-api-estimate`](../specs/totals.md)
 - [`usage.group-control`](../specs/group-by.md)
 - [`usage.model-cross-filter`](../specs/group-by.md)
 - [`usage.model-day-select`](../specs/group-by.md)

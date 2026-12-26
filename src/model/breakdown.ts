@@ -1,6 +1,6 @@
 import { groupTotals } from "./buckets.ts"
 import type { GroupTotals } from "./buckets.ts"
-import { agentOf, modelOf } from "./group.ts"
+import { agentOf, modelIndexOf } from "./group.ts"
 import { both, focusKeep, shareOf } from "./model-view.ts"
 import type { Focus } from "./model-view.ts"
 import { rowTokens, rowValue } from "./rows.ts"
@@ -81,7 +81,7 @@ export function breakdownTables(
   const modelTable = table(
     rows.filter(both(focusKeep(focus, "agent"), keep)),
     sizes.models,
-    modelOf,
+    modelIndexOf,
   )
   const agentTable = table(
     rows.filter(both(focusKeep(focus, "model"), keep)),

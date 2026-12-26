@@ -3,7 +3,7 @@ import { UsageView } from "./panel.tsx"
 import type { UsageApi } from "../fleet/types.ts"
 import { TokenUsageRPC } from "../wire/contract.ts"
 import type { UsageRpc } from "../wire/contract.ts"
-import type { TotalsRequest } from "../wire/totals.ts"
+import type { StandaloneTotalsRequest } from "../standalone/contract.ts"
 import { StandaloneTotalsResponse } from "../standalone/contract.ts"
 import "./styles/index.css"
 import "./styles/standalone.css"
@@ -109,7 +109,7 @@ async function start() {
           TokenUsageRPC.methods.toolCallList.output.parse(body),
         ),
     }
-    const standaloneTotals = async (input: TotalsRequest) =>
+    const standaloneTotals = async (input: StandaloneTotalsRequest) =>
       StandaloneTotalsResponse.parse(await request("standaloneTotals", input))
     render(
       () => (

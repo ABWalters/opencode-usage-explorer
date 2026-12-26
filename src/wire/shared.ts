@@ -19,6 +19,8 @@ export const ModelInfo = z.object({
   id: str,
   /** OpenCode's listed rate, when it has one. */
   rate: z.optional(Rate),
+  /** True only for the synthetic overflow group, not a real provider/model with the same label. */
+  other: z.optional(z.literal(true)),
 })
 
 /** The most distinct models one response lists. */

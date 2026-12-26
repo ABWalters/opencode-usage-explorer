@@ -13,6 +13,14 @@ export const ApiPricing = z.object({
 })
 
 export type ApiPricing = z.infer<typeof ApiPricing>
+export const ApiPricingModelResult = z.object({
+  key: str,
+  cost: num,
+  priced: num,
+  unpriced: num,
+  unknownRoute: num,
+})
+export type ApiPricingModelResult = z.infer<typeof ApiPricingModelResult>
 
 const Window = z.object({ from: num, to: num }).check(withinWindow)
 const Focus = z.discriminatedUnion("kind", [
@@ -31,12 +39,16 @@ export const ApiPricingRequest = z.discriminatedUnion("scope", [
     scope: z.literal("range"),
     window: Window,
     focus: z.optional(Focus),
+    models: z.optional(list(str, 200)),
+    other: z.optional(z.boolean()),
   }),
   z.object({
     scope: z.literal("session"),
     rootId: str,
     window: z.optional(Window),
     focus: z.optional(Focus),
+    models: z.optional(list(str, 200)),
+    other: z.optional(z.boolean()),
   }),
 ])
 
@@ -47,7 +59,9 @@ export const ApiPricingResult = z.object({
   unknownRoute: num,
   eligible: num,
   stale: z.boolean(),
+  unavailable: z.optional(z.boolean()),
   fetchedAt: z.optional(num),
+  models: z.optional(list(ApiPricingModelResult, 201)),
 })
 
 export type ApiPricingRequest = z.infer<typeof ApiPricingRequest>

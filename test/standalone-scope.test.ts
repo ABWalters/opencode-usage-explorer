@@ -14,6 +14,7 @@ const data = {
   models: [
     { key: "provider/a", id: "a", provider: "provider" },
     { key: OTHER_KEY, id: "other", provider: "other" },
+    { key: OTHER_KEY, id: "other", provider: "other", other: true },
   ],
   agents: [
     { name: "worker", sessions: 1 },
@@ -26,8 +27,12 @@ const data = {
   standalone: {
     chart: { models: [], agents: [], rows: [] },
     model: {
-      totals: { tokens: 10, recordedUsd: 1 },
-      groups: [modelGroup("provider/a", 4, 0.4), modelGroup("provider/b", 6, 0.6)],
+      totals: { tokens: 11, recordedUsd: 1.1 },
+      groups: [
+        modelGroup("provider/a", 4, 0.4),
+        modelGroup("provider/b", 6, 0.6),
+        modelGroup(OTHER_KEY, 1, 0.1),
+      ],
     },
     agent: {
       totals: { tokens: 10, recordedUsd: 1 },
@@ -47,6 +52,10 @@ describe("standalone whole-period scope selection", () => {
       tokens: 4,
       recordedUsd: 0.4,
     })
+    expect(selectStandaloneScope(data, { kind: "model", index: 1 })).toMatchObject({
+      tokens: 1,
+      recordedUsd: 0.1,
+    })
     expect(selectStandaloneScope(data, { kind: "agent", index: 0 })).toMatchObject({
       tokens: 7,
       recordedUsd: 0.7,
@@ -58,7 +67,7 @@ describe("standalone whole-period scope selection", () => {
   })
 
   test("synthetic Other is the exact sum outside the displayed named set", () => {
-    expect(selectStandaloneScope(data, { kind: "model", index: 1 })).toEqual({
+    expect(selectStandaloneScope(data, { kind: "model", index: 2 })).toEqual({
       tokens: 6,
       recordedUsd: 0.6,
     })
@@ -69,6 +78,6 @@ describe("standalone whole-period scope selection", () => {
   })
 
   test("keeps the whole-period denominator when no group is selected", () => {
-    expect(selectStandaloneScope(data, null)).toEqual({ tokens: 10, recordedUsd: 1 })
+    expect(selectStandaloneScope(data, null)).toEqual({ tokens: 11, recordedUsd: 1.1 })
   })
 })

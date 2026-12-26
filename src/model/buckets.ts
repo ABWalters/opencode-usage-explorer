@@ -87,5 +87,5 @@ export function groupTotals(
     t.tokens += rowTokens(r)
     t.cost += r.cost
   }
-  return out.filter((t) => t.tokens > 0)
+  return out.filter((t) => t.tokens > 0 || t.cost > 0)
 }

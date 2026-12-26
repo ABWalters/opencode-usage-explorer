@@ -93,6 +93,103 @@
   color: var(--muted);
   font-size: 11px;
 }
+.tu .tu-model-price {
+  position: relative;
+  display: inline-block;
+  text-align: right;
+}
+.tu .tu-model-price-detail {
+  position: absolute;
+  z-index: 3;
+  bottom: calc(100% + 4px);
+  right: 0;
+  display: grid;
+  width: min(268px, calc(100vw - 32px));
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--bg);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--ink) 14%, transparent);
+  color: var(--ink);
+  text-align: left;
+  white-space: normal;
+  font-size: 13px;
+}
+.tu .tu-model-price-detail strong {
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 6px;
+}
+.tu .tu-model-price-detail > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tu .tu-model-price-detail > span:last-child {
+  display: block;
+  border-top: 1px solid var(--rule);
+  padding-top: 6px;
+  color: var(--muted);
+}
+.tu .tu-model-price sup,
+.tu .tu-cost-footer sup {
+  margin-left: 1px;
+  font-size: 10px;
+  font-weight: 700;
+}
+.tu .tu-model-price summary {
+  cursor: pointer;
+  list-style: none;
+}
+.tu .tu-model-price summary::-webkit-details-marker {
+  display: none;
+}
+.tu .tu-model-price summary:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: 2px;
+}
+.tu .tu-model-price summary:hover > span:first-child,
+.tu .tu-model-price[open] summary > span:first-child {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tu .tu-model-price summary small,
+.tu .tu-cost-footer small {
+  display: block;
+  font-size: 11px;
+  text-align: right;
+}
+.tu .tu-cost-footer {
+  display: inline-grid;
+  justify-items: end;
+}
+.tu .tu-cost-head,
+.tu .tu-agent-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.tu .tu-cost-head {
+  justify-content: flex-end;
+}
+.tu .tu-cost-tables {
+  table-layout: fixed;
+}
+.tu .tu-cost-tables .tu-col-name {
+  width: 40%;
+}
+.tu .tu-cost-tables .tu-col-tokens {
+  width: 8%;
+}
+.tu .tu-cost-tables .tu-col-share {
+  width: 16%;
+}
+.tu .tu-cost-tables .tu-col-wide {
+  width: 10%;
+}
+.tu .tu-cost-tables .tu-col-cost {
+  width: 16%;
+}
 
 @container (max-width: 640px) {
   .tu .tu-wide,
@@ -111,5 +208,29 @@
 @container (max-width: 640px) {
   .tu .tu-hint {
     display: none;
+  }
+}
+
+@container (max-width: 640px) {
+  .tu .tu-model-price summary small {
+    display: block;
+    margin: 0;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  .tu .tu-cost-tables .tu-col-name {
+    width: 32%;
+  }
+  .tu .tu-cost-tables .tu-col-tokens {
+    width: 16%;
+  }
+  .tu .tu-cost-tables .tu-col-share {
+    width: 27%;
+  }
+  .tu .tu-cost-tables .tu-col-wide {
+    width: 0;
+  }
+  .tu .tu-cost-tables .tu-col-cost {
+    width: 25%;
   }
 }

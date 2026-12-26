@@ -1,9 +1,24 @@
-import { createEffect, createSignal, on, onCleanup } from "solid-js"
+import { createEffect, createSignal, onCleanup } from "solid-js"
 import type { Accessor } from "solid-js"
 import type { ApiPricingRequest, ApiPricingResult } from "../../wire/api-pricing.ts"
 
-type Key = { server: string; request: ApiPricingRequest } | undefined
+type Key = { server: string; request: ApiPricingRequest; revision?: number } | undefined
 type Loaded = { key: string; result: ApiPricingResult }
+
+export const pricingKeyTag = (value: Key) => (value ? JSON.stringify(value) : undefined)
+
+/** A response can publish only while both its generation and complete key remain current. */
+export function createPricingGeneration() {
+  let current = 0
+  return {
+    advance: () => ++current,
+    matches: (id: number, tag: string, activeTag: string | undefined) =>
+      id === current && tag === activeTag,
+    cancel: () => {
+      current++
+    },
+  }
+}
 
 /** One estimate for the exact active scope. Results from an earlier key are never exposed. */
 export function useApiPricing(
@@ -13,15 +28,14 @@ export function useApiPricing(
   const [loaded, setLoaded] = createSignal<Loaded>()
   const [failed, setFailed] = createSignal<string>()
   const [pending, setPending] = createSignal(false)
-  let generation = 0
-  const currentKey = () => {
+  const generation = createPricingGeneration()
+  const currentKey = () => pricingKeyTag(key())
+  let activeTag: string | undefined
+  const run = (tag: string | undefined) => {
     const value = key()
-    return value ? JSON.stringify(value) : undefined
-  }
-  const run = () => {
-    const value = key()
-    const id = ++generation
-    const tag = currentKey()
+    const id = generation.advance()
+    activeTag = tag
+    setLoaded(undefined)
     setFailed(undefined)
     if (!value || !tag) {
       setPending(false)
@@ -30,14 +44,14 @@ export function useApiPricing(
     setPending(true)
     void fetch(value.server, value.request).then(
       (result) => {
-        if (id !== generation || tag !== currentKey()) {
+        if (!generation.matches(id, tag, currentKey())) {
           return
         }
         setLoaded({ key: tag, result })
         setPending(false)
       },
       (error: unknown) => {
-        if (id !== generation || tag !== currentKey()) {
+        if (!generation.matches(id, tag, currentKey())) {
           return
         }
         setFailed(error instanceof Error ? error.message : String(error))
@@ -45,9 +59,14 @@ export function useApiPricing(
       },
     )
   }
-  createEffect(on(key, run))
+  createEffect(() => {
+    const tag = currentKey()
+    if (tag !== activeTag) {
+      run(tag)
+    }
+  })
   onCleanup(() => {
-    generation++
+    generation.cancel()
   })
   const result = () => {
     const tag = currentKey()

@@ -118,6 +118,7 @@ if (!root) {
             [
               "info",
               "totals",
+              "apiPricing",
               "capacity",
               "sessions",
               "session",

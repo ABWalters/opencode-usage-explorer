@@ -219,6 +219,61 @@ test("Rune broker rejects malformed and oversized replies recoverably", async ()
   assert.match(String(large.payload.error), /too large/)
 })
 
+test("Rune broker forwards bounded model partitions and rejects malformed pricing input", async () => {
+  const bridge = await harness()
+  const result = {
+    cost: 1.25,
+    priced: 2,
+    unpriced: 0,
+    unknownRoute: 0,
+    eligible: 2,
+    stale: false,
+    models: [{ key: "openai/example", cost: 1.25, priced: 2, unpriced: 0, unknownRoute: 0 }],
+  }
+  bridge.setRpc(async () => ({ ok: true, status: 200, json: { output: result } }))
+  const scope = {
+    range: {
+      scope: "range",
+      window: { from: 100, to: 200 },
+      focus: { kind: "model", model: "openai/example" },
+      models: ["openai/example"],
+      other: true,
+    },
+    session: { scope: "session", rootId: "ses_fixture" },
+    malformed: { scope: "range" },
+    tooManyModels: {
+      scope: "range",
+      window: { from: 0, to: 1 },
+      models: Array(201).fill("openai/example"),
+    },
+    invalidOther: { scope: "range", window: { from: 0, to: 1 }, other: "yes" },
+  }
+  for (const [id, input] of Object.entries(scope)) {
+    bridge.message("embed-1", { type: "rpc", id, server: "local", method: "apiPricing", input })
+  }
+  await new Promise((resolve) => {
+    setTimeout(resolve, 0)
+  })
+  assert.deepEqual(structuredClone(bridge.rpcCalls), [
+    ["token-usage.data", "apiPricing", scope.range, { server: "local" }],
+    ["token-usage.data", "apiPricing", scope.session, { server: "local" }],
+  ])
+  for (const id of ["range", "session"]) {
+    const reply = bridge.replies.find((item) => item.payload.id === id)?.payload
+    assert.deepEqual(structuredClone(reply?.value), result)
+  }
+  assert.match(
+    String(bridge.replies.find((item) => item.payload.id === "malformed")?.payload.error),
+    /Invalid Usage Explorer request/,
+  )
+  for (const id of ["tooManyModels", "invalidOther"]) {
+    assert.match(
+      String(bridge.replies.find((item) => item.payload.id === id)?.payload.error),
+      /Invalid Usage Explorer request/,
+    )
+  }
+})
+
 test("pending embed is unique; close/reopen closes late allocation and retries", async () => {
   const bridge = await harness({ deferredCreate: true })
   bridge.render(true)

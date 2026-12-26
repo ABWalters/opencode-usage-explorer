@@ -5,6 +5,7 @@ const bundle = require("./bundle")
 const methods = new Set([
   "info",
   "totals",
+  "apiPricing",
   "capacity",
   "sessions",
   "session",
@@ -15,12 +16,71 @@ const methods = new Set([
 const MAX_REPLY = 1024 * 1024 - 1024
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value)
 
+const optionalNames = (names, max) =>
+  names === undefined ||
+  (Array.isArray(names) && names.length <= max && names.every((name) => typeof name === "string"))
+
+function validPriceInput(value) {
+  const validWindow = (window) =>
+    isRecord(window) && Number.isFinite(window.from) && Number.isFinite(window.to)
+  const { scope, window, focus, rootId } = value
+  if (
+    value.models !== undefined &&
+    (!Array.isArray(value.models) ||
+      value.models.length > 200 ||
+      !value.models.every(
+        (model) => typeof model === "string" && model.length > 0 && model.length <= 512,
+      ))
+  ) {
+    return false
+  }
+  if (value.other !== undefined && typeof value.other !== "boolean") {
+    return false
+  }
+  if (scope === "range") {
+    if (!validWindow(window)) {
+      return false
+    }
+  } else if (scope === "session") {
+    if (
+      typeof rootId !== "string" ||
+      rootId.length === 0 ||
+      rootId.length > 256 ||
+      (window !== undefined && !validWindow(window))
+    ) {
+      return false
+    }
+  } else {
+    return false
+  }
+  if (focus === undefined) {
+    return true
+  }
+  if (!isRecord(focus)) {
+    return false
+  }
+  if (focus.kind === "model") {
+    return typeof focus.model === "string"
+  }
+  if (focus.kind === "agent") {
+    return typeof focus.agent === "string"
+  }
+  return (
+    focus.kind === "other" &&
+    optionalNames(focus.namedModels, 200) &&
+    optionalNames(focus.namedAgents, 50)
+  )
+}
+
 function validInput(method, value) {
   if (!isRecord(value)) {
     return false
   }
   if (method === "info") {
     return Object.keys(value).length === 0
+  }
+  if (method === "apiPricing") {
+    return validPriceInput(value)
   }
   if (method === "capacity") {
     return value.force === undefined || typeof value.force === "boolean"

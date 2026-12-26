@@ -3,7 +3,7 @@ import type { Accessor } from "solid-js"
 import { bucketTotals } from "../../model/buckets.ts"
 
 import { niceMax } from "../../model/format.ts"
-import { modelOf } from "../../model/group.ts"
+import { modelIndexOf } from "../../model/group.ts"
 import type { GroupTotals } from "../../model/buckets.ts"
 import { rangeForPeriod } from "../../model/range.ts"
 import type { Range } from "../../model/range.ts"
@@ -15,9 +15,10 @@ import type { Slice } from "../../wire/totals.ts"
 import { unitToggle } from "../copy/unit.ts"
 import type { Ui } from "./ui.ts"
 import { agentColor, modelColor } from "../ui/model-color.ts"
+import { MODEL_OVERFLOW_KEY } from "../../model/model-key.ts"
 
 /** One agent or model as the table, chart and donut name it. */
-export type Entry = { name: string; sub?: string; color: string }
+export type Entry = { name: string; sub?: string; color: string; key?: string; other?: boolean }
 
 /**
  * Everything the Totals views draw, derived from one Totals load (which holds the period it was
@@ -43,7 +44,13 @@ export function createTotalsModel(data: Accessor<LoadedTotals>, ui: Ui) {
     })),
   )
   const models = createMemo<Array<Entry>>(() =>
-    data().models.map((m, i) => ({ name: m.id, sub: m.provider, color: modelColor(i) })),
+    data().models.map((m, i) => ({
+      name: m.other === true ? "Other models" : m.id,
+      sub: m.provider,
+      color: modelColor(i),
+      key: m.other === true ? MODEL_OVERFLOW_KEY : m.key,
+      other: m.other === true,
+    })),
   )
 
   const focus = () => ui.focus()
@@ -70,7 +77,14 @@ export function createTotalsModel(data: Accessor<LoadedTotals>, ui: Ui) {
 
   /** The chart: one bar per bar of the range, stacked by model. An agent focus narrows it. */
   const bars = createMemo(() =>
-    bucketTotals(rows(), rng(), metric(), models().length, modelOf, focusKeep(focus(), "agent")),
+    bucketTotals(
+      rows(),
+      rng(),
+      metric(),
+      models().length,
+      modelIndexOf,
+      focusKeep(focus(), "agent"),
+    ),
   )
   const max = createMemo(() => niceMax(Math.max(0, ...bars().map((b) => b.total))))
   const labelStep = () => Math.ceil(bars().length / (ui.narrow() ? 8 : 16))

@@ -14,9 +14,10 @@ export function FilterLine(props: {
   onClearDay: () => void
   focus?: { entry: Entry; round: boolean }
   onClearFocus: () => void
-  part: number
-  whole: number
+  part: number | null
+  whole: number | null
   metric: Metric
+  shareLabel?: string
   loading?: boolean
   scopePending?: boolean
   scopeUnavailable?: boolean
@@ -56,15 +57,23 @@ export function FilterLine(props: {
         </Show>
         <span class="tu-filter-share">
           <Show
-            when={!props.scopePending && !props.scopeUnavailable}
+            when={
+              !props.scopePending &&
+              !props.scopeUnavailable &&
+              props.part !== null &&
+              props.whole !== null
+            }
             fallback={
               props.scopePending
                 ? "Loading exact selected total…"
-                : "Exact selected total unavailable"
+                : props.scopeUnavailable
+                  ? "Exact selected total unavailable"
+                  : "—"
             }
           >
-            {format(props.part, props.metric)} of {format(props.whole, props.metric)} ·{" "}
-            <b>{percent(props.part, props.whole)}%</b> of the period
+            {format(props.part ?? 0, props.metric)} of {format(props.whole ?? 0, props.metric)} ·{" "}
+            <b>{percent(props.part ?? 0, props.whole ?? 0)}%</b>{" "}
+            {props.shareLabel ?? "of the period"}
           </Show>
         </span>
       </Show>

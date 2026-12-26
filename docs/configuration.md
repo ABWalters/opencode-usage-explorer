@@ -52,9 +52,14 @@ To see the file OpenCode uses, run `opencode debug paths` and look at `db`.
 
 ### `fillApiPricing`
 
-Set `"fillApiPricing": true` to see what eligible ChatGPT subscription usage would cost at
-standard API rates. The estimate is not a charge. It does not change recorded costs, charts, or
-rankings.
+Set `"fillApiPricing": true` to include eligible ChatGPT subscription usage at standard API rates
+in the Model view's Cost basis. This is an API-equivalent estimate, not a charge. Recorded costs
+remain intact. In Cost mode, Model ranking, shares, hero and footer use recorded cost plus available
+estimates; the chart and By agent stay recorded-only. The session Breakdown retains recorded costs.
+OpenCode records no OpenAI cache-write tokens, and GPT-5.6 and newer models charge for cache writes,
+so these estimates may be low.
+The standalone exact report, CLI text and JSON v1 recorded amounts also remain unchanged; any
+optional aggregate estimate is separate.
 
 ```json
 {
@@ -67,9 +72,14 @@ scope. Messages without a verifiable subscription route are not estimated. Claud
 count as unknown because persisted external login metadata does not establish whether the message
 used a subscription. Recognized subscription usage with no usable rate is shown as unpriced.
 
-The only pricing request is for public OpenAI rates from Models.dev. Usage Explorer requests rates
-for models discovered in the eligible scope, and it never sends usage, model selections, or
-credentials.
+The only external pricing request fetches public OpenAI rates from Models.dev. The local broker gets
+the requested range and bounded model keys so it can return per-model amounts. Usage content and
+credentials are never sent to Models.dev.
+
+Both Model and Agent tables keep Tokens second and Cost last in either unit. Marked Model Cost cells
+include a verified estimate. The desktop GUI and server plugin must be updated together because they
+share the versioned RPC contract. Standalone exact model×agent aggregates support the visible
+cross-filter independently of the bounded chart rows.
 
 ## How reads work
 

@@ -8,10 +8,8 @@ The usage total for a chosen period in Token usage, the period choices and how t
 
 ### Requirement: Optional subscription API estimate `usage.subscription-api-estimate`
 
-The system SHALL leave recorded cost unchanged and show a separate API-price estimate in the
-active totals or session scope only when `fillApiPricing` is enabled on that machine. It SHALL
-price each qualifying message before grouping. It SHALL distinguish priced and unpriced
-subscription messages from messages whose route could not be verified.
+When `fillApiPricing` is enabled on the selected machine, the Model view SHALL include verified
+subscription API-equivalent estimates in its Cost basis while preserving recorded costs.
 
 #### Scenario: Mixed routes on one model
 
@@ -43,6 +41,72 @@ subscription messages from messages whose route could not be verified.
 - **WHEN** the user opens a usage view
 - **THEN** no estimate is shown and no pricing request is made
 
+#### Scenario: One Model Cost column in either unit
+
+- **GIVEN** estimates are enabled and the Model table is shown in either Tokens or Cost mode
+- **WHEN** a model has at least one priced verified subscription message
+- **THEN** its single Cost column shows recorded cost plus that model's API-equivalent estimate,
+  marked with an asterisk and an accessible split disclosure
+- **AND** a model with no priced messages shows recorded cost or an unavailable marker, never a
+  fabricated zero-dollar estimate
+
+#### Scenario: Model Cost ranking and shares agree
+
+- **GIVEN** Cost mode has a mixture of recorded and priced model usage
+- **WHEN** the Model table and hero are shown
+- **THEN** Model ranking, shares, share strip, hero and footer use the same sum of recorded cost and
+  available priced estimates
+- **AND** a completely unpriced zero-cost row sorts last and has no percentage
+- **AND** pending, unavailable or disabled pricing uses recorded-cost fallback for that whole basis
+- **AND** the chart and By agent values and shares remain recorded-only
+
+#### Scenario: Pricing scope follows day and agent but not model-row focus
+
+- **GIVEN** a range, selected day, or active agent focus is shown
+- **WHEN** per-model estimates load
+- **THEN** one bounded request covers exactly that range/day and agent scope, including a real Other
+  agent/model bucket only when present
+- **AND** model focus picks its row from the shared result without narrowing or refetching estimates
+
+#### Scenario: Standalone model and agent cross-filtering
+
+- **GIVEN** standalone has uncapped recorded aggregates for displayed model and agent groups
+- **WHEN** subscription estimates are enabled in the Model view
+- **THEN** the Cost table, hero, rank and shares use recorded values plus available estimates for the
+  selected cross-filter
+- **AND** a real Other group and synthetic overflow group remain distinct
+- **AND** provider-qualified model identities remain distinct even when display labels match
+- **AND** the daily chart and By agent cost remain recorded-only
+
+#### Scenario: Standalone exact totals exceed the chart cap
+
+- **GIVEN** standalone omits older chart buckets or folds groups to keep chart data bounded
+- **WHEN** subscription estimates are enabled
+- **THEN** pricing uses uncapped model×agent recorded aggregates associated with the displayed parent
+  groups
+- **AND** chart omission does not truncate the exact Model Cost table or ranking
+- **AND** choosing an omitted day refetches only that clipped day within the parent period and
+  preserves its parent grouping
+
+#### Scenario: Standalone recorded report stays unchanged
+
+- **GIVEN** standalone pricing is enabled
+- **WHEN** the exact report or CLI report is shown
+- **THEN** recorded amounts in the report table, CLI text and JSON v1 remain unchanged
+- **AND** any optional aggregate estimate is separate from those recorded amounts
+- **AND** the filter comparison uses recorded sums for both numerator and denominator with a
+  consistent recorded-cost label
+
+#### Scenario: Pricing state is explained on demand
+
+- **GIVEN** pricing is pending, partially covered, unavailable or disabled
+- **WHEN** the user opens a Cost info control or a row amount
+- **THEN** the disclosure explains the recorded fallback or recorded/estimated split and excluded
+  usage as applicable
+- **AND** pending uses a loading indicator, while rate failure uses one warning icon at the hero Cost
+  surface and no warning banner
+- **AND** the Model hero has no separate raw-count estimate caption
+
 ### Requirement: Totals hero and stats `usage.totals-hero`
 
 The system SHALL show the total for the chosen period and unit as the hero, with the peak, active-bucket count and average of the period's bars.
@@ -52,6 +116,15 @@ The system SHALL show the total for the chosen period and unit as the hero, with
 - **GIVEN** the chosen period holds no usage
 - **WHEN** Totals is shown
 - **THEN** the panel shows an empty-range message naming the period instead of bars
+
+#### Scenario: Model Cost hero and recorded chart summary
+
+- **GIVEN** the Model view is in Cost mode
+- **WHEN** the chart and hero are shown
+- **THEN** the hero follows selected day, model and agent using the Model Cost basis
+- **AND** the daily chart bars and its centered recorded-total, daily-average and dated-peak figures
+  use recorded cost only
+- **AND** the chart keeps an accessible name without a visible chart heading
 
 ### Requirement: Unit toggle `usage.totals-unit-toggle`
 
@@ -69,6 +142,7 @@ The system SHALL show a labelled toggle right of the period pill in the hero tha
 - **WHEN** the toggle is shown
 - **THEN** it reads "Tokens" with its symbol
 - **AND** after one click it reads "Cost" with its symbol
+- **AND** both Model and Agent tables keep Tokens second and Cost last in either unit
 
 #### Scenario: Toggle beside the period
 

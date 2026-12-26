@@ -6,6 +6,8 @@ import { executeUsage, textReport, usageFailureMessage } from "../src/standalone
 import { DbError } from "../src/server/db/errors.ts"
 import { tree } from "./server-fixture.ts"
 import { withTempDir } from "./tmp-kit.ts"
+import { OTHER_AGENT_OVERFLOW_KEY } from "../src/model/agent-key.ts"
+import { MODEL_OVERFLOW_KEY } from "../src/model/model-key.ts"
 
 const row = (model: string, agent: string, tokens: number, cost: number) => ({
   q: 1,
@@ -74,7 +76,9 @@ describe("exact standalone reports", () => {
     expect(dashboard.omitted?.agent.totals.tokens).toBe(4100)
     expect(dashboard.omitted?.model.groups).toHaveLength(200)
     expect(dashboard.omitted?.agent.groups).toHaveLength(50)
-    expect(dashboard.omitted?.model.groups.some((group) => group.key === "other/other")).toBe(true)
+    expect(dashboard.omitted?.model.groups.some((group) => group.key === MODEL_OVERFLOW_KEY)).toBe(
+      true,
+    )
     expect(
       dashboard.omitted?.agent.groups.some(
         (group) => group.name === "Other agents" && group.key !== "other",
@@ -85,6 +89,15 @@ describe("exact standalone reports", () => {
     expect(dashboard.model.totals.tokens).toBe(2 * 4100)
     expect(dashboard.model.totals.recordedUsd).toBeCloseTo(2 * 4100 * 0.001)
     expect(dashboard.agent.totals).toEqual(dashboard.model.totals)
+    expect(dashboard.modelAgents.length).toBeLessThanOrEqual(200 * 50)
+    expect(dashboard.modelAgents.reduce((total, group) => total + group.tokens, 0)).toBe(
+      dashboard.model.totals.tokens,
+    )
+    expect(
+      dashboard.modelAgents.every(
+        (group) => group.model >= 0 && group.model < 200 && group.agent >= 0 && group.agent < 50,
+      ),
+    ).toBe(true)
   })
 
   test("reports a bucket omitted whole when it alone exceeds the chart slice cap", () => {
@@ -106,6 +119,56 @@ describe("exact standalone reports", () => {
     expect(dashboard.chart.rows).toHaveLength(0)
     expect(dashboard.omitted?.model.totals.tokens).toBe(groups.length)
     expect(dashboard.omitted?.agent.totals.recordedUsd).toBeCloseTo(groups.length * 0.001)
+  })
+
+  // covers: usage.subscription-api-estimate
+  test("keeps omitted-day aggregates keyed to parent groups and real Other identities", () => {
+    const dashboard = standaloneTotals(
+      {
+        groups: [
+          row("provider/kept", "agent-kept", 2, 0.02),
+          row("provider/overflow", "agent-overflow", 3, 0.03),
+          row("other/other", "other", 5, 0.05),
+        ],
+        sessions: [],
+      },
+      {
+        from: 0,
+        to: 24 * 60 * 60 * 1000,
+        bar: "day",
+        parentModelKeys: ["other/other", "provider/kept", MODEL_OVERFLOW_KEY],
+        parentAgentKeys: ["other", "agent-kept", OTHER_AGENT_OVERFLOW_KEY],
+      },
+    )
+    expect(dashboard.modelAgents).toEqual([
+      {
+        model: 1,
+        agent: 1,
+        tokens: 2,
+        input: 2,
+        output: 0,
+        cache: 0,
+        recordedUsd: 0.02,
+      },
+      {
+        model: 2,
+        agent: 2,
+        tokens: 3,
+        input: 3,
+        output: 0,
+        cache: 0,
+        recordedUsd: 0.03,
+      },
+      {
+        model: 0,
+        agent: 0,
+        tokens: 5,
+        input: 5,
+        output: 0,
+        cache: 0,
+        recordedUsd: 0.05,
+      },
+    ])
   })
 
   test("unexpected database worker errors are masked while operator errors stay clear", () => {

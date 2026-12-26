@@ -63,6 +63,8 @@ export function DayView(props: Props) {
       : undefined
   }
   const pricing = props.apiPricing(pricingRequest)
+  const pricingStatus = () =>
+    pricing.status() ?? (pricing.result()?.unavailable ? ("unavailable" as const) : undefined)
   return (
     <Show
       when={days().length > 1}
@@ -84,7 +86,7 @@ export function DayView(props: Props) {
               metric={props.metric}
               pricingEnabled={props.pricingEnabled}
               pricing={pricing.result()}
-              pricingStatus={pricing.status()}
+              pricingStatus={pricingStatus()}
             />
           )}
         </Show>

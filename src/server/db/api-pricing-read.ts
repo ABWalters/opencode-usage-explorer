@@ -16,6 +16,7 @@ type ApiPricingFocus =
 
 type ApiPricingGroup = {
   q: number
+  provider: string
   model: string
   agent: string
   amount: number
@@ -26,6 +27,7 @@ type ApiPricingGroup = {
 
 type UsageRow = {
   time: number
+  provider: string
   model: string
   agent: string
   input: number
@@ -54,11 +56,12 @@ export function readApiPricing(
   const pricing = new Map(models.map((model) => [model.id, model.pricing]))
   const grouped = new Map<string, ApiPricingGroup>()
   readRows(db, scope, (row) => {
-    const key = `${Math.floor(row.time / QUARTER)}\u0000${row.model}\u0000${row.agent}`
+    const key = `${Math.floor(row.time / QUARTER)}\u0000${row.provider}\u0000${row.model}\u0000${row.agent}`
     let group = grouped.get(key)
     if (!group) {
       group = {
         q: Math.floor(row.time / QUARTER),
+        provider: row.provider,
         model: row.model,
         agent: row.agent,
         amount: 0,
@@ -122,7 +125,8 @@ function readRows(db: Database, scope: ApiPricingScope, consume: (row: UsageRow)
   }
   const focusSql = focusParts.length ? ` AND ${focusParts.join(" AND ")}` : ""
   const usage = `
-    SELECT m.time_created AS time, json_extract(m.data, '$.model.id') AS model,
+    SELECT m.time_created AS time, json_extract(m.data, '$.model.providerID') AS provider,
+      json_extract(m.data, '$.model.id') AS model,
       coalesce(json_extract(m.data, '$.agent'), '') AS agent,
       __ROUTE__ AS route,
       ${tokenCount("$.tokens.input")} AS input,

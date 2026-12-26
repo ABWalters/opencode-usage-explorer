@@ -10,9 +10,6 @@ import type { PlotProps } from "./plot.tsx"
 export function Chart(props: PlotProps & { title: string; readout: JSX.Element }) {
   return (
     <section class="tu-chart" aria-label={props.title} data-loading={props.loading || undefined}>
-      <div class="tu-section-head">
-        <h2>{props.title}</h2>
-      </div>
       {props.readout}
       <Plot {...props} />
     </section>

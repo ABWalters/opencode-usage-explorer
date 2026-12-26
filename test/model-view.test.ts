@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { groupTotals } from "../src/model/buckets.ts"
-import { modelOf } from "../src/model/group.ts"
+import { modelIndexOf } from "../src/model/group.ts"
 import { HOUR } from "../src/shared/time.ts"
 import { rangeFor } from "../src/model/range.ts"
 import {
@@ -65,7 +65,7 @@ describe("selected-day totals", () => {
     const i = barIndex(week.buckets, at(10, 10, 9))
     const day = rowsIn(rows, week).filter(inBar(week.buckets, i))
     expect(day).toHaveLength(2)
-    expect(groupTotals(day, 2, modelOf).map((t) => t.tokens)).toEqual([100, 50])
+    expect(groupTotals(day, 2, modelIndexOf).map((t) => t.tokens)).toEqual([100, 50])
   })
   test("no selected bar keeps every row", () => {
     expect(rowsIn(rows, week).filter(inBar(week.buckets, null))).toHaveLength(3)

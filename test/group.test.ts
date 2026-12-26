@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { agentColor } from "../src/gui/ui/model-color.ts"
 import { bucketTotals, groupTotals } from "../src/model/buckets.ts"
-import { agentOf, modelOf } from "../src/model/group.ts"
+import { agentOf, modelIndexOf } from "../src/model/group.ts"
 import { rangeFor } from "../src/model/range.ts"
 import { rowsIn } from "../src/model/rows.ts"
 import { at, NOW, row } from "./fixtures.ts"
@@ -20,7 +20,7 @@ describe("bucketTotals", () => {
     const byAgent = bucketTotals(rows, r, "tokens", 2, agentOf)
     expect(byAgent.map((b) => b.total)).toEqual([1000, 150])
     expect(byAgent[1]?.parts).toEqual([100, 50])
-    expect(bucketTotals(rows, r, "tokens", 2, modelOf)[0]?.parts).toEqual([1000, 0])
+    expect(bucketTotals(rows, r, "tokens", 2, modelIndexOf)[0]?.parts).toEqual([1000, 0])
   })
   test("hourly bars and the cost metric", () => {
     const b = bucketTotals(rows, rangeFor("calendar", "day", NOW), "cost", 2, agentOf)
@@ -53,7 +53,7 @@ describe("groupTotals", () => {
     const [a, b] = groupTotals(some, 3, agentOf)
     expect(a).toMatchObject({ group: 2, tokens: 25, input: 11, output: 5, cache: 9, cost: 1.5 })
     expect(b).toBeUndefined()
-    expect(groupTotals(some, 2, modelOf).map((g) => g.group)).toEqual([0, 1])
+    expect(groupTotals(some, 2, modelIndexOf).map((g) => g.group)).toEqual([0, 1])
   })
 })
 

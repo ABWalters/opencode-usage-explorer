@@ -101,6 +101,7 @@ describe("API pricing database read", () => {
     expect(result).toEqual([
       {
         q: 0,
+        provider: "openai",
         model: "gpt-test",
         agent: "build",
         amount: 4,
@@ -110,6 +111,7 @@ describe("API pricing database read", () => {
       },
       {
         q: 0,
+        provider: "openai",
         model: "gpt-test",
         agent: "",
         amount: 0,
@@ -119,6 +121,7 @@ describe("API pricing database read", () => {
       },
       {
         q: 0,
+        provider: "openai",
         model: "other-model",
         agent: "",
         amount: 0,

@@ -12,6 +12,7 @@ import {
 } from "../src/model/breakdown.ts"
 import type { Day } from "../src/wire/session.ts"
 import type { Slice, Totals } from "../src/wire/totals.ts"
+import { modelCostRows, modelCostTotal, rankModelCost } from "../src/model/model-cost.ts"
 
 const DAY_1 = Date.UTC(2026, 11, 14)
 const DAY_2 = DAY_1 + 86_400_000
@@ -89,6 +90,32 @@ describe("the selected day", () => {
 })
 
 describe("breakdownTables", () => {
+  test("keeps recorded spend from zero-token groups in scoped totals and ranking", () => {
+    const scopedRows = [
+      slice({ m: 0, a: 0, t: DAY_1, cost: 1.5 }),
+      slice({ m: 1, a: 1, t: DAY_1, input: 10, cost: 2 }),
+      slice({ m: 2, a: 0, t: DAY_2 }),
+    ]
+    const t = breakdownTables(
+      scopedRows,
+      { models: 3, agents: 2 },
+      null,
+      "cost",
+      onSessionDay(DAY_1),
+    )
+    const ranked = rankModelCost(
+      modelCostRows(t.modelTable, ["p/zero-token", "p/regular", "p/empty"], undefined, false),
+    )
+
+    expect(t.modelTable.map((x) => x.group)).toEqual([1, 0])
+    expect(t.agentTable.map((x) => x.group)).toEqual([1, 0])
+    expect(t.modelSum.cost).toBe(3.5)
+    expect(t.agentSum.cost).toBe(3.5)
+    expect(totalOf(scopedRows.filter(onSessionDay(DAY_1)), "cost")).toBe(3.5)
+    expect(ranked.map((item) => item.amount)).toEqual([2, 1.5])
+    expect(modelCostTotal(ranked)).toBe(3.5)
+  })
+
   test("the whole session: the tables add up to the session's total", () => {
     const t = breakdownTables(rows, sizes, null, "cost", all)
     expect(t.modelSum.cost).toBe(totalOf(rows, "cost"))
