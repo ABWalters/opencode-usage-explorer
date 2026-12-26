@@ -102,7 +102,9 @@ describe("redactSecrets", () => {
     expect(redactSecrets(`echo ${gh}`)).toBe("echo ***")
     expect(redactSecrets("API_KEY=abc123 pnpm test")).toBe("API_KEY=*** pnpm test")
     expect(redactSecrets("op run --token 'tok en' -- x")).toBe("op run --token *** -- x")
-    expect(redactSecrets("export OPENAI=sk-synthetic-redacted-example")).toBe("export OPENAI=***")
+    expect(redactSecrets(`export OPENAI=sk-${"synthetic-".repeat(2)}payload`)).toBe(
+      "export OPENAI=***",
+    )
     expect(redactSecrets("git status --short")).toBe("git status --short")
     expect(redactSecrets("op read op://vault/item/field")).toBe("op read op://vault/item/field")
   })

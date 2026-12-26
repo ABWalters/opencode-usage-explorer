@@ -111,9 +111,9 @@ other time-range controls.
 
 ## UX / Interfaces
 
-Use the [approved Storyboard page](https://dev.example.com:9451/usage-explorer/open-presets-and-custom-range)
+Use the approved Storyboard page (open-presets-and-custom-range, served from a private dev host)
 as a layout and interaction reference. The source and notes are in
-`$WORKBENCH/scratch/usage-time-selector-board`. The mock combines
+a local scratch folder outside this repository (for example `scratch/usage-time-selector-board`). The mock combines
 quick rolling choices and a custom calendar editor with Apply/Cancel, a live
 summary and a visible 30-day correction. Its fixture is UTC and does not prove
 DST behavior. The [behavior spec](../specs/time-picker.md) defines the picker
@@ -162,7 +162,7 @@ Local implementation checks:
   applied the exact exclusive-end-adjusted request; the Next arrow woke at its
   eligibility deadline without an extra request and fetched only when clicked.
   At 420px the editor fit without horizontal overflow. Captures are in
-  `$WORKBENCH/scratch/usage-explorer-standalone-evidence/`.
+  a local scratch folder outside this repository (for example `scratch/usage-explorer-standalone-evidence/`).
 - The earlier PR CI check failed because of billing. No future CI result is
   assumed by these local checks.
 

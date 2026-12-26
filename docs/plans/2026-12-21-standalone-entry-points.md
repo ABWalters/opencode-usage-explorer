@@ -68,7 +68,7 @@ and API access to raw database rows, credentials or filesystem paths.
 ## UX / Interfaces
 
 The dashboard follows the approved handoff at
-`$WORKBENCH/scratch/usage-explorer-standalone-design/HANDOFF.md` and
+a local scratch folder outside this repository (for example `scratch/usage-explorer-standalone-design/HANDOFF.md`) and
 its Model and Session references. It must identify the active time scope and grouping,
 keep recorded cost distinct from optional estimates, and show empty, loading
 and failure states. A usage report must make its resolved dates and time zone
@@ -153,7 +153,7 @@ Done when:
   repeated midnight.
 - Synthetic-database CLI and server smoke checks passed. Model and Session
   screenshots at 1280×960, with an open session tile and selected detail tab,
-  are in `$WORKBENCH/scratch/usage-explorer-standalone-evidence/`.
+  are in a local scratch folder outside this repository (for example `scratch/usage-explorer-standalone-evidence/`).
   The CLI was run from that directory and the server used built assets resolved
   from the checkout.
 - The smoke data is synthetic. A live OpenCode database and interactive Rune

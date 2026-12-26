@@ -166,7 +166,7 @@ Done when:
   `bun test test/rate-catalog.test.ts` — passed: 12 tests, 59 assertions; no
   live service contacted.
 - The plan's Mermaid sequence is valid.
-  `node scripts/mermaid-check/check.mjs $HOME/.cache/wt/opencode-usage-explorer/models-dev-rates/docs/plans/2026-12-18-models-dev-rate-loader.md`
+  `node scripts/mermaid-check/check.mjs docs/plans/2026-12-18-models-dev-rate-loader.md`
   — passed: 1 block, 0 invalid.
 
 ## Outcome
