@@ -72,6 +72,14 @@ scope. Messages without a verifiable subscription route are not estimated. Claud
 count as unknown because persisted external login metadata does not establish whether the message
 used a subscription. Recognized subscription usage with no usable rate is shown as unpriced.
 
+OpenCode records OpenAI Fast mode as a model ID ending in `-fast`, such as `gpt-6-luna-fast`. Such
+a message is priced at its base model's rates times the single `priority` (Fast mode) factor that
+Models.dev lists for that base model. For `gpt-6-luna` that factor is 2, which matches OpenAI's
+published Fast prices. The factor scales every text rate of the base model: input, output, cached
+input and cache writes, in both the standard and long-context tiers (above 272,000 input tokens).
+The tier is still chosen from the unscaled token count. If Models.dev lists no such factor, the
+`-fast` message is shown as unpriced.
+
 The only external pricing request fetches public OpenAI rates from Models.dev. The local broker gets
 the requested range and bounded model keys so it can return per-model amounts. Usage content and
 credentials are never sent to Models.dev.

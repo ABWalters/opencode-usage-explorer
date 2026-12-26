@@ -193,6 +193,39 @@ describe("server API pricing RPC", () => {
     }
   })
 
+  test("prices a -fast variant from its base model at the Fast factor", async () => {
+    message("base", "root", "gpt-6-luna", 0, 1_000_000)
+    message("fast", "root", "gpt-6-luna-fast", 0, 1_000_000)
+    message("unfactored", "root", "gpt-unfactored-fast", 0, 1_000_000)
+    const lunaPrice = {
+      text: { input: { price: 0.1 }, output: { price: 0.5 } },
+      multipliers: [{ when: { service_tier: { equals: "priority" } }, factor: { text: 2 } }],
+    }
+    let selected: Array<string> = []
+    const catalog = {
+      get: async (selection: Array<string>) => {
+        selected = selection
+        return {
+          selection,
+          models: { "gpt-6-luna": lunaPrice, "gpt-unfactored": price },
+          stale: false,
+          available: true,
+        }
+      },
+    }
+    const { api, cleanup } = usage(catalog)
+    try {
+      const result = await api.apiPricing(rootRequest)
+      // Base $0.10 plus Fast $0.20 per 1M input tokens; the unfactored variant stays unpriced.
+      expect(result).toMatchObject({ eligible: 3, priced: 2, unpriced: 1 })
+      expect(result.cost).toBeCloseTo(0.3, 12)
+      expect([...selected].sort()).toEqual(["gpt-6-luna", "gpt-unfactored"])
+    } finally {
+      api.close()
+      cleanup()
+    }
+  })
+
   test("model discovery follows each requested range", async () => {
     message("early", "root", "early-unlisted-model", 0, 1_000_000, "sub", 1000)
     message("late", "root", "late-unlisted-model", 0, 1_000_000, "sub", 1_500_000)

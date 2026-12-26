@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { estimateApiCost } from "../src/model/api-pricing.ts"
+import { catalogIdOf, estimateApiCost, fastFactor, priceBasisOf } from "../src/model/api-pricing.ts"
 
 const tokens = {
   input: 1_000_000,
@@ -244,5 +244,102 @@ describe("API price estimates", () => {
         },
       }),
     ).toBe(4)
+  })
+})
+
+// models.dev lists the Fast (`priority`) factor per model; this is gpt-6-luna's entry, and its
+// rates match OpenAI's Fast mode prices for that model.
+const lunaFast = {
+  text: officialRates["gpt-6-luna"],
+  multipliers: [
+    { when: { service_tier: { equals: "priority" } }, factor: { text: 2 } },
+    { when: { service_tier: { equals: "flex" } }, factor: { text: 0.5 } },
+    { when: { not: { region: { equals: "global" } } }, factor: { text: 1.1 } },
+  ],
+}
+
+const fast = (tokens: Parameters<typeof estimateApiCost>[0]) => estimateApiCost(tokens, lunaFast, 2)
+
+describe("Fast mode variants", () => {
+  test("a -fast id is priced from its base id", () => {
+    expect(catalogIdOf("gpt-6-luna-fast")).toBe("gpt-6-luna")
+    expect(catalogIdOf("gpt-6-luna")).toBe("gpt-6-luna")
+    expect(catalogIdOf("-fast")).toBe("-fast")
+    expect(catalogIdOf("fast")).toBe("fast")
+  })
+
+  test("the Fast factor is the one priority multiplier on text", () => {
+    expect(fastFactor(lunaFast)).toBe(2)
+    expect(fastFactor({ text: officialRates["gpt-6-luna"] })).toBeUndefined()
+    expect(
+      fastFactor({
+        multipliers: [{ when: { service_tier: { equals: "flex" } }, factor: { text: 0.5 } }],
+      }),
+    ).toBeUndefined()
+    expect(
+      fastFactor({
+        multipliers: [
+          { when: { service_tier: { equals: "priority" } }, factor: { text: 2 } },
+          { when: { service_tier: { equals: "priority" } }, factor: { text: 3 } },
+        ],
+      }),
+    ).toBeUndefined()
+    expect(
+      fastFactor({
+        multipliers: [
+          {
+            when: { service_tier: { equals: "priority" }, date: { lt: "2027-03-01" } },
+            factor: { text: 2 },
+          },
+        ],
+      }),
+    ).toBeUndefined()
+    expect(
+      fastFactor({
+        multipliers: [{ when: { service_tier: { equals: "priority" } }, factor: { text: 0 } }],
+      }),
+    ).toBeUndefined()
+  })
+
+  test("base ids keep their rates, and -fast ids need the Fast factor", () => {
+    expect(priceBasisOf("gpt-6-luna", lunaFast)).toEqual({ pricing: lunaFast, multiplier: 1 })
+    expect(priceBasisOf("gpt-6-luna-fast", lunaFast)).toEqual({
+      pricing: lunaFast,
+      multiplier: 2,
+    })
+    expect(priceBasisOf("gpt-6-luna-fast", { text: officialRates["gpt-6-luna"] })).toEqual({
+      pricing: null,
+      multiplier: 1,
+    })
+    expect(priceBasisOf("gpt-6-luna-fast", undefined)).toEqual({ pricing: null, multiplier: 1 })
+  })
+
+  test("Fast amounts match OpenAI's Fast prices for gpt-6-luna", () => {
+    // Short context (up to 272,000 input tokens): input $0.20, output $1.00 per 1M tokens.
+    expect(
+      fast({ input: 200_000, output: 1_000_000, reasoning: 0, cacheRead: 0, cacheWrite: 0 }),
+    ).toBeCloseTo(1.04, 12)
+    // Cached input $0.02 per 1M tokens in short context.
+    expect(
+      fast({ input: 0, output: 0, reasoning: 0, cacheRead: 100_000, cacheWrite: 0 }),
+    ).toBeCloseTo(0.002, 12)
+    // Its two cache-write TTLs differ, so a nonzero write is refused, as at base rates.
+    expect(
+      fast({ input: 0, output: 0, reasoning: 0, cacheRead: 0, cacheWrite: 100_000 }),
+    ).toBeUndefined()
+    // Long context (input above 272,000 tokens): input $0.40, output $1.50 per 1M tokens.
+    expect(
+      fast({ input: 272_001, output: 1_000_000, reasoning: 0, cacheRead: 0, cacheWrite: 0 }),
+    ).toBeCloseTo(1.6088004, 12)
+    // The long-context tier is chosen by the unscaled count, and cached input stays in it.
+    expect(
+      fast({ input: 272_000, output: 0, reasoning: 0, cacheRead: 1_000_000, cacheWrite: 0 }),
+    ).toBeCloseTo(0.1488, 12)
+  })
+
+  test("without a Fast factor, a -fast variant stays unpriced", () => {
+    expect(
+      estimateApiCost(tokens, priceBasisOf("gpt-6-luna-fast", { text: lunaFast.text }).pricing),
+    ).toBeUndefined()
   })
 })

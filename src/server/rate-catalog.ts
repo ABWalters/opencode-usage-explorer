@@ -10,8 +10,8 @@ const RETRY_AFTER_MS = 60 * 1000
 const TIMEOUT_MS = 8 * 1000
 const MAX_BYTES = 1024 * 1024
 const MAX_RETAINED_IDS = 256
-const CACHE_FILE = "openai-v2.json"
-const CACHE_VERSION = 2
+const CACHE_FILE = "openai-v3.json"
+const CACHE_VERSION = 3
 
 type JsonValue = null | boolean | number | string | Array<JsonValue> | { [key: string]: JsonValue }
 type Pricing = { [key: string]: JsonValue }
@@ -96,7 +96,11 @@ function pricingOf(value: unknown): Pricing | null | undefined {
     }
     text[side] = selected
   }
-  return { text }
+  const pricing: Pricing = { text }
+  if (value.multipliers !== undefined && isJson(value.multipliers)) {
+    pricing.multipliers = value.multipliers
+  }
+  return pricing
 }
 
 /** An empty map with no prototype, so an id such as "constructor" is an ordinary key. */

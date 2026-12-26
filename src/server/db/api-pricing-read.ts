@@ -5,7 +5,8 @@ import { QUARTER } from "../../shared/time.ts"
 import { COUNTED_FROM, COUNTED_WHERE, tokenCount } from "./usage-sql.ts"
 import type { Range } from "./usage-sql.ts"
 
-export type ApiPricingModel = { id: string; pricing?: PricingObject | null }
+/** A recorded model id, its rates, and the factor a Fast mode variant applies to them. */
+export type ApiPricingModel = { id: string; pricing?: PricingObject | null; multiplier?: number }
 export type ApiPricingScope =
   | { range: Range; focus?: ApiPricingFocus }
   | { sessionIds: Array<string>; window?: { from: number; to: number }; focus?: ApiPricingFocus }
@@ -53,7 +54,7 @@ export function readApiPricing(
   models: Array<ApiPricingModel>,
   scope: ApiPricingScope,
 ): Array<ApiPricingGroup> {
-  const pricing = new Map(models.map((model) => [model.id, model.pricing]))
+  const byId = new Map(models.map((model) => [model.id, model]))
   const grouped = new Map<string, ApiPricingGroup>()
   readRows(db, scope, (row) => {
     const key = `${Math.floor(row.time / QUARTER)}\u0000${row.provider}\u0000${row.model}\u0000${row.agent}`
@@ -74,7 +75,8 @@ export function readApiPricing(
     if (row.route === "unknown") {
       group.unknownRoute++
     } else if (row.route === "subscription") {
-      const amount = estimateApiCost(tokensOf(row), pricing.get(row.model))
+      const model = byId.get(row.model)
+      const amount = estimateApiCost(tokensOf(row), model?.pricing, model?.multiplier)
       if (amount === undefined) {
         group.unpriced++
       } else {

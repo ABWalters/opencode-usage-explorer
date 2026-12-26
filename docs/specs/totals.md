@@ -107,6 +107,44 @@ subscription API-equivalent estimates in its Cost basis while preserving recorde
   surface and no warning banner
 - **AND** the Model hero has no separate raw-count estimate caption
 
+### Requirement: Fast mode API estimate `usage.fast-mode-estimate`
+
+OpenCode records OpenAI Fast mode as a model id with a `-fast` suffix, such as `gpt-6-luna-fast`.
+OpenAI calls the `priority` service tier Fast mode. The system SHALL price a `-fast` id at its base
+model's standard rates, multiplied by the single `priority` factor for text that models.dev lists
+for that base model. The system SHALL NOT assume a factor. A `-fast` id without such a factor SHALL
+stay unpriced.
+
+#### Scenario: Fast variant with a listed factor
+
+- **GIVEN** a verified subscription message recorded for `gpt-6-luna-fast`
+- **AND** models.dev lists one `priority` text factor of 2 for `gpt-6-luna`
+- **WHEN** the estimate is computed
+- **THEN** the message is priced at twice `gpt-6-luna` standard rates, which match OpenAI's Fast
+  prices for that model
+
+#### Scenario: Long context and cache rates scale with the factor
+
+- **GIVEN** a Fast message whose input, cached input and cache-write tokens total more than 272,000
+- **WHEN** the estimate is computed
+- **THEN** the base model's long-context rates are chosen from the unscaled total
+- **AND** the factor then multiplies the input, output, cache read and cache write rates it selected
+- **AND** a nonzero cache write is priced only when the base model has one write rate, as for
+  standard messages
+
+#### Scenario: No listed factor
+
+- **GIVEN** a `-fast` id whose base model has no single `priority` factor, or no catalog entry
+- **WHEN** the estimate is computed
+- **THEN** the message is counted as unpriced
+- **AND** it is never estimated at base rates
+
+#### Scenario: Other ids are unchanged
+
+- **GIVEN** a model id without the `-fast` suffix
+- **WHEN** the estimate is computed
+- **THEN** it is priced from its own catalog entry with no factor, as before
+
 ### Requirement: Totals hero and stats `usage.totals-hero`
 
 The system SHALL show the total for the chosen period and unit as the hero, with the peak, active-bucket count and average of the period's bars.

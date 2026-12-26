@@ -17,6 +17,7 @@ import { windowProblem } from "../shared/time.ts"
 import { parseRates } from "./rates.ts"
 import { rankSessions } from "./sessions.ts"
 import { foldTotals } from "./totals.ts"
+import { catalogIdOf, priceBasisOf } from "../model/api-pricing.ts"
 import { createRateCatalog } from "./rate-catalog.ts"
 import type { ApiPricingModel } from "./db/api-pricing-read.ts"
 import type { ApiPricingRequest, ApiPricingResult } from "../wire/api-pricing.ts"
@@ -115,7 +116,7 @@ export function createUsage(opts: UsageOptions) {
           : {}),
       }
     }
-    const snapshot = await catalog.get(discovered)
+    const snapshot = await catalog.get([...new Set(discovered.map(catalogIdOf))])
     if (!snapshot.available) {
       return {
         cost: 0,
@@ -132,9 +133,9 @@ export function createUsage(opts: UsageOptions) {
           : {}),
       }
     }
-    const models: Array<ApiPricingModel> = snapshot.selection.map((id) => ({
+    const models: Array<ApiPricingModel> = discovered.map((id) => ({
       id,
-      pricing: snapshot.models[id] ?? null,
+      ...priceBasisOf(id, snapshot.models[catalogIdOf(id)]),
     }))
     const groups = await read<typeof classification>("apiPricing", { request, models })
     return {

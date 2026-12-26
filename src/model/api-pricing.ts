@@ -91,8 +91,75 @@ function ratesFor(side: unknown, cache: boolean, context: number, writesUsed: bo
   return { price, cacheRead, cacheWrite }
 }
 
-/** Prices one message at standard global, non-batch text rates, or refuses ambiguity. */
-export function estimateApiCost(tokens: TokenUsage, pricing: PricingObject | null | undefined) {
+const FAST_SUFFIX = "-fast"
+
+/**
+ * OpenCode records OpenAI Fast mode as a `-fast` suffix on the base model id. That mode is the
+ * `priority` service tier, which OpenAI renamed Fast mode on 2026-07-30. The base id prices it.
+ */
+export function catalogIdOf(id: string): string {
+  return id.endsWith(FAST_SUFFIX) && id.length > FAST_SUFFIX.length
+    ? id.slice(0, -FAST_SUFFIX.length)
+    : id
+}
+
+const isPriorityOnly = (when: unknown) =>
+  isRecord(when) &&
+  Object.keys(when).length === 1 &&
+  isRecord(when.service_tier) &&
+  Object.keys(when.service_tier).length === 1 &&
+  when.service_tier.equals === "priority"
+
+/**
+ * The Fast mode factor for text rates: the single `priority` multiplier that models.dev lists for
+ * the model. Undefined when the model lists none, or more than one, so the variant stays unpriced.
+ */
+export function fastFactor(pricing: PricingObject | null | undefined): number | undefined {
+  const entries = pricing?.multipliers
+  if (!Array.isArray(entries)) {
+    return undefined
+  }
+  const factors: Array<unknown> = []
+  for (const entry of entries) {
+    if (isRecord(entry) && isPriorityOnly(entry.when)) {
+      factors.push(entry.factor)
+    }
+  }
+  const [only, ...rest] = factors
+  if (rest.length > 0 || !isRecord(only)) {
+    return undefined
+  }
+  const text = numeric(only.text)
+  return text !== undefined && text > 0 ? text : undefined
+}
+
+/**
+ * The pricing and multiplier for one recorded model id. A `-fast` id uses its base model's rates
+ * times the Fast factor; without that factor it has no pricing.
+ */
+export function priceBasisOf(
+  id: string,
+  catalogPricing: PricingObject | null | undefined,
+): { pricing: PricingObject | null; multiplier: number } {
+  if (catalogIdOf(id) === id) {
+    return { pricing: catalogPricing ?? null, multiplier: 1 }
+  }
+  const factor = fastFactor(catalogPricing)
+  return factor === undefined
+    ? { pricing: null, multiplier: 1 }
+    : { pricing: catalogPricing ?? null, multiplier: factor }
+}
+
+/**
+ * Prices one message at standard global, non-batch text rates, or refuses ambiguity. A Fast mode
+ * multiplier scales the whole amount: it applies to every text rate, so overrides and cache rates
+ * scale with the base rate, and the long-context tier is still chosen by the unscaled input count.
+ */
+export function estimateApiCost(
+  tokens: TokenUsage,
+  pricing: PricingObject | null | undefined,
+  multiplier = 1,
+) {
   if (!pricing || !isRecord(pricing.text) || !isRecord(pricing.text.input)) {
     return undefined
   }
@@ -120,5 +187,5 @@ export function estimateApiCost(tokens: TokenUsage, pricing: PricingObject | nul
     tokens.cacheRead * (input.cacheRead ?? 0) +
     tokens.cacheWrite * (input.cacheWrite ?? 0) +
     outputTokens * (output.price ?? 0)
-  return amount / 1_000_000
+  return (amount / 1_000_000) * multiplier
 }

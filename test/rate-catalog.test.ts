@@ -63,10 +63,10 @@ describe("OpenAI provider rate cache", () => {
 
     const first = await catalog.get(["unfamiliar"])
     expect(first).toMatchObject({ available: true, models: { unfamiliar: rate(2) } })
-    expect(readdirSync(cacheDir)).toEqual(["openai-v2.json"])
-    const saved = JSON.parse(readFileSync(join(cacheDir, "openai-v2.json"), "utf8"))
+    expect(readdirSync(cacheDir)).toEqual(["openai-v3.json"])
+    const saved = JSON.parse(readFileSync(join(cacheDir, "openai-v3.json"), "utf8"))
     expect(saved).toMatchObject({
-      version: 2,
+      version: 3,
       providerId: "openai",
       models: { unfamiliar: rate(2) },
     })
@@ -164,9 +164,9 @@ describe("OpenAI provider rate cache", () => {
     const oversizedDiskDir = join(dir, "oversized-disk")
     mkdirSync(oversizedDiskDir, { recursive: true })
     writeFileSync(
-      join(oversizedDiskDir, "openai-v2.json"),
+      join(oversizedDiskDir, "openai-v3.json"),
       JSON.stringify({
-        version: 2,
+        version: 3,
         providerId: "openai",
         models: { "disk-id": rate(2) },
         fetchedAt: T0,
@@ -208,7 +208,7 @@ describe("OpenAI provider rate cache", () => {
     expect(result.models[ids.at(-1)!]).toEqual(rate(1))
     expect(calls).toBe(1)
 
-    const cached = JSON.parse(readFileSync(join(cacheDir, "openai-v2.json"), "utf8"))
+    const cached = JSON.parse(readFileSync(join(cacheDir, "openai-v3.json"), "utf8"))
     expect(Object.keys(cached.models)).toHaveLength(256)
   })
 
@@ -216,9 +216,9 @@ describe("OpenAI provider rate cache", () => {
     const cacheDir = join(dir, "incomplete-etag")
     mkdirSync(cacheDir, { recursive: true })
     writeFileSync(
-      join(cacheDir, "openai-v2.json"),
+      join(cacheDir, "openai-v3.json"),
       JSON.stringify({
-        version: 2,
+        version: 3,
         providerId: "openai",
         models: { known: rate(1) },
         etag: '"cached"',
@@ -286,7 +286,7 @@ describe("OpenAI provider rate cache", () => {
       models: { present: rate(5), missing: null },
     })
     expect(calls).toBe(1)
-    const saved = JSON.parse(readFileSync(join(cacheDir, "openai-v2.json"), "utf8"))
+    const saved = JSON.parse(readFileSync(join(cacheDir, "openai-v3.json"), "utf8"))
     expect(saved.models).toMatchObject({ present: rate(5), missing: null })
 
     const reopened = createRateCatalog({
@@ -339,9 +339,9 @@ describe("OpenAI provider rate cache", () => {
     const cacheDir = join(dir, "partial-offline")
     mkdirSync(cacheDir, { recursive: true })
     writeFileSync(
-      join(cacheDir, "openai-v2.json"),
+      join(cacheDir, "openai-v3.json"),
       JSON.stringify({
-        version: 2,
+        version: 3,
         providerId: "openai",
         models: { covered: rate(6) },
         fetchedAt: T0,
@@ -478,7 +478,7 @@ describe("OpenAI provider rate cache", () => {
     await catalog.get(["initial"])
     const ids = Array.from({ length: 256 }, (_, i) => `${i}-${"x".repeat(5000)}`)
     await catalog.get(ids)
-    const bytes = readFileSync(join(cacheDir, "openai-v2.json"))
+    const bytes = readFileSync(join(cacheDir, "openai-v3.json"))
     expect(bytes.byteLength).toBeLessThanOrEqual(1024 * 1024)
     const saved = JSON.parse(bytes.toString())
     expect(Object.keys(saved.models).length).toBeLessThan(256)
@@ -495,9 +495,9 @@ describe("OpenAI provider rate cache", () => {
       const cacheDir = join(dir, `invalid-time-${index}`)
       mkdirSync(cacheDir, { recursive: true })
       writeFileSync(
-        join(cacheDir, "openai-v2.json"),
+        join(cacheDir, "openai-v3.json"),
         JSON.stringify({
-          version: 2,
+          version: 3,
           providerId: "openai",
           models: { known: rate(1) },
           ...metadata,
@@ -521,9 +521,9 @@ describe("OpenAI provider rate cache", () => {
     const cacheDir = join(dir, "rollback-reopen")
     mkdirSync(cacheDir, { recursive: true })
     writeFileSync(
-      join(cacheDir, "openai-v2.json"),
+      join(cacheDir, "openai-v3.json"),
       JSON.stringify({
-        version: 2,
+        version: 3,
         providerId: "openai",
         models: { known: rate(1) },
         etag: '"original"',
@@ -554,5 +554,24 @@ describe("OpenAI provider rate cache", () => {
     time = T0 + 24 * 60 * 60 * 1000
     expect(await catalog.get(["known"])).toMatchObject({ fetchedAt: T0, stale: false })
     expect(validators).toEqual([null, '"original"'])
+  })
+})
+
+describe("OpenAI provider rate multipliers", () => {
+  test("keeps the models.dev multiplier list with the rates it applies to", async () => {
+    const multipliers = [{ when: { service_tier: { equals: "priority" } }, factor: { text: 2 } }]
+    const cost = { text: { input: { price: 0.1 } }, multipliers }
+    const catalog = createRateCatalog({
+      cacheDir: join(dir, "multiplier-cache"),
+      now: () => T0,
+      fetch: (async () =>
+        reply({
+          id: "openai",
+          models: { "gpt-6-luna": { id: "gpt-6-luna", cost } },
+        })) as unknown as typeof fetch,
+    })
+    expect(await catalog.get(["gpt-6-luna"])).toMatchObject({
+      models: { "gpt-6-luna": { text: { input: { price: 0.1 } }, multipliers } },
+    })
   })
 })
