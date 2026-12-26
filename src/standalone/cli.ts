@@ -5,6 +5,7 @@ import { storeDir } from "../server/db/store/paths.ts"
 import { startStandaloneServer } from "./server.ts"
 import { executeCache } from "./cache-command.ts"
 import { executeSync } from "./sync-command.ts"
+import { executeDrivers } from "./drivers-command.ts"
 import { executeUsage } from "./usage-command.ts"
 import { executeSessions } from "./sessions-command.ts"
 import { executeSession } from "./session-command.ts"
@@ -34,6 +35,12 @@ const HELP = `Usage Explorer
     --limit N                 rows to print (default: 50)
     --no-sync                 read the store as it is, without refreshing it
     --tz, --database, --json  as for usage
+  usage-explorer drivers [--agent NAME] [--roots] [period] [options]
+    what drives usage: context sources, wake-ups, cache misses, tools and skills
+    --exclude-directory PREFIX  leave out sessions whose directory starts with PREFIX
+    --prices FILE             list prices per model, for USD estimates
+    --split DATE_TIME         also compare before and after this time
+    --last 7d, --this-week, --from/--to, --tz, --database, --json, --limit N
   usage-explorer sync [--check|--rebuild] [--database PATH]
   usage-explorer serve [--port PORT] [--database PATH] [--api-pricing]
   usage-explorer --help`
@@ -128,6 +135,7 @@ const STORE_COMMANDS: ReadonlySet<string> = new Set([
   "session",
   "cache",
   "sync",
+  "drivers",
 ])
 
 /** Runs one store command. The reports refresh the store first unless `--no-sync` is given. */
@@ -141,6 +149,8 @@ function storeCommand(command: string, args: Array<string>) {
       return executeSessions(args)
     case "session":
       return executeSession(args)
+    case "drivers":
+      return executeDrivers(args)
     default:
       return executeSync(args)
   }
