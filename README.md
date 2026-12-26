@@ -78,6 +78,7 @@ export PATH="/path/to/opencode-usage-explorer:$PATH"
 ./usage-explorer sessions --sort cost --last 30d
 ./usage-explorer session <id>
 ./usage-explorer cache --last 30d --by model
+./usage-explorer drivers --agent orchestrator --roots --prices prices.json
 ./usage-explorer sync --check
 ./usage-explorer serve
 ```

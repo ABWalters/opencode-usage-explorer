@@ -28,6 +28,7 @@ const SWITCHES: ReadonlySet<string> = new Set([
   "--no-sync",
   "--check",
   "--rebuild",
+  "--roots",
   "--api-pricing",
 ])
 

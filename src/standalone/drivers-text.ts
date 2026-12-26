@@ -1,0 +1,178 @@
+import { meanPrompt } from "../model/drivers-report/sums.ts"
+import type { Sum } from "../model/drivers-report/sums.ts"
+import type { DriversView } from "./drivers-command.ts"
+
+const n = (value: number) => Math.round(value).toLocaleString("en-US")
+const usd = (value: number) => `$${value.toFixed(2)}`
+const share = (part: number, whole: number) =>
+  whole === 0 ? "–" : `${((part / whole) * 100).toFixed(1)}%`
+
+type Named = Sum & { name: string }
+
+const SUM_HEAD = ["Requests", "Input", "Cache write", "Cache read", "Output+reasoning", "Est. USD"]
+const sumCells = (sum: Sum) => [
+  n(sum.requests),
+  n(sum.input),
+  n(sum.cacheWrite),
+  n(sum.cacheRead),
+  n(sum.output + sum.reasoning),
+  usd(sum.usd),
+]
+
+function table(title: string, head: Array<string>, rows: Array<Array<string>>, limit: number) {
+  const more = rows.length > limit ? [`(${rows.length - limit} more rows; see --limit)`] : []
+  return ["", title, head.join("\t"), ...rows.slice(0, limit).map((r) => r.join("\t")), ...more]
+}
+
+const sums = (title: string, label: string, rows: Array<Named>, total: number, limit: number) =>
+  table(
+    title,
+    [label, ...SUM_HEAD, "Share"],
+    rows.map((r) => [r.name, ...sumCells(r), share(r.usd, total)]),
+    limit,
+  )
+
+function headline(view: DriversView["split"], label: "before" | "after") {
+  const report = view?.[label]
+  if (!report) {
+    return []
+  }
+  const { total, sessions, turns } = report
+  return [
+    label,
+    n(sessions),
+    n(turns),
+    n(total.requests),
+    (total.requests / Math.max(1, turns)).toFixed(1),
+    n(meanPrompt(total)),
+    n(report.startingContext.median),
+    usd(total.usd),
+    usd(total.usd / Math.max(1, turns)),
+  ]
+}
+
+function scopeName({ agent, roots, excludedDirectory }: DriversView["scope"]): string {
+  return [
+    agent === null ? "all agents" : `agent ${agent}`,
+    roots ? "root sessions" : "root and child sessions",
+    ...(excludedDirectory === null ? [] : [`not under ${excludedDirectory}`]),
+  ].join(", ")
+}
+
+export function textDrivers(view: DriversView, limit: number): string {
+  const { total } = view
+  const all = total.usd
+  const lines = [
+    `Drivers · ${view.period.from} – ${view.period.to} · ${view.period.timeZone} · ${scopeName(view.scope)}`,
+    "Tokens are measured. USD is a list-price estimate from --prices, not a bill.",
+    "Splits of a prompt into sources are estimates, except the starting context.",
+    `Estimate check: the median request's estimated sources add up to ${n(view.estimateCoverage * 100)}% of its measured prompt.`,
+    "",
+    `Sessions ${n(view.sessions)} · turns ${n(view.turns)} · requests ${n(total.requests)} (${n(total.unpriced)} without a price)`,
+    `Input ${n(total.input)} · cache write ${n(total.cacheWrite)} · cache read ${n(total.cacheRead)} · output ${n(total.output)} · reasoning ${n(total.reasoning)}`,
+    `Est. ${usd(all)}: cache read ${share(total.cacheReadUsd, all)} · cache write ${share(total.cacheWriteUsd, all)} · output ${share(total.outputUsd, all)} · uncached input ${share(total.promptUsd - total.cacheReadUsd - total.cacheWriteUsd, all)}`,
+    `Mean prompt ${n(meanPrompt(total))} tokens · starting context median ${n(view.startingContext.median)} (${n(view.startingContext.sessions)} sessions) · compactions ${n(view.compactions.count)} (median prompt before ${n(view.compactions.medianPromptBefore)})`,
+    ...sums(
+      "All agents in the period",
+      "Agent",
+      view.agents,
+      view.agents.reduce((a, r) => a + r.usd, 0),
+      limit,
+    ),
+    ...sums("By model", "Model", view.models, all, limit),
+    ...table(
+      "What the cost goes on: prompt cost by source, plus output",
+      ["Source", "Prompt tokens", "Est. USD", "Share"],
+      [
+        ...view.sources.map((s) => ({ ...s, tokens: n(s.tokens) })),
+        { source: "output and reasoning", tokens: "–", usd: total.outputUsd },
+      ]
+        .sort((a, b) => b.usd - a.usd)
+        .map((s) => [s.source, s.tokens, usd(s.usd), share(s.usd, all)]),
+      limit,
+    ),
+    ...table(
+      "Turns by what woke the session (quiet: no tool call in the whole turn)",
+      ["Wake", "Turns", "Requests", "Est. USD", "Share", "Quiet turns", "Quiet USD"],
+      view.wakes.map((w) => [
+        w.name,
+        n(w.turns),
+        n(w.requests),
+        usd(w.usd),
+        share(w.usd, all),
+        n(w.quietTurns),
+        usd(w.quietUsd),
+      ]),
+      limit,
+    ),
+    ...sums("Requests by what they did", "Class", view.classes, all, limit),
+    ...sums("By prompt size", "Prompt", view.promptSizes, all, limit),
+    ...sums("By request number in its session", "Request no.", view.positions, all, limit),
+    ...sums("By session age at the request", "Age", view.ages, all, limit),
+    ...table(
+      "Cache misses (rule as in `cache`; extra USD is above a cache read, already in the totals)",
+      ["Reason · gap · turn woken by", "Misses", "Re-sent tokens", "Extra USD", "Share"],
+      view.misses.map((m) => [m.name, n(m.misses), n(m.resent), usd(m.usd), share(m.usd, all)]),
+      limit,
+    ),
+    ...table(
+      "Tools by tokens re-read in later prompts",
+      ["Tool", "Calls", "Failed", "Result chars", "Re-read tokens", "Est. USD", "Share"],
+      view.tools.map((t) => [
+        t.name,
+        n(t.calls),
+        n(t.failed),
+        n(t.resultChars),
+        n(t.carriedTokens),
+        usd(t.carriedUsd),
+        share(t.carriedUsd, all),
+      ]),
+      limit,
+    ),
+    ...table(
+      "Skills loaded",
+      ["Skill", "Loads", "Chars", "Re-read tokens", "Est. USD", "Share"],
+      view.skills.map((s) => [
+        s.id,
+        n(s.loads),
+        n(s.chars),
+        n(s.carriedTokens),
+        usd(s.carriedUsd),
+        share(s.carriedUsd, all),
+      ]),
+      limit,
+    ),
+    ...table(
+      "Largest sessions",
+      ["Session", "Requests", "Max prompt", "Age (h)", "Est. USD", "Share"],
+      view.topSessions.map((s) => [
+        s.id,
+        n(s.requests),
+        n(s.maxPrompt),
+        s.hours.toFixed(0),
+        usd(s.usd),
+        share(s.usd, all),
+      ]),
+      limit,
+    ),
+    ...(view.split
+      ? table(
+          `Before and after ${view.split.at}`,
+          [
+            "Side",
+            "Sessions",
+            "Turns",
+            "Requests",
+            "Requests/turn",
+            "Mean prompt",
+            "Median start",
+            "Est. USD",
+            "USD/turn",
+          ],
+          [headline(view.split, "before"), headline(view.split, "after")],
+          2,
+        )
+      : []),
+  ]
+  return `${lines.join("\n")}\n`
+}

@@ -9,5 +9,8 @@
 const TOKENS_PER_CHAR = 0.41
 const TOKENS_PER_CALL = 64
 
-export const estimateTokens = (chars: number) =>
-  Math.round(TOKENS_PER_CHAR * Math.max(0, chars) + TOKENS_PER_CALL)
+/** Tokens for `chars` characters of text, without the per-call share. Also used for prompt text. */
+export const estimateTextTokens = (chars: number) =>
+  Math.round(TOKENS_PER_CHAR * Math.max(0, chars))
+
+export const estimateTokens = (chars: number) => estimateTextTokens(chars) + TOKENS_PER_CALL
