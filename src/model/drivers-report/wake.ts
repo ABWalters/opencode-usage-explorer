@@ -1,4 +1,3 @@
-import type { Notice } from "../cache-rule.ts"
 import type { Entry, Request } from "./types.ts"
 
 /** The label of the turn this message starts, or undefined when it does not wake the model. */
@@ -10,22 +9,6 @@ export function wakeOf(entry: Entry): string | undefined {
     return entry.source === "" ? "notice" : `notice: ${entry.source}`
   }
   return undefined
-}
-
-/** The same message as the cache-miss rule names it. */
-export function noticeOf(entry: Entry): Notice {
-  switch (entry.type) {
-    case "compaction":
-      return "compaction"
-    case "model-switched":
-      return "model"
-    case "system":
-      return "instructions"
-    case "user":
-      return "user"
-    default:
-      return entry.source === "subagent" ? "subagent" : "background"
-  }
 }
 
 const CLASSES: Array<[string, RegExp]> = [

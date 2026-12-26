@@ -121,6 +121,40 @@ async function report(extra: Array<string> = []) {
   return { ...out, view: JSON.parse(out.stdout) as DriversView }
 }
 
+/** A synthetic database built by `build`, in a temp directory that the test cleans up. */
+function sourceWith(build: (db: Database) => void): string {
+  const temp = withTempDir("usage-drivers-miss-")
+  cleanups.push(temp.cleanup)
+  const source = join(temp.dir, "opencode.db")
+  const db = createSourceDb(source)
+  build(db)
+  db.close()
+  return source
+}
+
+/** A request that re-sends its whole prompt, so the cache rule can judge it a miss. */
+const cached = (start: number, cacheWrite: number) => ({
+  start,
+  input: 0,
+  cacheRead: 0,
+  cacheWrite,
+  agent: "lead",
+})
+
+async function missReport(source: string) {
+  const out = await run([
+    "--database",
+    source,
+    "--from",
+    "2026-12-19",
+    "--to",
+    "2026-12-21",
+    "--json",
+  ])
+  expect(out.stderr).toBe("")
+  return { view: JSON.parse(out.stdout) as DriversView }
+}
+
 const named = <T extends { name: string }>(rows: Array<T>, name: string) =>
   rows.find((row) => row.name === name)
 
@@ -202,6 +236,30 @@ describe("drivers", () => {
     expect(view.split?.before.total.requests).toBe(2)
     expect(view.split?.after.total.requests).toBe(2)
     expect(stdout).not.toContain(SECRET)
+  })
+
+  test("measures a miss's gap from the last request with a prompt", async () => {
+    const source = sourceWith((db) => {
+      addSession(db, "gap", { created: at(130) })
+      addRequest(db, "gap", 1, cached(at(120), 20_000))
+      addRequest(db, "gap", 2, { start: at(60), input: 0, cacheRead: 0, cacheWrite: 0 })
+      addRequest(db, "gap", 3, cached(at(59), 20_000))
+    })
+
+    const { view } = await missReport(source)
+    expect(view.misses.map((m) => m.name)).toEqual(["idle · gap >1h · first message"])
+  })
+
+  test("takes a system message as a miss notice only when it says the instructions changed", async () => {
+    const source = sourceWith((db) => {
+      addSession(db, "notice", { created: at(70) })
+      addRequest(db, "notice", 1, cached(at(60), 20_000))
+      addMessage(db, "notice", 2, "system", at(59), { text: "rules" })
+      addRequest(db, "notice", 3, cached(at(58), 20_000))
+    })
+
+    const { view } = await missReport(source)
+    expect(view.misses.map((m) => m.name)).toEqual(["unexplained · gap <5m · first message"])
   })
 
   test("counts requests of a model without a price, and rejects a bad price file", async () => {

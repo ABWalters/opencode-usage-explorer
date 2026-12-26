@@ -3,6 +3,8 @@
  * that entered the context between them. Pure data; the reader decodes the database.
  */
 
+import type { Notice } from "../cache-rule.ts"
+
 export type ToolUse = {
   /** The tool, with the binary for `shell` and the first nested tool for `execute`. */
   name: string
@@ -39,6 +41,8 @@ export type Entry = {
   type: "user" | "synthetic" | "system" | "compaction" | "model-switched"
   /** `metadata.source`, or the `[tag]` a notice starts with, or "". */
   source: string
+  /** What the cache-miss rule takes from this message, or null when it is not evidence. */
+  notice: Notice | null
   chars: number
   /** Skills attached to the message. */
   skills: Array<{ id: string; chars: number }>

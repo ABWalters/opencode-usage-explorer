@@ -1,12 +1,12 @@
 import { judgeSession } from "../cache-rule.ts"
-import type { Item, Notice } from "../cache-rule.ts"
+import type { Item } from "../cache-rule.ts"
 import { DAY, HOUR, MINUTE } from "../../shared/time.ts"
 import { createContext, START } from "./context.ts"
 import { costOf, missCostOf, promptOf } from "./prices.ts"
 import type { Cost, Prices } from "./prices.ts"
 import { addRequest, at, band, emptySum, median, mergeSum } from "./sums.ts"
 import type { Sum } from "./sums.ts"
-import { classOf, noticeOf, wakeOf } from "./wake.ts"
+import { classOf, wakeOf } from "./wake.ts"
 import type { Entry, Request, Session } from "./types.ts"
 
 const PROMPT_BANDS: Array<[number, string]> = [
@@ -149,11 +149,11 @@ function countAttached(totals: Totals, entry: Entry) {
 
 /** The cache-miss rule's view of a session, so this report counts misses as `cache` does. */
 function judgments(session: Session) {
-  const items: Array<Item> = session.items.map((item, seq) => {
+  const items = session.items.flatMap((item, seq): Array<Item> => {
     if (item.kind === "request") {
-      return { kind: "turn", seq, turn: item }
+      return [{ kind: "turn", seq, turn: item }]
     }
-    return { kind: "notice", seq, notice: noticeOf(item) satisfies Notice }
+    return item.notice === null ? [] : [{ kind: "notice", seq, notice: item.notice }]
   })
   return new Map(judgeSession(items, session.parent !== null).map((judged) => [judged.seq, judged]))
 }
@@ -219,6 +219,8 @@ function addSession(totals: Totals, session: Session, scope: Scope) {
     position++
     const prompt = promptOf(item)
     const { shares, coverage } = context.compose(prompt)
+    // Quiet means no tool call in the whole turn, so every request counts here, not only those in scope.
+    turn.quiet &&= item.tools.length === 0
     const inScope =
       item.start >= scope.from &&
       item.start <= scope.to &&
@@ -237,7 +239,6 @@ function addSession(totals: Totals, session: Session, scope: Scope) {
       ]) {
         addRequest(sum, item, cost)
       }
-      turn.quiet &&= item.tools.length === 0
       own.maxPrompt = Math.max(own.maxPrompt, prompt)
       own.hours = (item.start - born) / HOUR
       if (position === 1) {
@@ -259,7 +260,10 @@ function addSession(totals: Totals, session: Session, scope: Scope) {
         miss.usd += missCostOf(scope.prices, item, judgment.resent)
       }
     }
-    previous = item
+    // A request with no prompt is not judged, so it cannot be the previous request of a miss.
+    if (prompt > 0) {
+      previous = item
+    }
     lastPrompt = prompt
     context.request(item)
   }

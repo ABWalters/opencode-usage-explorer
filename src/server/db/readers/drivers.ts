@@ -1,4 +1,5 @@
 import type { Database } from "bun:sqlite"
+import type { Notice } from "../../../model/cache-rule.ts"
 import { shellGroup } from "../../../model/tools/shell-group.ts"
 import { isRecord } from "../../../shared/record.ts"
 import type {
@@ -109,13 +110,36 @@ function requestOf(
 /** A notice's `[tag]`, which names its sender when its metadata does not. No other text is kept. */
 const TAG = /^\[([a-z][a-z -]{0,30})\]/
 
+/**
+ * The notice a message gives the cache-miss rule, or null. The same mapping as the store's
+ * `NOTICE` SQL, so both reports judge misses from the same evidence.
+ */
+function noticeOf(type: Entry["type"], metadata: Record<string, unknown>): Notice | null {
+  switch (type) {
+    case "compaction":
+      return "compaction"
+    case "model-switched":
+      return "model"
+    case "user":
+      return "user"
+    case "system":
+      return text(metadata.notice) === "instructions" ? "instructions" : null
+    case "synthetic": {
+      const source = text(metadata.source)
+      return source === "subagent" ? "subagent" : source === "shell" ? "background" : null
+    }
+  }
+}
+
 function entryOf(type: Entry["type"], at: number, data: Record<string, unknown>): Entry {
   const body = type === "compaction" ? text(data.summary) : text(data.text)
+  const metadata = record(data.metadata)
   return {
     kind: "entry",
     at,
     type,
-    source: text(record(data.metadata).source) || (TAG.exec(body)?.[1] ?? ""),
+    source: text(metadata.source) || (TAG.exec(body)?.[1] ?? ""),
+    notice: noticeOf(type, metadata),
     chars: body.length,
     skills: list(data.skills).map((s) => ({
       id: text(s.id) || text(s.name),
