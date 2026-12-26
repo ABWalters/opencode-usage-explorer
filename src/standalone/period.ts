@@ -1,8 +1,8 @@
 import { DAY } from "../shared/time.ts"
 import { zoneOf } from "../model/zone.ts"
 
-type PeriodKind = "last" | "this-week" | "dates"
-type ResolvedPeriod = {
+type PeriodKind = "last" | "this-week" | "dates" | "all"
+export type ResolvedPeriod = {
   from: number
   to: number
   fromDate: string
@@ -48,7 +48,8 @@ function localParts(ms: number, timeZone: string) {
   return Object.fromEntries(parts.map(({ type, value }) => [type, value]))
 }
 
-function dateAt(ms: number, timeZone: string): string {
+/** The local calendar date of an instant in a zone, as YYYY-MM-DD. */
+export function dateAt(ms: number, timeZone: string): string {
   const values = localParts(ms, timeZone)
   return `${values.year}-${values.month}-${values.day}`
 }
@@ -153,6 +154,10 @@ function zoneNamed(name: string | undefined) {
   }
 }
 
+/**
+ * `maxDays` is the longest period allowed, in days; the usage command keeps 30. `all` covers
+ * every date from the start of history (the caller narrows its start to the store's first row).
+ */
 export function resolvePeriod(
   input: {
     last?: string
@@ -160,16 +165,20 @@ export function resolvePeriod(
     from?: string
     to?: string
     tz?: string
+    all?: boolean
   },
   now = Date.now(),
+  maxDays = 30,
 ): ResolvedPeriod {
   const selected =
     Number(input.last !== undefined) +
     Number(input.thisWeek) +
-    Number(input.from !== undefined || input.to !== undefined)
+    Number(input.from !== undefined || input.to !== undefined) +
+    Number(input.all === true)
   if (selected > 1 || (input.from === undefined) !== (input.to === undefined)) {
+    const last = Number.isFinite(maxDays) ? `<1d..${maxDays}d>` : "<Nd>"
     throw new UsageArgumentError(
-      "Choose one period: --last <1d..30d>, --this-week, or both --from and --to.",
+      `Choose one period: --last ${last}, --this-week, --all, or both --from and --to.`,
     )
   }
   const zone = zoneNamed(input.tz)
@@ -198,16 +207,24 @@ export function resolvePeriod(
     ].join("-")
     from = startOfDate(mondayDate, zone)
     kind = "this-week"
+  } else if (input.all) {
+    from = 0
+    kind = "all"
   } else {
-    const match = /^(?:([1-9]|[12]\d|30))d$/.exec(input.last ?? "7d")
-    if (!match) {
-      throw new UsageArgumentError("--last must be a whole-day duration from 1d through 30d.")
+    const match = /^([1-9]\d*)d$/.exec(input.last ?? "7d")
+    const days = match ? Number(match[1]) : 0
+    if (!match || days > maxDays) {
+      throw new UsageArgumentError(
+        Number.isFinite(maxDays)
+          ? `--last must be a whole-day duration from 1d through ${maxDays}d.`
+          : "--last must be a whole-day duration, such as 7d.",
+      )
     }
-    from = now - Number(match[1]) * DAY
+    from = now - days * DAY
     kind = "last"
   }
-  if (to < from || to - from > 30 * DAY) {
-    throw new UsageArgumentError("The requested period exceeds the 30-day usage limit.")
+  if (to < from || to - from > maxDays * DAY) {
+    throw new UsageArgumentError(`The requested period exceeds the ${maxDays}-day usage limit.`)
   }
   return {
     from,

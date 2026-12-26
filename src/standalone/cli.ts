@@ -1,9 +1,12 @@
-import { resolve, isAbsolute } from "node:path"
 import { resolveConfig } from "../server/options.ts"
+import { databaseOption } from "./database-option.ts"
 import { DbError } from "../server/db/errors.ts"
 import { createUsage } from "../server/usage.ts"
 import { UsageArgumentError, resolvePeriod } from "./period.ts"
 import { startStandaloneServer } from "./server.ts"
+import { executeCache } from "./cache-command.ts"
+import { executeSync } from "./sync-command.ts"
+import { StoreError } from "../server/db/store/sync.ts"
 import { formatRecordedUsd } from "./usd.ts"
 import type { ReportGroupBy } from "../server/report.ts"
 
@@ -18,6 +21,13 @@ const HELP = `Usage Explorer
     --database PATH           OpenCode database (relative paths use the current directory)
     --json                    write the versioned JSON report to stdout
     --api-pricing             opt in to a separate API-price estimate
+  usage-explorer cache [--by model|agent|session|trigger] [period] [options]
+    --last 7d                 rolling days ending now (default: 7d; any length)
+    --this-week, --from/--to  as for usage; --all covers the whole store
+    --limit N                 rows to print (default: 50)
+    --no-sync                 read the store as it is, without refreshing it
+    --tz, --database, --json  as for usage
+  usage-explorer sync [--check|--rebuild] [--database PATH]
   usage-explorer serve [--port PORT] [--database PATH] [--api-pricing]
   usage-explorer --help`
 
@@ -130,16 +140,6 @@ export function parseUsageArgs(args: Array<string>): UsageArgs {
     )
   }
   return result
-}
-
-function databaseOption(path: string | undefined) {
-  if (!path) {
-    return undefined
-  }
-  if (path === "~" || path.startsWith("~/") || isAbsolute(path)) {
-    return path
-  }
-  return resolve(path)
 }
 
 function parseServeArgs(args: Array<string>) {
@@ -284,6 +284,17 @@ export function usageFailureMessage(error: unknown): string {
   return "Could not read OpenCode usage."
 }
 
+/** Store commands: a data failure is exit 1; the message says what the user can do. */
+function storeFailureMessage(error: unknown): string {
+  if (error instanceof UsageArgumentError || error instanceof StoreError) {
+    return error.message
+  }
+  if (error instanceof DbError) {
+    return usageFailureMessage(error)
+  }
+  return "Could not read or update the usage store."
+}
+
 export async function runCli(
   args: Array<string> = process.argv.slice(2),
   output = {
@@ -336,6 +347,20 @@ export async function runCli(
         `${error instanceof Error ? error.message : "Could not start Usage Explorer."}\n`,
       )
       return exitCode
+    }
+  }
+  if (command === "cache" || command === "sync") {
+    try {
+      if (rest.includes("--help") || rest.includes("-h")) {
+        output.stdout(`${HELP}\n`)
+        return 0
+      }
+      const report = command === "cache" ? await executeCache(rest) : await executeSync(rest)
+      output.stdout(report.stdout)
+      return report.exitCode
+    } catch (error) {
+      output.stderr(`${storeFailureMessage(error)}\n`)
+      return error instanceof UsageArgumentError ? 2 : 1
     }
   }
   output.stderr(`Unknown command "${command}".\n`)

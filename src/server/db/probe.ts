@@ -12,6 +12,15 @@ const NEEDED: Record<string, Array<string>> = {
   session_part: ["message_id", "type", "data"],
 }
 
+/**
+ * What the CLI store reads on top of the plugin's columns. The plugin never reads these, so they
+ * are checked only when the store opens a source; the plugin's own check is unchanged.
+ */
+const STORE_NEEDED: Record<string, Array<string>> = {
+  session_message: ["seq"],
+  session_part: ["session_id", "time_updated"],
+}
+
 /** The usage fields of an assistant message, as the SQL reads them from `data`. */
 const num = z.number()
 const UsageFields = z.object({
@@ -26,9 +35,9 @@ const UsageFields = z.object({
 })
 
 /** What the database lacks, as short phrases such as `column session_message.data`. */
-function missingFrom(db: Database): Array<string> {
+function missingFrom(db: Database, needed: Record<string, Array<string>>): Array<string> {
   const missing: Array<string> = []
-  for (const [table, columns] of Object.entries(NEEDED)) {
+  for (const [table, columns] of Object.entries(needed)) {
     const have = new Set(
       (db.query(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>).map((c) => c.name),
     )
@@ -75,17 +84,29 @@ function undecodableField(db: Database): string | undefined {
 
 /** Throws the one `unsupported-schema` error when the database lacks something the SQL reads. */
 export function assertSupported(db: Database): void {
-  const missing = missingFrom(db)
+  const missing = missingFrom(db, NEEDED)
   if (missing.length === 0) {
     const field = undecodableField(db)
     if (field) {
       missing.push(field)
     }
   }
-  if (missing.length === 0) {
-    return
+  if (missing.length > 0) {
+    throw unsupportedError(missing)
   }
-  throw new DbError(
+}
+
+/** The plugin's check, plus the columns only the CLI store reads. Used when the store opens. */
+export function assertStoreSupported(db: Database): void {
+  assertSupported(db)
+  const missing = missingFrom(db, STORE_NEEDED)
+  if (missing.length > 0) {
+    throw unsupportedError(missing)
+  }
+}
+
+function unsupportedError(missing: Array<string>): DbError {
+  return new DbError(
     "unsupported-schema",
     `This OpenCode version is not supported: ${missing.join(", ")} missing. ` +
       "Update OpenCode or the plugin.",

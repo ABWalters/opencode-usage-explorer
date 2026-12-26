@@ -3,6 +3,7 @@ const TESTED_OPENCODE = "2.4.2"
 
 type DbErrorCode =
   | "unsupported-schema"
+  | "source-damaged"
   | "invalid-config"
   | "database-missing"
   | "window-too-large"
