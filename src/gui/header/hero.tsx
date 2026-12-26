@@ -1,6 +1,6 @@
 import { Show } from "solid-js"
 import { format } from "../../model/format.ts"
-import { backToNow } from "../../model/period.ts"
+import { backToNow, isStepped } from "../../model/period.ts"
 import type { Period } from "../../model/period.ts"
 import type { Metric } from "../../model/unit.ts"
 import type { ApiPricingResult } from "../../wire/api-pricing.ts"
@@ -20,6 +20,7 @@ export function Hero(props: {
   metric: Metric
   period: Period
   now: number
+  clock?: () => number
   onPeriod: (p: Period) => void
   onMetric: (m: Metric) => void
   pricingEnabled: boolean
@@ -46,14 +47,19 @@ export function Hero(props: {
       />
       <div class="tu-caption tu-caption-unit">
         <span class="tu-caption-side" aria-hidden="true" />
-        <PeriodPill period={props.period} now={props.now} onChange={props.onPeriod} />
+        <PeriodPill
+          period={props.period}
+          now={props.now}
+          clock={props.clock}
+          onChange={props.onPeriod}
+        />
         <span class="tu-caption-after">
           <UnitToggle
             metric={props.metric}
             onToggle={props.onMetric}
             recorded={props.pricingEnabled}
           />
-          <Show when={props.period.offset < 0}>
+          <Show when={isStepped(props.period)}>
             <button
               type="button"
               class="tu-link"

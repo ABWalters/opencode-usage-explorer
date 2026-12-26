@@ -13,13 +13,19 @@ const STEPPED: Record<Span, string> = { month: "30 days", week: "7 days", day: "
 const calendarName = (span: Span) => (span === "day" ? "today" : "this week")
 
 /** What a range is called, lower case: "last 7 days", "this week", "yesterday", "3 months ago". */
-export function rangeName(range: Pick<Range, "basis" | "span" | "offset">): string {
+export function rangeName(range: Pick<Range, "basis" | "span" | "offset" | "hours">): string {
   const { basis, span, offset } = range
+  if (basis === "custom") return "custom range"
+  if (basis === "duration") {
+    const hours = "hours" in range ? range.hours : 1
+    const length = `${hours} ${hours === 1 ? "hour" : "hours"}`
+    return offset < 0 ? length : `last ${length}`
+  }
   if (basis === "relative") {
-    return offset < 0 ? STEPPED[span] : ROLLING[span]
+    return offset < 0 ? STEPPED[span as Span] : ROLLING[span as Span]
   }
   if (offset >= 0) {
-    return calendarName(span)
+    return calendarName(span as Span)
   }
   if (offset === -1) {
     return span === "day" ? "yesterday" : "last week"

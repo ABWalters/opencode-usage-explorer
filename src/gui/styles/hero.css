@@ -86,3 +86,24 @@
     display: none;
   }
 }
+@container (max-width: 480px) {
+  .tu .tu-caption.tu-caption-unit {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 4px 10px;
+  }
+  .tu .tu-caption.tu-caption-unit > .tu-pp {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: center;
+  }
+  .tu .tu-caption-after {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .tu .tu-pp-readout {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

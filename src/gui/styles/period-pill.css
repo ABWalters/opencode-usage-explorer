@@ -30,6 +30,13 @@
     display: none;
   }
 }
+/* The adjacent narrow readout carries exact endpoints and the viewer's zone. */
+.tu .tu-pp-readout {
+  display: none;
+}
+.tu .tu-pp-compact {
+  display: none;
+}
 /* Hover is in header-controls.css, with every other control's. */
 .tu .tu-pp-trigger[aria-expanded="true"] {
   border-color: var(--muted);
@@ -76,6 +83,30 @@
 .tu .tu-pp-panel > div:first-child .tu-pp-head {
   margin-top: 2px;
 }
+.tu .tu-pp-short-choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 2px 6px 6px;
+}
+.tu .tu-pp-short-choice {
+  min-width: 0;
+  padding: 6px 4px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  color: var(--ink);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.tu .tu-pp-short-choice:hover {
+  background: var(--raise);
+}
+.tu .tu-pp-short-choice[aria-checked="true"] {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  color: var(--accent-text);
+  font-weight: 700;
+}
 .tu .tu-pp-row {
   display: grid;
   grid-template-columns: 16px 1fr auto;
@@ -102,4 +133,246 @@
   display: grid;
   place-items: center;
   color: var(--accent-text);
+}
+.tu .tu-pp-custom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin-top: 5px;
+  padding: 8px 7px 4px;
+  border-top: 1px solid var(--rule);
+  color: var(--ink);
+  text-align: left;
+}
+.tu .tu-pp-custom:hover {
+  color: var(--accent-text);
+}
+.tu .tu-pp-custom-subtitle {
+  color: var(--muted);
+  font-size: 10px;
+}
+.tu .tu-pp-custom-panel {
+  z-index: 6;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(440px, calc(100cqw - 24px));
+  padding: 14px;
+}
+.tu .tu-pp-custom-panel form {
+  display: grid;
+  gap: 12px;
+}
+.tu .tu-pp-custom-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 3px 12px;
+}
+.tu .tu-pp-presets {
+  justify-self: start;
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+.tu .tu-pp-presets:hover,
+.tu .tu-pp-move-start:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tu .tu-pp-custom-head > strong {
+  text-align: center;
+}
+.tu .tu-pp-custom-head > span {
+  justify-self: end;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.tu .tu-pp-custom-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.tu .tu-pp-calendar {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 7px;
+}
+.tu .tu-pp-calendar > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.tu .tu-pp-calendar > header button {
+  width: 28px;
+  height: 26px;
+  border-radius: 6px;
+  font-size: 17px;
+}
+.tu .tu-pp-calendar > header button:hover:not(:disabled),
+.tu .tu-pp-calendar-days button:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.tu .tu-pp-calendar > header button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.tu .tu-pp-calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px 0;
+}
+.tu .tu-pp-calendar-days > span {
+  color: var(--muted);
+  font-size: 10px;
+  text-align: center;
+}
+.tu .tu-pp-calendar-days > button {
+  height: 28px;
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: 11px;
+}
+.tu .tu-pp-calendar-days > button[data-out="true"] {
+  color: var(--muted);
+}
+.tu .tu-pp-calendar-days > button[aria-pressed="true"] {
+  background: var(--accent-tint);
+  border-radius: 0;
+}
+.tu .tu-pp-calendar-days > button[data-edge="true"] {
+  background: var(--accent-text);
+  color: var(--bg);
+  font-weight: 700;
+}
+.tu .tu-pp-calendar-days > button[aria-current="date"] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tu .tu-pp-calendar-hint {
+  min-height: 16px;
+  color: var(--muted);
+  font-size: 10px;
+  text-align: center;
+}
+.tu .tu-pp-custom-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: 10px;
+}
+.tu .tu-range-endpoint {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  min-width: 0;
+  padding-left: 10px;
+  border-left: 1px solid var(--rule);
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.tu .tu-range-endpoint > strong {
+  grid-column: 1 / -1;
+}
+.tu .tu-range-endpoint input,
+.tu .tu-range-endpoint select {
+  width: 100%;
+  min-width: 0;
+  padding: 5px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--bg);
+  font: inherit;
+  font-size: 11px;
+}
+.tu .tu-range-endpoint [aria-invalid="true"] {
+  border-color: var(--cap-bad);
+}
+.tu .tu-pp-custom-status {
+  min-height: 34px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.tu .tu-pp-custom-error {
+  color: var(--cap-bad);
+}
+.tu .tu-pp-move-start {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--accent-text);
+  text-align: left;
+}
+.tu .tu-pp-custom-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.tu .tu-pp-apply {
+  padding: 5px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  color: var(--accent-text);
+  font-weight: 700;
+}
+.tu .tu-pp-apply:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+@container (max-width: 480px) {
+  .tu .tu-pp-custom-panel {
+    left: calc(50% + 46.5px);
+  }
+  .tu .tu-pp-custom-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .tu .tu-pp-custom-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .tu .tu-range-endpoint {
+    grid-template-columns: 42px minmax(0, 1fr) minmax(0, 1fr);
+    padding-left: 0;
+    border-left: 0;
+    gap: 8px;
+  }
+  .tu .tu-range-endpoint > strong {
+    grid-column: auto;
+  }
+  .tu .tu-pp-custom-head {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .tu .tu-pp-custom-head > strong {
+    text-align: right;
+  }
+  .tu .tu-pp-custom-head > span {
+    grid-column: 1 / -1;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@container (max-width: 480px) {
+  .tu .tu-pp-compact {
+    display: inline;
+  }
+  .tu .tu-pp-name,
+  .tu .tu-pp-dates {
+    display: none;
+  }
+  .tu .tu-pp-readout {
+    display: block;
+    max-width: 100%;
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.4;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
 }

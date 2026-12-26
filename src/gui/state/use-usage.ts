@@ -1,6 +1,6 @@
 import { createEffect, createMemo, createSignal, on } from "solid-js"
 import type { Accessor } from "solid-js"
-import { rangeFor } from "../../model/range.ts"
+import { rangeBoundsForPeriod } from "../../model/range.ts"
 import type { Range } from "../../model/range.ts"
 import type { ModelInfo } from "../../wire/shared.ts"
 import type { ApiPricingRequest } from "../../wire/api-pricing.ts"
@@ -71,7 +71,7 @@ export function useUsage(options: UsageOptions) {
     }
     const period = ui.period()
     const now = clock()
-    const { start, end, bar } = rangeFor(period.basis, period.span, now, period.offset)
+    const { start, end, bar } = rangeBoundsForPeriod(period, now)
     totals.start(period, now, async (tz) => {
       const request = { tz, from: start, to: end, bar }
       if (!options.standaloneTotals) {

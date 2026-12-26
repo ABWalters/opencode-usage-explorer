@@ -1,7 +1,7 @@
 import { createSignal, For, onCleanup } from "solid-js"
 import { periodDates } from "../../model/period.ts"
 import type { Period } from "../../model/period.ts"
-import { rangeFor } from "../../model/range.ts"
+import { rangeForPeriod } from "../../model/range.ts"
 import type { Metric } from "../../model/unit.ts"
 import { countingText } from "../copy/group.ts"
 import { unitToggle } from "../copy/unit.ts"
@@ -33,8 +33,7 @@ function ScrambleDigits(props: { metric: Metric }) {
  * content doesn't jump when it arrives.
  */
 export function TotalsSkeleton(props: { metric: Metric; period: Period; now: number }) {
-  const range = () =>
-    rangeFor(props.period.basis, props.period.span, props.now, props.period.offset)
+  const range = () => rangeForPeriod(props.period, props.now)
   const step = () => Math.ceil(range().buckets.length / 16)
   return (
     <div class="tu-skeleton-totals">

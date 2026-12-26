@@ -189,11 +189,7 @@ function Body(props: { data: Accessor<LoadedTotals>; usage: Usage }) {
       return exactScopeHasUsage(exactScope())
     }
     if (omittedDay()) {
-      return (
-        exactDayPending() ||
-        exactDayUnavailable() ||
-        exactScopeHasUsage(omittedDayScope())
-      )
+      return exactDayPending() || exactDayUnavailable() || exactScopeHasUsage(omittedDayScope())
     }
     return model.hasUsage()
   }
@@ -272,6 +268,7 @@ function Body(props: { data: Accessor<LoadedTotals>; usage: Usage }) {
         metric={ui.metric()}
         period={ui.period()}
         now={props.data().now}
+        clock={props.usage.now}
         onPeriod={ui.setPeriod}
         onMetric={ui.setMetric}
         pricingEnabled={props.usage.fillApiPricing()}

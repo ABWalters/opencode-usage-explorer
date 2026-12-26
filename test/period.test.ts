@@ -7,7 +7,7 @@ import {
   DEFAULT_PERIOD,
   stepPeriod,
 } from "../src/model/period.ts"
-import type { Period } from "../src/model/period.ts"
+import type { Period, Span } from "../src/model/period.ts"
 import { periodSpans } from "../src/model/period.ts"
 import { rangeFor } from "../src/model/range.ts"
 import { MAX_WINDOW_MS } from "../src/shared/time.ts"
@@ -15,7 +15,7 @@ import { NOW } from "./fixtures.ts"
 
 // NOW is Tue 10 Nov 2026, 15:30 local time.
 const at = (y: number, m: number, d: number, h = 0) => new Date(y, m - 1, d, h).getTime()
-const cal = (span: Period["span"], offset = 0): Period => ({ basis: "calendar", span, offset })
+const cal = (span: Span, offset = 0): Period => ({ basis: "calendar", span, offset })
 const text = (p: Period) => periodLabel(p, NOW).text
 
 describe("default period", () => {

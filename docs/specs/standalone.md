@@ -308,3 +308,4 @@ agree with the CLI.
 - [`usage.window-max-30-days`](data.md)
 - [`usage.cost-definition`](index.md)
 - [`usage.subscription-api-estimate`](totals.md)
+- [`usage.time-picker-shared-consumers`](time-picker.md)

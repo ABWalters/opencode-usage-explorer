@@ -5,7 +5,7 @@ import { bucketTotals } from "../../model/buckets.ts"
 import { niceMax } from "../../model/format.ts"
 import { modelOf } from "../../model/group.ts"
 import type { GroupTotals } from "../../model/buckets.ts"
-import { rangeFor } from "../../model/range.ts"
+import { rangeForPeriod } from "../../model/range.ts"
 import type { Range } from "../../model/range.ts"
 import { rowsIn } from "../../model/rows.ts"
 import { breakdownTables, shareIn, totalOf } from "../../model/breakdown.ts"
@@ -30,7 +30,7 @@ export function createTotalsModel(data: Accessor<LoadedTotals>, ui: Ui) {
   const metric = () => ui.metric()
   const rng = createMemo<Range>(() => {
     const { period: p, now } = data()
-    return rangeFor(p.basis, p.span, now, p.offset)
+    return rangeForPeriod(p, now)
   })
   const inRange = createMemo(() => rowsForRange(rows(), rng()))
   const hasUsage = () => inRange().length > 0
