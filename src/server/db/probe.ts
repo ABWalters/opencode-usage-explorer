@@ -23,6 +23,16 @@ const STORE_NEEDED: Record<string, Array<string>> = {
   project: ["id", "worktree"],
 }
 
+/**
+ * What the starting-context report reads. Only that command checks it, so a database without the
+ * instruction records still serves every other command.
+ */
+const CONTEXT_NEEDED: Record<string, Array<string>> = {
+  session_v2: ["directory"],
+  instruction_state: ["session_id", "epoch_start", "initial_values"],
+  instruction_blob: ["hash", "value"],
+}
+
 /** The usage fields of an assistant message, as the SQL reads them from `data`. */
 const num = z.number()
 const UsageFields = z.object({
@@ -105,6 +115,23 @@ export function assertStoreSupported(db: Database): void {
   if (missing.length > 0) {
     throw unsupportedError(missing)
   }
+}
+
+/** Throws the one `unsupported-schema` error when the instruction records are missing. */
+export function assertContextSupported(db: Database): void {
+  const missing = missingFrom(db, CONTEXT_NEEDED)
+  if (missing.length > 0) {
+    throw unsupportedError(missing)
+  }
+}
+
+/** The same error for a stored value that no longer decodes, named as `instruction blob`. */
+export function undecodableError(what: string): DbError {
+  return new DbError(
+    "unsupported-schema",
+    `This OpenCode version is not supported: ${what} does not decode. ` +
+      "Update OpenCode or the plugin.",
+  )
 }
 
 function unsupportedError(missing: Array<string>): DbError {

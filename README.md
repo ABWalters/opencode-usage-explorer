@@ -78,6 +78,7 @@ export PATH="/path/to/opencode-usage-explorer:$PATH"
 ./usage-explorer sessions --sort cost --last 30d
 ./usage-explorer session <id>
 ./usage-explorer cache --last 30d --by model
+./usage-explorer context --last 30d
 ./usage-explorer drivers --agent orchestrator --roots --prices prices.json
 ./usage-explorer sync --check
 ./usage-explorer serve
@@ -109,6 +110,17 @@ disposable store under `$XDG_CACHE_HOME/usage-explorer/` (default
 store folder is always safe, because the next command rebuilds it. Agents use
 these commands; the store has no SQL interface. See
 [the cache spec](docs/specs/cache.md).
+
+`context` reports what a session's first request carries before any work: the
+measured prompt size, and the estimated share taken by the skill list,
+instructions and the first message. It lists each skill's estimated cost per
+session, how often it was advertised and how often it was loaded, and the
+per-session cost of skills that were advertised but never loaded. Estimates use
+0.25 tokens per character for prompt text (`--ratio` changes it). Sessions in
+system temp directories are left out unless `--include-temp` is given, and the
+count is printed. Compacted sessions keep their measured start but are left out
+of the estimates. It reads OpenCode's database directly and keeps no store. See
+[the starting-context spec](docs/specs/context.md).
 
 `serve` binds only to `127.0.0.1` and serves the built dashboard and its
 read-only same-origin API from the checkout, independent of the current
