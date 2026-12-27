@@ -3,8 +3,9 @@ import type { Config } from "../server/options.ts"
 import { createUsage } from "../server/usage.ts"
 import { readMeta } from "../server/db/store/schema.ts"
 import { firstCreated } from "../server/db/store/query.ts"
-import { groupsBy } from "../server/db/store/usage-query.ts"
-import type { UsageGroup } from "../model/usage-groups.ts"
+import { compactionTotals, groupsBy } from "../server/db/store/usage-query.ts"
+import { compactionJson } from "../model/usage-groups.ts"
+import type { CompactionSum, UsageGroup } from "../model/usage-groups.ts"
 import { compareBlock } from "../model/compare.ts"
 import { databaseOption } from "./database-option.ts"
 import { resolveComparison } from "./compare-period.ts"
@@ -35,7 +36,7 @@ const HEADINGS: Record<UsageGroupBy, string> = {
   month: "Month",
 }
 
-type Row = { key: string; name: string; tokens: number; recordedUsd: number }
+type Row = { key: string; name: string; tokens: number; recordedUsd: number; unpriced: number }
 
 type ApiEstimate = {
   status: "available" | "unavailable"
@@ -70,6 +71,7 @@ export async function executeUsage(
     comparison: Comparison | undefined
     groups: Array<UsageGroup>
     comparedGroups: Array<UsageGroup> | undefined
+    compaction: CompactionSum
     syncedAt: number | null
   }
   try {
@@ -85,6 +87,7 @@ export async function executeUsage(
         comparison,
         groups: groupsOf(period),
         comparedGroups: comparison === undefined ? undefined : groupsOf(comparison.b),
+        compaction: compactionTotals(store, { from: period.from, to: period.to }),
         syncedAt: readMeta(store)?.syncedAt ?? null,
       }
     })
@@ -114,10 +117,12 @@ export async function executeUsage(
     name: titles.get(group.key) || group.key,
     tokens: group.tokens,
     recordedUsd: group.cost,
+    unpriced: group.unpriced,
   }))
   const totals = {
     tokens: rows.reduce((sum, row) => sum + row.tokens, 0),
     recordedUsd: rows.reduce((sum, row) => sum + row.recordedUsd, 0),
+    unpriced: rows.reduce((sum, row) => sum + row.unpriced, 0),
   }
   const apiPricing = parsed.apiPricing
     ? await apiEstimate(config, { from: period.from, to: period.to })
@@ -134,12 +139,15 @@ export async function executeUsage(
         kind: period.kind,
       },
       totals,
-      groups: rows.map(({ key, name, tokens, recordedUsd }) => ({
+      groups: rows.map(({ key, name, tokens, recordedUsd, unpriced }) => ({
         key,
         name,
         tokens,
         recordedUsd,
+        unpriced,
       })),
+      // Compactions are outside the totals and the groups: their recorded cost is shown apart.
+      compaction: compactionJson(snapshot.compaction),
       syncedAt,
       ...(apiPricing ? { apiPricing } : {}),
       // Added only with --vs, so the fields above keep period A alone.
@@ -166,6 +174,7 @@ export async function executeUsage(
       rows,
       limit: parsed.limit,
       apiPricing,
+      compaction: snapshot.compaction,
     }),
     exitCode: 0,
   }
@@ -193,17 +202,19 @@ function textUsage(view: {
   groupBy: UsageGroupBy
   period: ResolvedPeriod
   syncedAt: string | null
-  totals: { tokens: number; recordedUsd: number }
+  totals: { tokens: number; recordedUsd: number; unpriced: number }
   rows: Array<Row>
   limit: number
   apiPricing?: ApiEstimate
+  compaction: CompactionSum
 }): string {
   const { period, rows, totals } = view
   const synced = view.syncedAt === null ? "not synced" : `synced ${view.syncedAt}`
   const shown = rows.slice(0, view.limit)
   const lines = [
     `Usage by ${view.groupBy} · ${period.fromDate} – ${period.toDate} · ${period.timeZone} · ${synced}`,
-    `Tokens: ${totals.tokens.toLocaleString()} · Recorded USD: ${formatRecordedUsd(totals.recordedUsd)}`,
+    `Tokens: ${totals.tokens.toLocaleString()} · Recorded USD: ${formatRecordedUsd(totals.recordedUsd)} · Unpriced requests: ${totals.unpriced.toLocaleString()}`,
+    `Compactions: ${view.compaction.count.toLocaleString()} · ${formatRecordedUsd(view.compaction.cost)} recorded, outside the totals`,
     "",
     `${HEADINGS[view.groupBy]}\tTokens\tRecorded USD`,
     ...shown.map(

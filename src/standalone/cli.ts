@@ -31,6 +31,8 @@ const HELP = `Usage Explorer
   usage-explorer session <id> [period] [options]
     the session tree holding <id>; the default period is the whole history and every
     member is listed; --limit keeps the root and <id>
+    --timeline                the tree's requests, tool calls, user waits, child results and
+                              compactions in time order (no message text or tool input)
   usage-explorer cache [--by model|agent|session|trigger] [period] [options]
     --last 7d                 rolling days ending now (default: 7d; any length)
     --this-week, --from/--to  as for usage; --all covers the whole store
@@ -42,6 +44,8 @@ const HELP = `Usage Explorer
     --exclude-directory PREFIX  leave out sessions whose directory starts with PREFIX
     --prices FILE             list prices per model, for USD estimates
     --split DATE_TIME         also compare before and after this time
+    --tool-time               add tool run time: per tool, slowest calls, repeated shell commands
+                              (hashed); one period only, not with --vs or --split
     --vs previous|FROM..TO    compare with the same days just before, or with dates FROM..TO
     --last 7d, --this-week, --from/--to, --tz, --database, --json, --limit N
   usage-explorer context [--last 7d] [period] [options]

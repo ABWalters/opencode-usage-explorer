@@ -52,6 +52,26 @@ A turn SHALL start at each user or synthetic message and be named by its `metada
 Output SHALL hold no message text, titles, paths or tool input. It names tools, the first binary of
 a shell command, the first tool an `execute` call makes, skill ids, models, agents and session ids.
 
+### Requirement: Tool time `drivers.cli-tool-time`
+
+With `--tool-time`, the command SHALL add the run time of the period's tool calls, for the
+same sessions as the rest of the report (the same scope flags apply). It SHALL show, in
+text and under `toolTime` in JSON: the calls and their total run time; run time and longest
+call per tool, largest first; the slowest calls, each with its session ID, start time,
+tool, run time and status; and repeated shell commands (two or more calls with the same
+label). A command SHALL be identified only by a SHA-256 prefix of its label, and its text
+SHALL NOT appear in the output. Subagent calls are left out, since their run time is the
+child's own work. The flag reads OpenCode's database live, as the rest of the command does.
+It cannot be combined with `--vs` or `--split`, which compare periods, and it exits 2 when
+given with either.
+
+#### Scenario: A command repeated
+
+- **GIVEN** the same shell command ran twice in the period
+- **WHEN** `drivers --tool-time` runs
+- **THEN** the repeated list has one row for it, with its call count, total run time and
+  hash, and the command text is not printed
+
 ### Requirement: Split `drivers.cli-split`
 
 `--split <date and time>` SHALL also report the requests before and from that time. It compares two

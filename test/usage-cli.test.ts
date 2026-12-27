@@ -30,8 +30,14 @@ type Report = {
   schemaVersion: number
   groupBy: string
   period: { from: string; to: string; timeZone: string; kind: string }
-  totals: { tokens: number; recordedUsd: number }
-  groups: Array<{ key: string; name: string; tokens: number; recordedUsd: number }>
+  totals: { tokens: number; recordedUsd: number; unpriced: number }
+  groups: Array<{
+    key: string
+    name: string
+    tokens: number
+    recordedUsd: number
+    unpriced: number
+  }>
   syncedAt: string | null
   apiPricing?: {
     status: string
@@ -65,6 +71,7 @@ describe("usage answers from the store", () => {
       name: "openai/gpt",
       tokens: 9420,
       recordedUsd: expect.any(Number),
+      unpriced: expect.any(Number),
     })
     expect(report.syncedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/)
   })
@@ -132,7 +139,13 @@ describe("usage answers from the store", () => {
         .stdout,
     )
     expect(day.groups).toEqual([
-      { key: "2026-12-19", name: "2026-12-19", tokens: 13_880, recordedUsd: expect.any(Number) },
+      {
+        key: "2026-12-19",
+        name: "2026-12-19",
+        tokens: 13_880,
+        recordedUsd: expect.any(Number),
+        unpriced: expect.any(Number),
+      },
     ])
     const week = json<Report>(
       (await run(["--by", "week", "--json", "--database", source], env)).stdout,
@@ -201,7 +214,7 @@ describe("usage answers from the store", () => {
     const report = json<Report>(
       (await run(["--last", "1d", "--json", "--database", source], env, NOW + 400 * DAY)).stdout,
     )
-    expect(report.totals).toEqual({ tokens: 0, recordedUsd: 0 })
+    expect(report.totals).toEqual({ tokens: 0, recordedUsd: 0, unpriced: 0 })
     expect(report.groups).toEqual([])
     const text = (await run(["--last", "1d", "--database", source], env, NOW + 400 * DAY)).stdout
     expect(text).toContain("Note: No requests in this period.")

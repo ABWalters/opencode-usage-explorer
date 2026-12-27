@@ -137,7 +137,8 @@ tokens then ascending key. Totals and groups cover the whole scope, not chart
 slices. The version 1 fields keep their names and meaning. The report adds
 `syncedAt`, the ISO 8601 time of the last refresh or null, which is an additive
 field and does not change the version. Dates and names are strings, tokens are non-negative integers, and USD
-values are numbers.
+values are numbers. The report also adds `unpriced` to `totals` and to each group, and a top-level
+`compaction` block (see `usage.cli-compactions`); both are additive and keep the version.
 
 #### Scenario: JSON contract and totals
 
@@ -229,7 +230,8 @@ saved in the store. Titles are read live. It SHALL print a totals line over ever
 tree, cut rows at `--limit` (default 50) with a note, and accept the same period,
 zone, store and output options as `usage`. `--json` writes version 1 with
 `schemaVersion`, `sort`, `period`, `syncedAt`, `totals`, `sessions`, and
-`truncated`.
+`truncated`. Each tree and the totals also carry `unpriced` (see `usage.cli-unpriced`),
+and the JSON carries a `compaction` block (see `usage.cli-compactions`).
 
 #### Scenario: Costliest trees first
 
@@ -244,12 +246,78 @@ session: its root and every subagent, in tree order, one row per session with it
 usage in the period. The period defaults to the whole history. A session ID that
 the store does not hold SHALL exit 1 with a message naming it, not an empty tree.
 
+Each row SHALL also give the session's `agent` (of its first request, or null),
+`models` (each `provider/model` it used, in order of first use), `start` and `end`
+(the first request's start and the last request's end, ISO 8601 or null),
+`unpriced` (see `usage.cli-unpriced`), `toolMs` (run time of its tool calls,
+excluding subagent calls, whose time is the child's own work) and `compactions`
+(the count in the period). The totals SHALL add `unpriced` and `toolMs`, and the
+JSON SHALL add a top-level `compaction` block; both are additive to version 1.
+
 #### Scenario: Naming a subagent
 
 - **GIVEN** a subagent's session ID
 - **WHEN** the user runs `session <id>`
 - **THEN** the output is the whole tree that holds that subagent, and the JSON
   `requested` field names the ID the user gave
+
+#### Scenario: Tool time leaves out delegation
+
+- **GIVEN** a root session whose subagent call ran for 40 seconds and whose own shell calls took 40 seconds
+- **WHEN** the user runs `session <id> --json`
+- **THEN** the root's `toolMs` is 40 seconds, not 80
+
+### Requirement: CLI session timeline `usage.cli-session-timeline`
+
+`usage-explorer session <id> --timeline` SHALL list the tree's entries in time
+order: each request (its start, duration, model, agent, tokens and recorded USD),
+each tool call (its tool name, run time and status), each user turn (with the
+idle time before it, `waitMs`), each subagent result returned to a session, and
+each compaction (its tokens and recorded USD, outside the totals). It SHALL NOT
+print message text, tool input, command text, file paths or titles of messages.
+`--limit` keeps the first entries and notes the cut. `--json` writes version 1 with
+`schemaVersion`, `requested`, `root`, `period`, `syncedAt`, `entries` and `truncated`.
+
+#### Scenario: A user turn after idle time
+
+- **GIVEN** a session whose last request ended 19 minutes before the next user turn
+- **WHEN** the user runs `session <id> --timeline`
+- **THEN** that turn's `waitMs` is 19 minutes
+
+#### Scenario: No content in the timeline
+
+- **GIVEN** a tool call with a shell command in its input
+- **WHEN** the timeline is printed in text or JSON
+- **THEN** the command text does not appear in the output
+
+### Requirement: Unpriced requests `usage.cli-unpriced`
+
+A request SHALL count as unpriced when it is usable (see `usage.counts-assistant`),
+has tokens, and has a recorded cost of 0. Its $0 is not a free request, so the CLI
+SHALL count unpriced requests apart in `usage`, `sessions` and `session`: in the
+totals and per group or tree, and in the text header. The recorded USD total is
+unchanged. An unpriced request is not a cost estimate; it is a count of requests
+whose cost is not known.
+
+#### Scenario: Zero cost with tokens
+
+- **GIVEN** a request with 2,850 tokens and a recorded cost of 0
+- **WHEN** `usage --json` runs over its period
+- **THEN** `totals.unpriced` counts it and its recorded USD adds $0
+
+### Requirement: Compactions `usage.cli-compactions`
+
+A compaction (a message of type `compaction`) SHALL be reported apart from usage:
+its count, recorded USD and tokens appear in a `compaction` block (`count`,
+`recordedUsd`, `tokens`) and in the text beside the totals, marked as outside the
+totals. Compaction messages stay out of the usage totals, as `usage.counts-assistant`
+requires.
+
+#### Scenario: Compaction cost shown separately
+
+- **GIVEN** a period with one compaction costing $0.20 and requests totalling $0.635
+- **WHEN** `usage --json` runs
+- **THEN** `totals.recordedUsd` is $0.635 and `compaction.recordedUsd` is $0.20
 
 ### Requirement: Explicit separate API estimate `usage.standalone-api-estimate`
 

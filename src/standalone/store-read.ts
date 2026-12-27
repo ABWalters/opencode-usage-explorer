@@ -1,6 +1,8 @@
 import { existsSync } from "node:fs"
 import { resolveConfig } from "../server/options.ts"
 import { readTitles } from "../server/db/readers/store-source.ts"
+import { readSessionToolCalls } from "../server/db/readers/tool-time.ts"
+import type { SessionToolCall } from "../server/db/readers/tool-time.ts"
 import { storeDir } from "../server/db/store/paths.ts"
 import { openReadyStore, openSource, syncStore } from "../server/db/store/sync.ts"
 import { dateAt, resolvePeriod } from "./period.ts"
@@ -84,6 +86,26 @@ export function inSnapshot<T>(store: Store, read: () => T): T {
     return read()
   } finally {
     store.run("COMMIT")
+  }
+}
+
+/**
+ * The tool calls of the given sessions in a range, read live: the store keeps no tool rows. Without
+ * a source file there are no calls, so a command with `--no-sync` on an empty setup still answers.
+ */
+export function liveToolCalls(
+  sourcePath: string,
+  ids: Array<string>,
+  range: { from: number; to: number },
+): Array<SessionToolCall> {
+  if (ids.length === 0 || !existsSync(sourcePath)) {
+    return []
+  }
+  const source = openSource(sourcePath)
+  try {
+    return readSessionToolCalls(source, ids, range)
+  } finally {
+    source.close()
   }
 }
 

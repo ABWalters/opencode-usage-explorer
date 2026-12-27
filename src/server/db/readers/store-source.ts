@@ -50,6 +50,8 @@ export type SourceRow = {
   type: string
   created: number
   started: number
+  /** When the message completed, or its creation time when it never recorded a completion. */
+  ended: number
   provider: string | null
   model: string | null
   variant: string
@@ -86,6 +88,7 @@ export function readSessionRows(db: Database, sessionId: string): Array<SourceRo
     .query(
       `SELECT m.seq AS seq, m.id AS messageId, m.type AS type, m.time_created AS created,
         coalesce(json_extract(m.data, '$.time.created'), m.time_created) AS started,
+        coalesce(json_extract(m.data, '$.time.completed'), m.time_created) AS ended,
         json_extract(m.data, '$.model.providerID') AS provider,
         json_extract(m.data, '$.model.id') AS model,
         coalesce(json_extract(m.data, '$.model.variant'), '') AS variant,
