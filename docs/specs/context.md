@@ -16,7 +16,8 @@ store.
 The CLI SHALL provide `usage-explorer context`, accepting one period (`--last
 Nd` for 1 to 90 days, default 7 days; `--this-week`; or both `--from` and
 `--to`), `--tz`, `--database`, `--json`, `--limit N` (skill rows, default 25,
-from 1 to 10,000), `--ratio N` and `--include-temp`. Unknown and repeated flags
+from 1 to 10,000), `--ratio N`, `--include-temp` and `--vs` (see [`compare.md`](compare.md)).
+Unknown and repeated flags
 are usage errors.
 
 #### Scenario: Default period

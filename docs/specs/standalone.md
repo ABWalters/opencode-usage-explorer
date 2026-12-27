@@ -15,7 +15,8 @@ The path-installed executable SHALL provide `usage-explorer usage --by
 model|agent|tree|project|day|week|month`, defaulting to model, the last seven
 rolling days, local time, text output and OpenCode's database, and accepting
 `--database <path>`, `--tz <iana-zone>`, `--limit <n>` (text only), `--no-sync`,
-`--json` and opt-in `--api-pricing`; it is installed from a checkout. It answers
+`--json` and opt-in `--api-pricing`, and `--vs previous|<from>..<to>` to compare
+with a second period (see [`compare.md`](compare.md)); it is installed from a checkout. It answers
 from the usage store under `$XDG_CACHE_HOME/usage-explorer/`, which it refreshes
 from OpenCode's database first unless `--no-sync` is given. The store needs that
 cache folder to be writable when it refreshes the store; `--no-sync` reads without

@@ -78,8 +78,17 @@ describe("standalone period selection", () => {
     )
     expect(() => resolvePeriod({ last: "31d" }, instant)).toThrow(UsageArgumentError)
     expect(() =>
-      resolvePeriod({ from: "2026-11-01", to: "2026-11-30", tz: "America/Los_Angeles" }, instant),
+      resolvePeriod({ from: "2026-11-01", to: "2026-12-01", tz: "America/Los_Angeles" }, instant),
     ).toThrow(/30-day usage limit/)
+  })
+
+  test("counts dates, so 30 dates across a daylight-saving change still fit", () => {
+    // The clocks go back in Los Angeles on 1 Nov 2026: the span is 30 days plus one hour.
+    const period = resolvePeriod(
+      { from: "2026-11-01", to: "2026-11-30", tz: "America/Los_Angeles" },
+      instant,
+    )
+    expect(period).toMatchObject({ fromDate: "2026-11-01", toDate: "2026-11-30" })
   })
 
   // covers: usage.cli-command, usage.cli-errors

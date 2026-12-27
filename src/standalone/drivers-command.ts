@@ -9,10 +9,16 @@ import { compareAgents } from "../model/drivers-report/agents.ts"
 import { databaseOption } from "./database-option.ts"
 import { resolvePeriod, UsageArgumentError } from "./period.ts"
 import { definedOnly, scan, text, wholeNumber } from "./store-args.ts"
-import { textDrivers } from "./drivers-text.ts"
+import { textDrivers, textDriversCompare } from "./drivers-text.ts"
+import { compareBlock } from "../model/compare.ts"
+import { parseVs, resolveComparison } from "./compare-period.ts"
+import { compareView } from "./compare-view.ts"
+import { driversNotes, driversSpecs } from "./drivers-compare.ts"
+import type { DriversSide } from "./drivers-compare.ts"
 
 const DRIVERS_SCHEMA_VERSION = 1
 const DEFAULT_ROWS = 15
+const ANY_RANGE = Number.POSITIVE_INFINITY
 const FLAGS: ReadonlySet<string> = new Set([
   "--agent",
   "--roots",
@@ -27,6 +33,7 @@ const FLAGS: ReadonlySet<string> = new Set([
   "--database",
   "--json",
   "--limit",
+  "--vs",
 ])
 
 function parseDriversArgs(args: Array<string>) {
@@ -38,6 +45,7 @@ function parseDriversArgs(args: Array<string>) {
   }
   return {
     split,
+    vs: parseVs(text(flags, "--vs")),
     roots: flags.has("--roots"),
     thisWeek: flags.has("--this-week"),
     json: flags.has("--json"),
@@ -88,26 +96,36 @@ export async function executeDrivers(
     now,
     Number.POSITIVE_INFINITY,
   )
+  const comparison =
+    parsed.vs === undefined ? undefined : resolveComparison(period, parsed.vs, ANY_RANGE, now)
   const prices = readPrices(parsed.prices)
   const config = resolveConfig({ database: databaseOption(parsed.database) })
   const db = openSource(config.path)
   const range = { from: period.from, to: period.to }
-  let sessions: ReturnType<typeof readDriverSessions>
-  let agents: ReturnType<typeof readAgentTotals>
+  const scope = {
+    agent: parsed.agent,
+    roots: parsed.roots,
+    excludeDirectory: parsed.excludeDirectory,
+  }
+  // Both periods are read in one transaction, so a concurrent write cannot split the figures.
+  const readSide = (from: number, to: number): DriversRead => ({
+    sessions: readDriverSessions(db, { from, to }, scope),
+    agents: readAgentTotals(db, { from, to }),
+  })
+  let sideA: DriversRead
+  let sideB: DriversRead | undefined
   try {
     db.run("BEGIN")
-    sessions = readDriverSessions(db, range, {
-      agent: parsed.agent,
-      roots: parsed.roots,
-      excludeDirectory: parsed.excludeDirectory,
-    })
-    agents = readAgentTotals(db, range)
+    sideA = readSide(range.from, range.to)
+    sideB = comparison === undefined ? undefined : readSide(comparison.b.from, comparison.b.to)
     db.run("COMMIT")
   } finally {
     db.close()
   }
-  const reportFor = (from: number, to: number) =>
-    buildDriversReport(sessions, { from, to, agent: parsed.agent, prices })
+  const reportFor = (side: DriversRead, from: number, to: number) =>
+    buildDriversReport(side.sessions, { from, to, agent: parsed.agent, prices })
+  const reportA = reportFor(sideA, range.from, range.to)
+  const agentsA = compareAgents(sideA.agents, prices)
   const view = {
     schemaVersion: DRIVERS_SCHEMA_VERSION,
     kind: "drivers",
@@ -122,21 +140,45 @@ export async function executeDrivers(
       roots: parsed.roots,
       excludedDirectory: parsed.excludeDirectory ?? null,
     },
-    agents: compareAgents(agents, prices),
-    ...reportFor(range.from, range.to),
+    agents: agentsA,
+    ...reportA,
     split:
       parsed.split === undefined
         ? null
         : {
             at: new Date(parsed.split).toISOString(),
-            before: reportFor(range.from, Math.min(range.to, parsed.split - 1)),
-            after: reportFor(Math.max(range.from, parsed.split), range.to),
+            before: reportFor(sideA, range.from, Math.min(range.to, parsed.split - 1)),
+            after: reportFor(sideA, Math.max(range.from, parsed.split), range.to),
           },
   }
-  return {
-    stdout: parsed.json ? `${JSON.stringify(view)}\n` : textDrivers(view, parsed.limit),
-    exitCode: 0,
+  // Compare output is added only with --vs. It sets period A's report beside period B's sections.
+  const sideAView: DriversSide = { report: reportA, agents: agentsA }
+  const sideBView: DriversSide | undefined =
+    comparison === undefined || sideB === undefined
+      ? undefined
+      : {
+          report: reportFor(sideB, comparison.b.from, comparison.b.to),
+          agents: compareAgents(sideB.agents, prices),
+        }
+  if (comparison !== undefined && sideBView !== undefined) {
+    const compare = compareView(comparison, driversSpecs, sideAView, sideBView)
+    const notes = driversNotes(sideAView, sideBView)
+    if (parsed.json) {
+      const out = { ...view, compare: compareBlock(compare.head, compare.sections, notes) }
+      return { stdout: `${JSON.stringify(out)}\n`, exitCode: 0 }
+    }
+    return { stdout: textDriversCompare(view, compare, notes, parsed.limit), exitCode: 0 }
   }
+  if (parsed.json) {
+    return { stdout: `${JSON.stringify(view)}\n`, exitCode: 0 }
+  }
+  return { stdout: textDrivers(view, parsed.limit), exitCode: 0 }
+}
+
+/** What one period reads from the database: its sessions and agent totals. */
+type DriversRead = {
+  sessions: ReturnType<typeof readDriverSessions>
+  agents: ReturnType<typeof readAgentTotals>
 }
 
 export type DriversView = ReturnType<typeof buildDriversReport> & {

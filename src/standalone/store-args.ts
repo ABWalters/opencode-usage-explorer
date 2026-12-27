@@ -1,4 +1,6 @@
 import { UsageArgumentError } from "./period.ts"
+import { parseVs } from "./compare-period.ts"
+import type { Vs } from "./compare-period.ts"
 import type { CacheGroupBy } from "../server/db/store/query.ts"
 import { PROMPT_TOKENS_PER_CHAR } from "../model/context-report.ts"
 
@@ -136,6 +138,7 @@ type ContextArgs = {
   limit: number
   includeTemp: boolean
   ratio: number
+  vs: Vs | undefined
 }
 
 const CONTEXT_FLAGS: ReadonlySet<string> = new Set([
@@ -149,6 +152,7 @@ const CONTEXT_FLAGS: ReadonlySet<string> = new Set([
   "--limit",
   "--include-temp",
   "--ratio",
+  "--vs",
 ])
 
 export function parseContextArgs(args: Array<string>): ContextArgs {
@@ -166,6 +170,7 @@ export function parseContextArgs(args: Array<string>): ContextArgs {
     limit: wholeNumber(text(flags, "--limit")) ?? DEFAULT_SKILL_LIMIT,
     includeTemp: flags.has("--include-temp"),
     ratio: tokensPerChar(text(flags, "--ratio")),
+    vs: parseVs(text(flags, "--vs")),
     ...definedOnly(optional),
   }
 }

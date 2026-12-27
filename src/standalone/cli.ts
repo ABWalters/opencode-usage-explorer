@@ -23,6 +23,7 @@ const HELP = `Usage Explorer
     --database PATH           OpenCode database (relative paths use the current directory)
     --json                    write the versioned JSON report to stdout (every group)
     --api-pricing             opt in to a separate API-price estimate, read live
+    --vs previous|FROM..TO    compare with the same days just before, or with dates FROM..TO
     tree is a session tree: a root and its subagents, named by the root's title
   usage-explorer sessions [--sort cost|tokens|resent] [period] [options]
     --sort                    largest first (default: tokens)
@@ -41,6 +42,7 @@ const HELP = `Usage Explorer
     --exclude-directory PREFIX  leave out sessions whose directory starts with PREFIX
     --prices FILE             list prices per model, for USD estimates
     --split DATE_TIME         also compare before and after this time
+    --vs previous|FROM..TO    compare with the same days just before, or with dates FROM..TO
     --last 7d, --this-week, --from/--to, --tz, --database, --json, --limit N
   usage-explorer context [--last 7d] [period] [options]
     starting context: the measured first prompt of each session, and the skill list's share
@@ -49,6 +51,7 @@ const HELP = `Usage Explorer
     --ratio N                 tokens per character for estimates (default: 0.25; 0.05–1)
     --include-temp            count sessions in system temp directories (left out by default)
     --limit N                 skill rows to print (default: 25)
+    --vs previous|FROM..TO    compare with the same days just before, or with dates FROM..TO
     --tz, --database, --json  as for usage
   usage-explorer sync [--check|--rebuild] [--database PATH]
   usage-explorer serve [--port PORT] [--database PATH] [--api-pricing]

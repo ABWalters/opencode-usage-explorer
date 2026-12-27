@@ -9,6 +9,11 @@ import { assertContextSupported } from "../server/db/probe.ts"
 import { readContextSessions, readSkillUses } from "../server/db/readers/context.ts"
 import { buildContextReport, isUnderTempRoot } from "../model/context-report.ts"
 import type { ContextReport, GroupSummary, SkillRow } from "../model/context-report.ts"
+import { compareBlock } from "../model/compare.ts"
+import { resolveComparison } from "./compare-period.ts"
+import { compareLines } from "./compare-text.ts"
+import { compareView } from "./compare-view.ts"
+import { contextSpecs, groupName } from "./context-compare.ts"
 
 const CONTEXT_SCHEMA_VERSION = 1
 
@@ -34,6 +39,7 @@ const tokens = (value: number | null) => (value === null ? "–" : Math.round(va
  * It reads the database once inside a read transaction, so the sessions and the skill uses come
  * from the same snapshot. Sessions in system temp directories are left out unless
  * `--include-temp` is given, and the count of those left out is always reported.
+ * With `--vs`, the comparison period is read in the same transaction.
  */
 export async function executeContext(
   args: Array<string>,
@@ -51,26 +57,44 @@ export async function executeContext(
     now,
     CONTEXT_MAX_DAYS,
   )
+  const comparison =
+    parsed.vs === undefined
+      ? undefined
+      : resolveComparison(period, parsed.vs, CONTEXT_MAX_DAYS, now)
   const config = resolveConfig({ database: databaseOption(parsed.database) })
   const db = openSource(config.path)
   try {
     assertContextSupported(db)
-    const range = { from: period.from, to: period.to }
     db.run("BEGIN")
     try {
-      const { sessions: found, unmeasured, forked } = readContextSessions(db, range)
-      const kept = parsed.includeTemp ? found : found.filter((s) => !inTemp(s.directory))
-      const excluded = { temporaryDirectory: found.length - kept.length, unmeasured, forked }
-      const uses = readSkillUses(db, range).filter(
-        (use) => parsed.includeTemp || !inTemp(use.directory),
-      )
-      const report = buildContextReport(kept, uses, parsed.ratio)
-      const shown = report.skills.slice(0, parsed.limit)
-      const view = { period, report, shown, excluded, includeTemp: parsed.includeTemp }
-      return {
-        stdout: parsed.json ? `${JSON.stringify(jsonView(view))}\n` : textView(view),
-        exitCode: 0,
+      const a = readView(db, period, parsed)
+      const b = comparison === undefined ? undefined : readView(db, comparison.b, parsed)
+      if (comparison === undefined || b === undefined) {
+        return {
+          stdout: parsed.json ? `${JSON.stringify(jsonView(a))}\n` : textView(a),
+          exitCode: 0,
+        }
       }
+      const compared = compareView(comparison, contextSpecs, a.report, b.report)
+      const notes = [
+        ...notesFor(a).map((note) => `A: ${note}`),
+        ...notesFor(b).map((note) => `B: ${note}`),
+      ]
+      if (parsed.json) {
+        const json = {
+          ...jsonView(a),
+          compare: compareBlock(compared.head, compared.sections, notes),
+        }
+        return { stdout: `${JSON.stringify(json)}\n`, exitCode: 0 }
+      }
+      const lines = compareLines({
+        heading: ["Starting context"],
+        head: compared.head,
+        parts: compared.parts,
+        limit: parsed.limit,
+        notes,
+      })
+      return { stdout: `${lines.join("\n")}\n`, exitCode: 0 }
     } finally {
       db.run("COMMIT")
     }
@@ -85,6 +109,29 @@ type View = {
   shown: Array<SkillRow>
   excluded: { temporaryDirectory: number; unmeasured: number; forked: number }
   includeTemp: boolean
+}
+
+/** One period's view, read from an open database inside the caller's transaction. */
+function readView(
+  db: ReturnType<typeof openSource>,
+  period: ResolvedPeriod,
+  parsed: ReturnType<typeof parseContextArgs>,
+): View {
+  const range = { from: period.from, to: period.to }
+  const { sessions: found, unmeasured, forked } = readContextSessions(db, range)
+  const kept = parsed.includeTemp ? found : found.filter((s) => !inTemp(s.directory))
+  const excluded = { temporaryDirectory: found.length - kept.length, unmeasured, forked }
+  const uses = readSkillUses(db, range).filter(
+    (use) => parsed.includeTemp || !inTemp(use.directory),
+  )
+  const report = buildContextReport(kept, uses, parsed.ratio)
+  return {
+    period,
+    report,
+    shown: report.skills.slice(0, parsed.limit),
+    excluded,
+    includeTemp: parsed.includeTemp,
+  }
 }
 
 function jsonView(view: View) {
@@ -129,19 +176,6 @@ function groupLine(group: GroupSummary): string {
     tokens(group.userTokens),
     tokens(group.restTokens),
   ].join("\t")
-}
-
-function groupName(group: GroupSummary): string {
-  switch (group.scope) {
-    case "all":
-      return "All sessions"
-    case "main":
-      return "Main"
-    case "subagent":
-      return "Subagent"
-    default:
-      return group.agent === null || group.agent === "" ? "(no agent)" : group.agent
-  }
 }
 
 function notesFor(view: View): Array<string> {
