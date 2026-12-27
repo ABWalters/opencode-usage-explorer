@@ -6,6 +6,7 @@ import { startStandaloneServer } from "./server.ts"
 import { executeCache } from "./cache-command.ts"
 import { executeSync } from "./sync-command.ts"
 import { executeDrivers } from "./drivers-command.ts"
+import { executeContext } from "./context-command.ts"
 import { executeUsage } from "./usage-command.ts"
 import { executeSessions } from "./sessions-command.ts"
 import { executeSession } from "./session-command.ts"
@@ -41,6 +42,14 @@ const HELP = `Usage Explorer
     --prices FILE             list prices per model, for USD estimates
     --split DATE_TIME         also compare before and after this time
     --last 7d, --this-week, --from/--to, --tz, --database, --json, --limit N
+  usage-explorer context [--last 7d] [period] [options]
+    starting context: the measured first prompt of each session, and the skill list's share
+    --last 7d                 rolling days ending now (default: 7d; 1d–90d)
+    --this-week, --from/--to  as for usage
+    --ratio N                 tokens per character for estimates (default: 0.25; 0.05–1)
+    --include-temp            count sessions in system temp directories (left out by default)
+    --limit N                 skill rows to print (default: 25)
+    --tz, --database, --json  as for usage
   usage-explorer sync [--check|--rebuild] [--database PATH]
   usage-explorer serve [--port PORT] [--database PATH] [--api-pricing]
   usage-explorer --help`
@@ -226,6 +235,21 @@ export async function runCli(
         `${error instanceof Error ? error.message : "Could not start Usage Explorer."}\n`,
       )
       return exitCode
+    }
+  }
+  if (command === "context") {
+    // Reads OpenCode's database directly and keeps no store, so it has no store-only advice.
+    try {
+      if (rest.includes("--help") || rest.includes("-h")) {
+        output.stdout(`${HELP}\n`)
+        return 0
+      }
+      const report = await executeContext(rest)
+      output.stdout(report.stdout)
+      return report.exitCode
+    } catch (error) {
+      output.stderr(`${usageFailureMessage(error)}\n`)
+      return error instanceof UsageArgumentError ? 2 : 1
     }
   }
   if (STORE_COMMANDS.has(command)) {

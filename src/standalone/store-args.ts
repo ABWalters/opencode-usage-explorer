@@ -1,5 +1,6 @@
 import { UsageArgumentError } from "./period.ts"
 import type { CacheGroupBy } from "../server/db/store/query.ts"
+import { PROMPT_TOKENS_PER_CHAR } from "../model/context-report.ts"
 
 export type CacheArgs = {
   groupBy: CacheGroupBy
@@ -18,6 +19,7 @@ export type CacheArgs = {
 type SyncArgs = { check: boolean; rebuild: boolean; database?: string }
 
 export const DEFAULT_LIMIT = 50
+const DEFAULT_SKILL_LIMIT = 25
 const MAX_LIMIT = 10_000
 
 /** Flags that take no value. Every other flag takes exactly one. */
@@ -30,6 +32,7 @@ const SWITCHES: ReadonlySet<string> = new Set([
   "--rebuild",
   "--roots",
   "--api-pricing",
+  "--include-temp",
 ])
 
 const CACHE_FLAGS: ReadonlySet<string> = new Set([
@@ -120,6 +123,63 @@ export function parseSyncArgs(args: Array<string>): SyncArgs {
     rebuild: flags.has("--rebuild"),
     ...(database === undefined ? {} : { database }),
   }
+}
+
+type ContextArgs = {
+  last?: string
+  thisWeek: boolean
+  from?: string
+  to?: string
+  tz?: string
+  database?: string
+  json: boolean
+  limit: number
+  includeTemp: boolean
+  ratio: number
+}
+
+const CONTEXT_FLAGS: ReadonlySet<string> = new Set([
+  "--last",
+  "--this-week",
+  "--from",
+  "--to",
+  "--tz",
+  "--database",
+  "--json",
+  "--limit",
+  "--include-temp",
+  "--ratio",
+])
+
+export function parseContextArgs(args: Array<string>): ContextArgs {
+  const flags = scan(args, CONTEXT_FLAGS)
+  const optional = {
+    last: text(flags, "--last"),
+    from: text(flags, "--from"),
+    to: text(flags, "--to"),
+    tz: text(flags, "--tz"),
+    database: text(flags, "--database"),
+  }
+  return {
+    thisWeek: flags.has("--this-week"),
+    json: flags.has("--json"),
+    limit: wholeNumber(text(flags, "--limit")) ?? DEFAULT_SKILL_LIMIT,
+    includeTemp: flags.has("--include-temp"),
+    ratio: tokensPerChar(text(flags, "--ratio")),
+    ...definedOnly(optional),
+  }
+}
+
+/** Tokens per character from 0.05 to 1, or the prompt default when the flag is absent. */
+function tokensPerChar(value: string | undefined): number {
+  if (value === undefined) {
+    return PROMPT_TOKENS_PER_CHAR
+  }
+  const number = Number(value)
+  if (!Number.isFinite(number) || number < 0.05 || number > 1) {
+    throw new UsageArgumentError("--ratio must be a number from 0.05 to 1.")
+  }
+  return number
 }
 
 /** Keeps only the keys that have a value, so an absent option stays absent. */

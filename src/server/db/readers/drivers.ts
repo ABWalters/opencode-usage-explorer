@@ -2,6 +2,7 @@ import type { Database } from "bun:sqlite"
 import type { Notice } from "../../../model/cache-rule.ts"
 import { shellGroup } from "../../../model/tools/shell-group.ts"
 import { isRecord } from "../../../shared/record.ts"
+import { count, list, record, text } from "./fields.ts"
 import type {
   AgentRow,
   Entry,
@@ -42,12 +43,6 @@ function candidates(db: Database, range: Range, filter: SessionFilter) {
   const sql = [CANDIDATES, ...where].join(" AND ")
   return db.query(sql).all(...params) as Array<{ id: string; parent: string | null }>
 }
-
-const text = (value: unknown) => (typeof value === "string" ? value : "")
-const count = (value: unknown) => (typeof value === "number" && value > 0 ? value : 0)
-const record = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {})
-const list = (value: unknown): Array<Record<string, unknown>> =>
-  Array.isArray(value) ? value.filter(isRecord) : []
 
 /** `execute` is named by the first tool its code calls, which is what tells the calls apart. */
 const NESTED_TOOL = /tools(?:\.|\[["'])([\w$-]+)(?:["']\])?(?:(?:\.|\[["'])([\w$-]+))?/
