@@ -21,7 +21,8 @@ type ContextJson = {
   method: { tokensPerChar: number }
   excluded: { temporaryDirectory: number; unmeasured: number; forked: number }
   groups: Array<{
-    key: string
+    scope: string
+    agent: string | null
     coverage: {
       sessions: number
       estimated: number
@@ -37,12 +38,12 @@ type ContextJson = {
     rows: Array<{
       id: string
       advertised: number
-      loads: number
-      invoked: number
-      sessionTokens: number
+      completedCalls: number
+      userInvocations: number
+      summedListTokens: number
     }>
   }
-  neverLoaded: { count: number; sessionTokens: number; perSession: number | null }
+  neverUsed: { count: number; summedListTokens: number; perSession: number | null }
   sessionListTokens: number
 }
 
@@ -60,13 +61,13 @@ const WINDOW = ["--from", "2026-12-14", "--to", "2026-12-20", "--tz", "UTC"]
 
 /**
  * A synthetic database for the seven-day window. Sessions in the session set:
- * - main-1: both skills advertised; a completed inline load of alpha; user invokes delta in main-3.
- * - sub-1: subagent with alpha only; a completed part load of alpha.
+ * - main-1: both skills advertised; a completed inline skill call of alpha; user invokes delta in main-3.
+ * - sub-1: subagent with alpha only; a completed part skill call of alpha.
  * - main-2: compacted, so it keeps its start but has no estimates.
- * - main-3: no instruction record; completed inline load of gamma, plus a failed gamma call.
- * Left out, with loads that follow the rules: old (starts before the window, but loads alpha inside
+ * - main-3: no instruction record; completed inline skill call of gamma, plus a failed gamma call.
+ * Left out, with skill uses that follow the rules: old (starts before the window, but makes an alpha call inside
  * it, which counts); eval-1 (temp directory); empty-1 (no prompt tokens); fork-1 (a fork whose
- * copied history contains an alpha load, which does not count).
+ * copied history contains an alpha call, which does not count).
  */
 function fixture() {
   const temp = withTempDir("usage-context-cli-")
@@ -108,7 +109,7 @@ function fixture() {
   addRecord(db, "old", { skills: [synthetic("alpha")] })
   addInlineSkillLoad(db, "old", 2, at(100), "alpha")
 
-  // An eval run in a system temp directory: no skill key, and a load that must not count.
+  // An eval run in a system temp directory: no skill key, and a skill call that must not count.
   addSession(db, "eval-1", { created: at(250) })
   addUserText(db, "eval-1", 1, at(250), "Route this task")
   addRequest(db, "eval-1", 2, { start: at(240), input: 500, cacheRead: 4500, cacheWrite: 0 })
@@ -165,7 +166,7 @@ describe("starting-context command", () => {
     expect(json.method.tokensPerChar).toBe(0.25)
     expect(json.excluded).toEqual({ temporaryDirectory: 1, unmeasured: 1, forked: 1 })
 
-    const all = json.groups.find((g) => g.key === "all")
+    const all = json.groups.find((g) => g.scope === "all")
     expect(all?.coverage).toEqual({
       sessions: 4,
       estimated: 3,
@@ -185,29 +186,29 @@ describe("starting-context command", () => {
     ) as ContextJson
     const rows = rowsOf(json)
     // alpha: main-1 inline, sub-1 part, and old's load inside the window. The fork's copy is not.
-    expect(rows.alpha).toMatchObject({ advertised: 2, loads: 3, invoked: 0 })
+    expect(rows.alpha).toMatchObject({ advertised: 2, completedCalls: 3, userInvocations: 0 })
     // gamma: main-3's completed call. Its failed call, and the temp run's load, do not count.
-    expect(rows.gamma).toMatchObject({ advertised: 0, loads: 1 })
-    // delta is advertised and never called, but the user invoked it: not never-loaded.
-    expect(rows.delta).toMatchObject({ advertised: 1, loads: 0, invoked: 1 })
+    expect(rows.gamma).toMatchObject({ advertised: 0, completedCalls: 1 })
+    // delta is advertised and never called, but the user invoked it: not never used.
+    expect(rows.delta).toMatchObject({ advertised: 1, completedCalls: 0, userInvocations: 1 })
     // beta is advertised by main-1 and never loaded or invoked.
-    expect(rows.beta).toMatchObject({ advertised: 1, loads: 0, invoked: 0 })
-    expect(json.neverLoaded.count).toBe(1)
+    expect(rows.beta).toMatchObject({ advertised: 1, completedCalls: 0, userInvocations: 0 })
+    expect(json.neverUsed.count).toBe(1)
     expect(json.skills.rows[0]?.id).toBe("alpha")
   })
 
   // covers: context.skills
-  test("the never-loaded total is summed once per session; the per-session figure is a median", async () => {
+  test("the never-used total is summed once per session; the per-session figure is a median", async () => {
     const { source } = fixture()
     const json = JSON.parse(
       (await cli(["context", ...WINDOW, "--json", "--database", source])).stdout,
     ) as ContextJson
     const beta = rowsOf(json).beta
-    expect(beta?.sessionTokens).toBeGreaterThan(0)
-    expect(json.neverLoaded.sessionTokens).toBe(beta?.sessionTokens ?? -1)
+    expect(beta?.summedListTokens).toBeGreaterThan(0)
+    expect(json.neverUsed.summedListTokens).toBe(beta?.summedListTokens ?? -1)
     // Three estimated sessions: only main-1 carries beta, so the median over them is 0.
-    expect(json.neverLoaded.perSession).toBe(0)
-    expect(json.sessionListTokens).toBeGreaterThan(json.neverLoaded.sessionTokens)
+    expect(json.neverUsed.perSession).toBe(0)
+    expect(json.sessionListTokens).toBeGreaterThan(json.neverUsed.summedListTokens)
   })
 
   // covers: context.temp-directories
@@ -230,7 +231,7 @@ describe("starting-context command", () => {
     const json = JSON.parse(included.stdout) as ContextJson
     expect(json.excluded.temporaryDirectory).toBe(0)
     expect(json.groups[0]?.coverage.sessions).toBe(5)
-    expect(rowsOf(json).gamma?.loads).toBe(2)
+    expect(rowsOf(json).gamma?.completedCalls).toBe(2)
 
     const text = await cli(["context", ...WINDOW, "--database", source])
     expect(text.stdout).toContain("1 sessions in system temp directories were left out")
@@ -244,7 +245,7 @@ describe("starting-context command", () => {
     ) as ContextJson
     expect(json.excluded.forked).toBe(1)
     expect(json.groups[0]?.coverage.sessions).toBe(4)
-    expect(rowsOf(json).alpha?.loads).toBe(3)
+    expect(rowsOf(json).alpha?.completedCalls).toBe(3)
     const text = await cli(["context", ...WINDOW, "--database", source])
     expect(text.stdout).toContain("1 forked sessions are left out")
   })
@@ -256,9 +257,11 @@ describe("starting-context command", () => {
     expect(result.code).toBe(0)
     expect(result.stdout).toContain("Starting context")
     expect(result.stdout).toContain("Start (measured)")
-    expect(result.stdout).toContain("Tokens summed per session")
-    expect(result.stdout).toContain("Invoked by user")
-    expect(result.stdout).toContain("Never loaded or invoked: 1 advertised skills")
+    expect(result.stdout).toContain("List tokens summed over sessions")
+    expect(result.stdout).toContain("User invocations")
+    expect(result.stdout).toContain(
+      "Never used (no completed call, no user invocation): 1 advertised skills",
+    )
     expect(result.stdout).toContain("1 compacted sessions are left out")
     expect(result.stdout).toContain("1 sessions have no instruction record")
   })

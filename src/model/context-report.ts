@@ -6,11 +6,12 @@
 
 export type SkillEntry = { id: string; name: string; description: string }
 
-/** One session that made a counted request in the period, as the reader found it. */
+/** One session whose first counted request falls in the period, as the reader found it. */
 export type ContextSession = {
   id: string
   /** The parent session, or null for a main session. */
   parent: string | null
+  /** The agent named on the first request's message, or "" when it names none. */
   agent: string
   /** The directory the session ran in. The command leaves out system temp directories. */
   directory: string
@@ -18,8 +19,11 @@ export type ContextSession = {
   firstAt: number
   /** Input + cache read + cache write of the first request: the measured starting context. */
   measured: number
-  /** Characters of the session's first user message. */
-  userChars: number
+  /**
+   * Characters of the first user message: its text, and the text of each skill the user invoked
+   * by name in it. Both are part of the message the model reads first.
+   */
+  firstMessageChars: number
   /** The session has a compaction, so its instruction record covers a later epoch. */
   compacted: boolean
   /** The session has an instruction record at all. */
@@ -31,10 +35,11 @@ export type ContextSession = {
 }
 
 /**
- * One load of a skill in the period: a completed `skill` tool call, or a skill the user invoked by
- * name. Loads come from any session in the period, not only the session set.
+ * One use of a skill in the period: a completed `skill` tool call (`invoked` false), or a skill the
+ * user named in a message (`invoked` true). Uses come from any session in the period, not only the
+ * session set.
  */
-export type SkillLoad = { skill: string; invoked: boolean }
+export type SkillUse = { skill: string; invoked: boolean }
 
 /**
  * Tokens per character of prompt text. Conventional English prose is about 0.25. The repo's 0.41
@@ -43,14 +48,28 @@ export type SkillLoad = { skill: string; invoked: boolean }
  */
 export const PROMPT_TOKENS_PER_CHAR = 0.25
 
-/** The skill entry as the prompt renders it, with its tags. */
-function renderSkillEntry(skill: SkillEntry): string {
-  return `<skill>\n<id>${skill.id}</id>\n<name>${skill.name}</name>\n<description>${skill.description}</description>\n</skill>`
+/** What OpenCode's guidance renders when no skill is available. */
+const NO_SKILLS = "No skills are currently available."
+
+/** A skill entry as OpenCode's guidance renders it: five lines, indented two and four spaces. */
+function renderSkillEntry(skill: SkillEntry): Array<string> {
+  return [
+    "  <skill>",
+    `    <id>${skill.id}</id>`,
+    `    <name>${skill.name}</name>`,
+    `    <description>${skill.description}</description>`,
+    "  </skill>",
+  ]
 }
 
-/** The whole skill list as the prompt renders it. */
+/** The whole skill list as OpenCode's guidance renders it, joined by newlines. */
 function renderSkillList(skills: Array<SkillEntry>): string {
-  return `<available_skills>\n${skills.map(renderSkillEntry).join("\n")}\n</available_skills>`
+  if (skills.length === 0) {
+    return NO_SKILLS
+  }
+  return ["<available_skills>", ...skills.flatMap(renderSkillEntry), "</available_skills>"].join(
+    "\n",
+  )
 }
 
 const tokensOf = (chars: number, ratio: number) => Math.round(ratio * Math.max(0, chars))
@@ -71,7 +90,7 @@ function estimateOf(session: ContextSession, ratio: number): Estimate | null {
   const listTokens = session.skills ? tokensOf(renderSkillList(session.skills).length, ratio) : 0
   const instructionChars = Object.values(session.partChars).reduce((sum, chars) => sum + chars, 0)
   const instructionTokens = tokensOf(instructionChars, ratio)
-  const userTokens = tokensOf(session.userChars, ratio)
+  const userTokens = tokensOf(session.firstMessageChars, ratio)
   return {
     skillTokens: listTokens,
     instructionTokens,
@@ -105,8 +124,14 @@ type Coverage = {
   withoutSkillList: number
 }
 
+/**
+ * A group of sessions. `scope` is `all`, `main`, `subagent` or `agent`; `agent` names the agent
+ * for an `agent` group and is null otherwise. The two fields are kept apart, so no agent name can
+ * collide with another group.
+ */
 export type GroupSummary = {
-  key: string
+  scope: "all" | "main" | "subagent" | "agent"
+  agent: string | null
   coverage: Coverage
   /** Median measured starting tokens over every session in the group. */
   measured: number | null
@@ -119,10 +144,6 @@ export type GroupSummary = {
   restTokens: number | null
 }
 
-const GROUP_ALL = "all"
-const GROUP_MAIN = "main"
-const GROUP_SUBAGENT = "subagent"
-
 function coverageOf(sessions: Array<ContextSession>): Coverage {
   const estimated = sessions.filter((s) => !s.compacted)
   return {
@@ -134,14 +155,20 @@ function coverageOf(sessions: Array<ContextSession>): Coverage {
   }
 }
 
-function summaryOf(key: string, sessions: Array<ContextSession>, ratio: number): GroupSummary {
+function summaryOf(
+  scope: GroupSummary["scope"],
+  agent: string | null,
+  sessions: Array<ContextSession>,
+  ratio: number,
+): GroupSummary {
   const estimates = sessions.flatMap((s) => {
     const estimate = estimateOf(s, ratio)
     return estimate ? [{ estimate, measured: s.measured }] : []
   })
   const pick = (field: keyof Estimate) => median(estimates.map((e) => e.estimate[field]))
   return {
-    key,
+    scope,
+    agent,
     coverage: coverageOf(sessions),
     measured: median(sessions.map((s) => s.measured)),
     skillTokens: pick("skillTokens"),
@@ -167,18 +194,20 @@ function summarizeGroups(sessions: Array<ContextSession>, ratio: number): Array<
     ([nameA, a], [nameB, b]) => b.length - a.length || nameA.localeCompare(nameB),
   )
   return [
-    summaryOf(GROUP_ALL, sessions, ratio),
+    summaryOf("all", null, sessions, ratio),
     summaryOf(
-      GROUP_MAIN,
+      "main",
+      null,
       sessions.filter((s) => s.parent === null),
       ratio,
     ),
     summaryOf(
-      GROUP_SUBAGENT,
+      "subagent",
+      null,
       sessions.filter((s) => s.parent !== null),
       ratio,
     ),
-    ...agents.map(([name, group]) => summaryOf(name, group, ratio)),
+    ...agents.map(([name, group]) => summaryOf("agent", name, group, ratio)),
   ]
 }
 
@@ -192,28 +221,28 @@ export type SkillRow = {
    * Entry tokens summed once per advertising session (not per request): what the list cost in the
    * period.
    */
-  sessionTokens: number
+  summedListTokens: number
   /** Median over advertising sessions of entry tokens / that session's list tokens. */
   shareOfList: number | null
   /** Completed `skill` tool calls for it in the period. */
-  loads: number
-  /** Times the user invoked it by name in the period. */
-  invoked: number
+  completedCalls: number
+  /** Times the user named it in a message in the period. */
+  userInvocations: number
 }
 
 export type ContextReport = {
   groups: Array<GroupSummary>
-  /** Every skill that was advertised or loaded, most expensive first. */
+  /** Every skill that was advertised or used, most expensive first. */
   skills: Array<SkillRow>
   /**
-   * Skills advertised in the period and never loaded or invoked in it. `sessionTokens` sums their
-   * list entries once per advertising session.
+   * Skills advertised in the period and never used in it: no completed call and no user
+   * invocation. `summedListTokens` sums their list entries once per advertising session.
    */
-  neverLoaded: {
+  neverUsed: {
     count: number
-    sessionTokens: number
+    summedListTokens: number
     shareOfList: number | null
-    /** Median over estimated sessions of the never-loaded skills' tokens in that session's list. */
+    /** Median over estimated sessions of the never-used skills' tokens in that session's list. */
     perSession: number | null
   }
   /** Estimated list tokens summed once per estimated session. */
@@ -223,20 +252,20 @@ export type ContextReport = {
 }
 
 /**
- * The report over the sessions and loads of one period. The session set gives the advertised lists
- * and the per-session figures. Loads count from every session given, and a skill loaded but never
+ * The report over the sessions and uses of one period. The session set gives the advertised lists
+ * and the per-session figures. Uses count from every session given, and a skill used but never
  * advertised shows with no per-session cost.
  */
 export function buildContextReport(
   sessions: Array<ContextSession>,
-  loads: Array<SkillLoad>,
+  uses: Array<SkillUse>,
   ratio = PROMPT_TOKENS_PER_CHAR,
 ): ContextReport {
   const calls = new Map<string, number>()
   const invokes = new Map<string, number>()
-  for (const load of loads) {
-    const count = load.invoked ? invokes : calls
-    count.set(load.skill, (count.get(load.skill) ?? 0) + 1)
+  for (const use of uses) {
+    const count = use.invoked ? invokes : calls
+    count.set(use.skill, (count.get(use.skill) ?? 0) + 1)
   }
 
   const perSkill = new Map<string, Array<{ tokens: number; share: number }>>()
@@ -248,7 +277,7 @@ export function buildContextReport(
     }
     sessionListTokens += estimate.listTokens
     for (const skill of session.skills) {
-      const tokens = tokensOf(renderSkillEntry(skill).length, ratio)
+      const tokens = tokensOf(renderSkillEntry(skill).join("\n").length, ratio)
       const share = estimate.listTokens > 0 ? tokens / estimate.listTokens : 0
       perSkill.set(skill.id, [...(perSkill.get(skill.id) ?? []), { tokens, share }])
     }
@@ -261,25 +290,27 @@ export function buildContextReport(
       id,
       tokensPerSession: median(advertising.map((a) => a.tokens)),
       advertised: advertising.length,
-      sessionTokens: advertising.reduce((sum, a) => sum + a.tokens, 0),
+      summedListTokens: advertising.reduce((sum, a) => sum + a.tokens, 0),
       shareOfList: median(advertising.map((a) => a.share)),
-      loads: calls.get(id) ?? 0,
-      invoked: invokes.get(id) ?? 0,
+      completedCalls: calls.get(id) ?? 0,
+      userInvocations: invokes.get(id) ?? 0,
     }
   })
-  skills.sort((a, b) => b.sessionTokens - a.sessionTokens || a.id.localeCompare(b.id))
+  skills.sort((a, b) => b.summedListTokens - a.summedListTokens || a.id.localeCompare(b.id))
 
-  const never = skills.filter((s) => s.advertised > 0 && s.loads === 0 && s.invoked === 0)
-  const neverIds = new Set(never.map((s) => s.id))
-  const neverTokens = never.reduce((sum, s) => sum + s.sessionTokens, 0)
+  const unused = skills.filter(
+    (s) => s.advertised > 0 && s.completedCalls === 0 && s.userInvocations === 0,
+  )
+  const unusedIds = new Set(unused.map((s) => s.id))
+  const unusedTokens = unused.reduce((sum, s) => sum + s.summedListTokens, 0)
   return {
     groups: summarizeGroups(sessions, ratio),
     skills,
-    neverLoaded: {
-      count: never.length,
-      sessionTokens: neverTokens,
-      shareOfList: sessionListTokens > 0 ? neverTokens / sessionListTokens : null,
-      perSession: neverPerSession(sessions, neverIds, ratio),
+    neverUsed: {
+      count: unused.length,
+      summedListTokens: unusedTokens,
+      shareOfList: sessionListTokens > 0 ? unusedTokens / sessionListTokens : null,
+      perSession: unusedPerSession(sessions, unusedIds, ratio),
     },
     sessionListTokens,
     ratio,
@@ -287,12 +318,12 @@ export function buildContextReport(
 }
 
 /**
- * The median, over estimated sessions, of the never-loaded skills' entry tokens in one session's
+ * The median, over estimated sessions, of the never-used skills' entry tokens in one session's
  * list. A session with none of them counts as 0, so the figure is what a typical session pays.
  */
-function neverPerSession(
+function unusedPerSession(
   sessions: Array<ContextSession>,
-  neverIds: Set<string>,
+  unusedIds: Set<string>,
   ratio: number,
 ): number | null {
   const perSession = sessions.flatMap((session) => {
@@ -301,9 +332,29 @@ function neverPerSession(
     }
     const entries = session.skills ?? []
     const tokens = entries
-      .filter((skill) => neverIds.has(skill.id))
-      .reduce((sum, skill) => sum + tokensOf(renderSkillEntry(skill).length, ratio), 0)
+      .filter((skill) => unusedIds.has(skill.id))
+      .reduce((sum, skill) => sum + tokensOf(renderSkillEntry(skill).join("\n").length, ratio), 0)
     return [tokens]
   })
   return median(perSession)
+}
+
+/**
+ * Whether a session's directory is one of the temp roots or lies under one. Both are compared with
+ * `/` as the separator, so Windows paths match too; `caseInsensitive` is for Windows drive letters.
+ */
+export function isUnderTempRoot(
+  directory: string,
+  roots: ReadonlyArray<string>,
+  caseInsensitive = false,
+): boolean {
+  const normal = (path: string) => {
+    const slashed = path.replaceAll("\\", "/").replace(/\/+$/, "")
+    return caseInsensitive ? slashed.toLowerCase() : slashed
+  }
+  const dir = normal(directory)
+  return roots.some((root) => {
+    const base = normal(root)
+    return base !== "" && (dir === base || dir.startsWith(`${base}/`))
+  })
 }

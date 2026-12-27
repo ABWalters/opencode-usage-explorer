@@ -1,8 +1,10 @@
 import type { Database } from "bun:sqlite"
 import * as z from "zod/mini"
-import type { ContextSession, SkillEntry, SkillLoad } from "../../../model/context-report.ts"
+import type { ContextSession, SkillEntry, SkillUse } from "../../../model/context-report.ts"
+import { count, list, record, text } from "./fields.ts"
+import { isRecord } from "../../../shared/record.ts"
 import { undecodableError } from "../probe.ts"
-import { COUNTED_FROM, COUNTED_WHERE, rangeParams, tokenCount } from "../usage-sql.ts"
+import { COUNTED_FROM, COUNTED_WHERE, rangeParams } from "../usage-sql.ts"
 import type { Range } from "../usage-sql.ts"
 
 /** The instruction key whose value is the skill list. */
@@ -11,47 +13,71 @@ const SKILL_KEY = "core/skill-guidance"
 const SkillList = z.array(z.object({ id: z.string(), name: z.string(), description: z.string() }))
 const KeyHashes = z.record(z.string(), z.string())
 
-/** The first counted request of each session, by its sequence. Measured prompt size and time. */
-const FIRST_REQUEST = `SELECT m.time_created AS at,
-  ${tokenCount("$.tokens.input")} + ${tokenCount("$.tokens.cache.read")}
-    + ${tokenCount("$.tokens.cache.write")} AS measured
-  FROM ${COUNTED_FROM}
-  WHERE ${COUNTED_WHERE} AND m.session_id = ?
-    AND json_extract(m.data, '$.tokens') IS NOT NULL
-    AND coalesce(json_extract(m.data, '$.model.providerID'), '') <> ''
-    AND coalesce(json_extract(m.data, '$.model.id'), '') <> ''
-  ORDER BY m.seq LIMIT 1`
-
-/** Sessions with a counted request in the range. Each is then checked for its first request. */
+/**
+ * Sessions with a counted message in the range. Each is then checked on its first counted message,
+ * which decides whether the session is measured.
+ */
 const CANDIDATES = `SELECT DISTINCT m.session_id AS id
   FROM ${COUNTED_FROM}
-  WHERE ${COUNTED_WHERE} AND m.time_created >= ? AND m.time_created <= ?
-    AND json_extract(m.data, '$.tokens') IS NOT NULL`
+  WHERE ${COUNTED_WHERE} AND m.time_created >= ? AND m.time_created <= ?`
+
+/** The session's first counted message, whether or not it carries usage. */
+const FIRST_MESSAGE = `SELECT m.time_created AS at, m.data AS data
+  FROM ${COUNTED_FROM}
+  WHERE ${COUNTED_WHERE} AND m.session_id = ?
+  ORDER BY m.seq LIMIT 1`
+
+/** The first user message: its text and the skills the user named in it. */
+const FIRST_USER = `SELECT data FROM session_message
+  WHERE session_id = ? AND type = 'user' ORDER BY seq LIMIT 1`
 
 /**
- * The starting context of every session whose first counted request falls in the range. A session
- * with no instruction record, or no skill list, is kept with a zero skill list and is counted as
- * such by the report. A session whose first request carries no prompt tokens has no measured start
- * and is not kept; `unmeasured` counts those. A fork copies its parent's history, so its first
- * request is not a fresh start; forks are not kept and `forked` counts them.
+ * The measured start and agent of a first message, or null when it is not a request with a model
+ * and usage. A first step that was interrupted has no usage, so the session is not measured.
+ */
+function measuredOf(data: Record<string, unknown>): { measured: number; agent: string } | null {
+  const model = record(data.model)
+  if (!isRecord(data.tokens) || text(model.providerID) === "" || text(model.id) === "") {
+    return null
+  }
+  const tokens = record(data.tokens)
+  const cache = record(tokens.cache)
+  return {
+    measured: count(tokens.input) + count(cache.read) + count(cache.write),
+    agent: text(data.agent),
+  }
+}
+
+/**
+ * The characters of the first user message: its text, and the text of each skill the user named
+ * in it. The model reads both before it does any work.
+ */
+function firstMessageCharsOf(data: Record<string, unknown>): number {
+  const skills = list(data.skills).reduce((sum, skill) => sum + text(skill.text).length, 0)
+  return text(data.text).length + skills
+}
+
+/**
+ * The starting context of every session whose first counted message falls in the range. A session
+ * whose first counted message is not a request with usage (an interrupted first step, for example)
+ * is kept out and counted as `unmeasured`. A session with no instruction record, or no skill list,
+ * is kept with a zero skill list. A fork copies its parent's history, so its first message is not
+ * a fresh start; forks are not kept and `forked` counts them.
  */
 export function readContextSessions(
   db: Database,
   range: Range,
 ): { sessions: Array<ContextSession>; unmeasured: number; forked: number } {
   const candidates = db.query(CANDIDATES).all(...rangeParams(range)) as Array<{ id: string }>
-  const first = db.query(FIRST_REQUEST)
+  const first = db.query(FIRST_MESSAGE)
   const meta = db.query(
-    "SELECT parent_id AS parent, agent, directory, fork_session_id AS fork FROM session_v2 WHERE id = ?",
+    "SELECT parent_id AS parent, directory, fork_session_id AS fork FROM session_v2 WHERE id = ?",
   )
-  const userText = db.query(
-    `SELECT length(json_extract(data, '$.text')) AS chars FROM session_message
-    WHERE session_id = ? AND type = 'user' ORDER BY seq LIMIT 1`,
-  )
+  const userMessage = db.query(FIRST_USER)
   const compaction = db.query(
     "SELECT 1 AS hit FROM session_message WHERE session_id = ? AND type = 'compaction' LIMIT 1",
   )
-  const record = db.query(
+  const instructions = db.query(
     "SELECT initial_values AS initial FROM instruction_state WHERE session_id = ?",
   )
   const blobs = blobReader(db)
@@ -60,13 +86,12 @@ export function readContextSessions(
   let unmeasured = 0
   let forked = 0
   for (const { id } of candidates) {
-    const request = first.get(id) as { at: number; measured: number } | null
-    if (!request || request.at < range.from || request.at > range.to) {
+    const message = first.get(id) as { at: number; data: string } | null
+    if (!message || message.at < range.from || message.at > range.to) {
       continue
     }
     const owner = meta.get(id) as {
       parent: string | null
-      agent: string | null
       directory: string | null
       fork: string | null
     } | null
@@ -74,21 +99,22 @@ export function readContextSessions(
       forked++
       continue
     }
-    if (request.measured <= 0) {
+    const request = measuredOf(recordOf(message.data))
+    if (!request || request.measured <= 0) {
       unmeasured++
       continue
     }
-    const text = userText.get(id) as { chars: number | null } | null
-    const row = record.get(id) as { initial: string } | null
+    const userRow = userMessage.get(id) as { data: string } | null
+    const row = instructions.get(id) as { initial: string } | null
     const parts = row ? decodeRecord(row.initial, blobs) : { skills: null, partChars: {} }
     sessions.push({
       id,
       parent: owner?.parent ?? null,
-      agent: owner?.agent ?? "",
+      agent: request.agent,
       directory: owner?.directory ?? "",
-      firstAt: request.at,
+      firstAt: message.at,
       measured: request.measured,
-      userChars: text?.chars ?? 0,
+      firstMessageChars: userRow ? firstMessageCharsOf(recordOf(userRow.data)) : 0,
       compacted: compaction.get(id) !== null,
       record: row !== null,
       skills: parts.skills,
@@ -96,6 +122,10 @@ export function readContextSessions(
     })
   }
   return { sessions, unmeasured, forked }
+}
+
+function recordOf(json: string): Record<string, unknown> {
+  return record(decodeJson(json, "message"))
 }
 
 /** Each blob's decoded value, read once however many sessions share it. A missing blob is an error. */
@@ -114,9 +144,9 @@ function blobReader(db: Database) {
   }
 }
 
-function decodeJson(text: string, what: string): unknown {
+function decodeJson(json: string, what: string): unknown {
   try {
-    return JSON.parse(text)
+    return JSON.parse(json)
   } catch {
     throw undecodableError(what)
   }
@@ -139,11 +169,11 @@ function decodeRecord(
   for (const [key, hash] of Object.entries(keys.data)) {
     const value = blobs(hash, key)
     if (key === SKILL_KEY) {
-      const list = SkillList.safeParse(value)
-      if (!list.success) {
+      const parsed = SkillList.safeParse(value)
+      if (!parsed.success) {
         throw undecodableError(`skill list (${SKILL_KEY})`)
       }
-      skills = list.data
+      skills = parsed.data
     } else {
       partChars[key] = strings(value).join("\n").length
     }
@@ -165,16 +195,16 @@ function strings(value: unknown): Array<string> {
   return []
 }
 
-/** One skill load in the range, with the directory of the session that made it. */
-type LoadRow = SkillLoad & { directory: string }
+/** One skill use in the range, with the directory of the session that made it. */
+type UseRow = SkillUse & { directory: string }
 
 /**
- * Every skill load in the range, from any session: completed `skill` tool calls, in either storage
- * form, and skills the user invoked by name (stored on the user message). Each load follows the
- * counting rule of `COUNTED_WHERE`, so a fork's copied history does not count again. A failed call
- * is not a load. The caller decides which sessions count, such as leaving out temp directories.
+ * Every skill use in the range, from any session: completed `skill` tool calls, in either storage
+ * form, and skills the user named in a message. Each follows the counting rule of `COUNTED_WHERE`,
+ * so a fork's copied history does not count again. A failed or unfinished call is not a use. The
+ * caller decides which sessions count, such as leaving out temp directories.
  */
-export function readSkillLoads(db: Database, range: Range): Array<LoadRow> {
+export function readSkillUses(db: Database, range: Range): Array<UseRow> {
   const [from, to] = rangeParams(range)
   const rows = db
     .query(

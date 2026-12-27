@@ -4,7 +4,7 @@
 
 The starting context report shows what an agent's first request carries before
 it does any work, and how much of that is skill descriptions. It also shows
-which skills the list advertised and which were ever loaded, so a user can see
+which skills the list advertised and which were ever used, so a user can see
 which skills cost tokens without being used. The CLI command is
 `usage-explorer context`. It reads OpenCode's database directly and keeps no
 store.
@@ -39,37 +39,42 @@ The 30-day limit of `usage` and the plugin is unchanged.
 
 ### Requirement: Session set `context.session-set`
 
-A session SHALL be in the session set when its first counted request, the first
-assistant message that carries tokens and a model, falls inside the period. A
-session that started before the period is left out, even if it made later
+A session SHALL be in the session set when its first counted message, the first
+assistant message of the session, falls inside the period.
+A session that started before the period is left out, even if it made later
 requests in it. A fork (a session with `fork_session_id`) is left out, because it
-copies its parent's history, so its first request is not a fresh start. Left-out
-forks are counted and reported as `excluded.forked`.
+copies its parent's history, so its first message is not a fresh start.
+Left-out forks are counted and reported as `excluded.forked`.
 
 The session set gives the advertised skill lists and the per-session figures.
-It does not limit the skill loads (see `context.skills`).
+It does not limit the skill uses (see `context.skills`).
 
 #### Scenario: A session that started before the period
 
-- **GIVEN** a session whose first request is before the period and whose later
+- **GIVEN** a session whose first message is before the period and whose later
   requests are inside it
 - **WHEN** the report is produced
-- **THEN** the session is not in the session set, and its loads still count
+- **THEN** the session is not in the session set, and its skill uses still count
   (see `context.skills`)
 
 #### Scenario: A fork
 
-- **GIVEN** a fork whose first request is inside the period
+- **GIVEN** a fork whose first message is inside the period
 - **WHEN** the report is produced
 - **THEN** it is left out of the session set and counted in `excluded.forked`
 
 ### Requirement: Measured starting context `context.measured-start`
 
 The starting context of a session SHALL be the measured prompt of its first
-counted request: input + cache read + cache write. It is not estimated and
-includes the first user message and everything else in the prompt. A session
-whose first counted request carries no prompt tokens has no measured start; it
-is left out, and the report counts how many.
+counted message: input + cache read + cache write. It is not estimated and
+includes the first user message and everything else in the prompt.
+
+The first counted message SHALL be a request with usage and a model. A session
+whose first counted message has no usage or no model is unmeasured, even when a
+later request in it has usage. The first step of a session is interrupted when it
+has no usage, so the later request does not stand for the start. A session whose
+measured prompt is zero is also unmeasured. The report counts unmeasured sessions
+in `excluded.unmeasured`.
 
 #### Scenario: Measured start
 
@@ -78,14 +83,30 @@ is left out, and the report counts how many.
 - **WHEN** the report is produced
 - **THEN** that session's measured start is 33,000 tokens
 
+#### Scenario: Interrupted first step
+
+- **GIVEN** a session whose first assistant message has no usage, followed by a
+  request with usage
+- **WHEN** the report is produced
+- **THEN** the session is unmeasured and is not in the session set
+
 ### Requirement: Estimated parts `context.estimated-parts`
 
-The skill list, each other instruction key, and the first user message SHALL
-be estimated from characters at one ratio for prompt text, 0.25 tokens per
-character (`PROMPT_TOKENS_PER_CHAR`). The skill list is the rendered
-`<available_skills>` text, one `<skill>` entry per skill with its id, name and
-description. Other instruction keys count the strings inside their values. The
-rest is the measured start minus these parts: the base prompt and tool schemas.
+The skill list, each other instruction key, and the first message SHALL be
+estimated from characters at one ratio for prompt text, 0.25 tokens per
+character (`PROMPT_TOKENS_PER_CHAR`).
+
+- The skill list is the rendered `<available_skills>` text, as OpenCode renders
+  it: the wrapper lines, then for each skill five lines (`<skill>`, `<id>`,
+  `<name>`, `<description>`, `</skill>`) indented two spaces for the tags and four
+  for the fields, all joined by newlines. An empty list renders as "No skills are
+  currently available."
+- Other instruction keys count the strings inside their values.
+- The first message counts the characters of its text and of the text of each
+  skill the user invoked in it. Invoked skill text is part of what the model reads
+  first, so it is not in the rest.
+- The rest is the measured start minus these parts: the base prompt and tool
+  schemas.
 
 Method: 0.25 is the conventional figure for English prose. The repository's
 0.41 is fitted on tool-result growth, so it is not used here. One ratio is used
@@ -99,6 +120,13 @@ Skill shares are estimates, not exact figures.
 - **WHEN** it is printed or written as JSON
 - **THEN** the measured start and each estimated column are labelled as such,
   and the ratio in use is stated
+
+#### Scenario: Invoked skill text is in the first message
+
+- **GIVEN** a first user message with text and an invoked skill's text
+- **WHEN** the report is produced
+- **THEN** the first-message estimate counts both, and the rest is smaller by the
+  same amount than without the invoked text
 
 ### Requirement: Ratio override `context.ratio`
 
@@ -116,10 +144,12 @@ default 0.25. The value in use SHALL be printed in text and reported in JSON as
 
 Sessions whose directory is under a system temp root (`/tmp`, `/var/tmp`, or the
 OS temp directory) SHALL be left out by default, because they are eval and
-scratch runs whose instruction records differ from the user's work. The number
-left out SHALL be printed in text and reported in JSON as
-`excluded.temporaryDirectory`. `--include-temp` SHALL count them. Their skill
-loads SHALL follow the same rule.
+scratch runs whose instruction records differ from the user's work. A directory
+matches a root when it is the root or lies under it. Both are compared with `/`
+as the separator, so Windows paths match, and drive letters are compared without
+case on Windows. The number left out SHALL be printed in text and reported in
+JSON as `excluded.temporaryDirectory`. `--include-temp` SHALL count them. Their
+skill uses SHALL follow the same rule.
 
 #### Scenario: Eval sessions in temp directories
 
@@ -157,10 +187,18 @@ as a zero skill list. It SHALL NOT be dropped.
 ### Requirement: Group rows `context.groups`
 
 The report SHALL have rows for all sessions, main sessions, subagent sessions,
-and then each agent name, ordered by session count and then name. Each row
-gives the median measured start and the medians of the estimated parts over the
-estimated sessions. The skill share is the median of skill tokens divided by
-measured start, per session.
+and then one row per agent name, ordered by session count and then name. Each row
+has a `scope` and an `agent`. `scope` is `all`, `main`, `subagent` or `agent`;
+`agent` is null for the first three and the agent's name for an `agent` row. The
+two fields are kept apart, so an agent named `main`, `all` or `subagent` gets its
+own `agent` row and never replaces a scope row.
+
+A session's agent is the agent named on its first counted message, the same
+message that gives the measured start. The session's current agent is not used.
+
+Each row gives the median measured start and the medians of the estimated parts
+over the estimated sessions. The skill share is the median of skill tokens divided
+by measured start, per session.
 
 #### Scenario: Agent rows
 
@@ -169,50 +207,72 @@ measured start, per session.
 - **THEN** each agent has its own row and the main and subagent rows cover the
   same sessions as the all row
 
-### Requirement: Skill cost and loads `context.skills`
+#### Scenario: Agent named like a scope
 
-A load SHALL be a completed `skill` tool call or a user invocation of a skill
-by name, made in the period, from any session that is not left out as a temp
-session. A failed or unfinished call is not a load. A user invocation is stored
-on the user message as `skills[].id`. Loads follow the same counting rule as
-usage: a forked session's copied history does not count again.
+- **GIVEN** a main session (no parent) whose first message names the agent `main`
+- **WHEN** the report is produced
+- **THEN** it counts in the `main` scope row and in the `agent` row named `main`
 
-Each skill row SHALL give: its estimated entry tokens per session (median over
-the estimated sessions that advertised it); how many session-set sessions
-advertised it; its tokens summed once per advertising session; its share of the
-list; its completed loads; and its user invocations. Rows SHALL be sorted by
-the summed tokens, then by name. A skill loaded or invoked but never advertised
-SHALL appear with no per-session cost.
+### Requirement: Skill uses `context.skills`
 
-A skill is never loaded when it is advertised in the session set and has zero
-completed loads and zero user invocations in the period.
+Two kinds of skill use are counted in the period:
+
+- A **completed call** is a `skill` tool call whose status is completed, made in
+  the period. A failed or unfinished call is not a completed call.
+- A **user invocation** is a skill the user named in a user message in the period.
+
+Both follow the usage counting rule: a fork's copied history does not count again.
+A use counts from any session, including one that started before the period,
+except a session left out as a temp session. The session set does not limit uses.
+
+Each skill row SHALL give: `tokensPerSession`, the median estimated entry tokens
+over the estimated sessions that advertised it; `advertised`, how many session-set
+sessions advertised it; `summedListTokens`, its entry tokens summed once per
+advertising session; `shareOfList`; `completedCalls`; and `userInvocations`. Rows
+SHALL be sorted by `summedListTokens`, then by name. A skill used but never
+advertised SHALL appear with no per-session cost.
+
+A skill is **never used** when it is advertised in the session set and has zero
+completed calls and zero user invocations in the period.
 
 Totals SHALL be labelled as summed once per session, not per request: a skill's
 list cost is its entry counted once in each session that advertised it. The
-never-loaded line SHALL give the count, the summed tokens, the share of the
-session list tokens, and the median per estimated session of the never-loaded
+never-used line SHALL give the count, the summed list tokens, the share of the
+session list tokens, and the median per estimated session of the never-used
 skills' entry tokens. Per-session cost comes first, because it is what a user
 feels.
 
-#### Scenario: Load from an out-of-session start
+#### Scenario: Completed call from an out-of-session start
 
 - **GIVEN** a session that started before the period and made a completed skill
   call inside it
 - **WHEN** the report is produced
-- **THEN** the call counts as a load of that skill
+- **THEN** the call counts as a completed call of that skill
 
 #### Scenario: Failed call and user invocation
 
 - **GIVEN** a failed skill call, and a skill the user invoked by name
 - **WHEN** the report is produced
-- **THEN** the failed call does not count, and the invoked skill is not never-loaded
+- **THEN** the failed call does not count, and the invoked skill is not never used
 
-#### Scenario: Advertised but never loaded
+#### Scenario: Advertised but never used
 
-- **GIVEN** a skill advertised in the session set with no completed loads and no
+- **GIVEN** a skill advertised in the session set with no completed calls and no
   user invocations in the period
 - **WHEN** the report is produced
-- **THEN** it is counted in the never-loaded count and in its per-session cost
+- **THEN** it is counted in the never-used count and in its per-session cost
+
+### Requirement: Starting-context medians compared with `drivers` `context.drivers-difference`
+
+`context` and `drivers` both report a starting-context median, and the two differ
+on purpose. `context` takes sessions whose first counted message falls in the
+period. It leaves out forks, temp directories and unmeasured sessions, and for an
+even count it averages the two middle values. `drivers` takes the first request
+with usage in each session whose first such request falls in the period. It skips
+an interrupted first step, but it has no fork, temp or model check, so a fork's
+copied history is counted. It counts a zero prompt as a value, and for an even
+count it takes the upper middle value. Use `context` for the measured start of a
+session's own work, and `drivers` for the prompts in its scope.
 
 ### Requirement: Schema check `context.schema`
 
@@ -231,13 +291,14 @@ longer decodes SHALL fail the same way rather than being estimated.
 ### Requirement: Output `context.output`
 
 Text output SHALL show the period, the time zone and the session count first,
-then the group table, the skill table, the never-loaded line and the notes. With
+then the group table, the skill table, the never-used line and the notes. With
 `--json`, the output SHALL be one object with `schemaVersion` (1), `kind`
 (`starting-context`), `period`, `method` (`tokensPerChar` and the definitions of
 measured and estimated), `includeTemp`, `excluded` (`temporaryDirectory`,
-`unmeasured`, `forked`), `groups`, `skills` (`total`, `shown`, `rows` with
-`advertised`, `loads`, `invoked`, `sessionTokens`), `neverLoaded` (`count`,
-`sessionTokens`, `shareOfList`, `perSession`) and `sessionListTokens`.
+`unmeasured`, `forked`), `groups` (rows with `scope`, `agent` and the medians),
+`skills` (`total`, `shown`, `rows` with `advertised`, `completedCalls`,
+`userInvocations`, `summedListTokens`), `neverUsed` (`count`, `summedListTokens`,
+`shareOfList`, `perSession`) and `sessionListTokens`.
 
 #### Scenario: JSON shape
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { buildContextReport } from "../src/model/context-report.ts"
+import { buildContextReport, isUnderTempRoot } from "../src/model/context-report.ts"
 import type { ContextSession, SkillEntry } from "../src/model/context-report.ts"
 
 /** A skill with invented text; equal lengths keep the expected totals easy to read. */
@@ -17,7 +17,7 @@ function session(overrides: Partial<ContextSession> & { id: string }): ContextSe
     directory: "/work/synthetic-repo",
     firstAt: 0,
     measured: 10_000,
-    userChars: 0,
+    firstMessageChars: 0,
     compacted: false,
     record: true,
     skills: [],
@@ -26,12 +26,23 @@ function session(overrides: Partial<ContextSession> & { id: string }): ContextSe
   }
 }
 
-const groupOf = (report: ReturnType<typeof buildContextReport>, key: string) => {
-  const group = report.groups.find((g) => g.key === key)
+type Report = ReturnType<typeof buildContextReport>
+
+/** The group with this scope and agent (null for the scope rows). */
+const groupOf = (report: Report, scope: string, agent: string | null = null) => {
+  const group = report.groups.find((g) => g.scope === scope && g.agent === agent)
   if (!group) {
-    throw new Error(`no group ${key}`)
+    throw new Error(`no group ${scope} ${agent ?? ""}`)
   }
   return group
+}
+
+const skillOf = (report: Report, id: string) => {
+  const row = report.skills.find((s) => s.id === id)
+  if (!row) {
+    throw new Error(`no skill ${id}`)
+  }
+  return row
 }
 
 describe("starting context report", () => {
@@ -82,20 +93,37 @@ describe("starting context report", () => {
       ],
       [],
     )
-    expect(report.groups.map((g) => g.key)).toEqual([
-      "all",
-      "main",
-      "subagent",
-      "explore",
-      "build",
-      "plan",
+    expect(report.groups.map((g) => [g.scope, g.agent])).toEqual([
+      ["all", null],
+      ["main", null],
+      ["subagent", null],
+      ["agent", "explore"],
+      ["agent", "build"],
+      ["agent", "plan"],
     ])
     expect(groupOf(report, "main").coverage.sessions).toBe(2)
     expect(groupOf(report, "subagent").coverage.sessions).toBe(2)
   })
 
+  // covers: context.groups
+  test("an agent named like a scope gets its own row and does not replace the scope row", () => {
+    const report = buildContextReport(
+      [
+        session({ id: "a", agent: "main" }),
+        session({ id: "b", agent: "all" }),
+        session({ id: "c", agent: "subagent", parent: "a" }),
+      ],
+      [],
+    )
+    expect(groupOf(report, "main").coverage.sessions).toBe(2)
+    expect(groupOf(report, "agent", "main").coverage.sessions).toBe(1)
+    expect(groupOf(report, "agent", "all").coverage.sessions).toBe(1)
+    expect(groupOf(report, "agent", "subagent").coverage.sessions).toBe(1)
+    expect(report.groups).toHaveLength(6)
+  })
+
   // covers: context.skills
-  test("a skill advertised but never loaded in the period is counted as never loaded", () => {
+  test("a skill advertised but never used in the period is counted as never used", () => {
     const report = buildContextReport(
       [
         session({ id: "a", skills: [skill("alpha"), skill("beta")] }),
@@ -103,18 +131,15 @@ describe("starting context report", () => {
       ],
       [{ skill: "alpha", invoked: false }],
     )
-    const beta = report.skills.find((s) => s.id === "beta")
-    if (!beta) {
-      throw new Error("beta is missing from the report")
-    }
-    expect(beta).toMatchObject({ advertised: 1, loads: 0, invoked: 0 })
-    expect(report.neverLoaded.count).toBe(1)
-    expect(report.neverLoaded.sessionTokens).toBe(beta.sessionTokens)
-    expect(report.skills.find((s) => s.id === "alpha")?.loads).toBe(1)
+    const beta = skillOf(report, "beta")
+    expect(beta).toMatchObject({ advertised: 1, completedCalls: 0, userInvocations: 0 })
+    expect(report.neverUsed.count).toBe(1)
+    expect(report.neverUsed.summedListTokens).toBe(beta.summedListTokens)
+    expect(skillOf(report, "alpha").completedCalls).toBe(1)
   })
 
-  // covers: context.session-set
-  test("loads count from any session given, and a loaded-only skill has no list cost", () => {
+  // covers: context.skills
+  test("uses count from any session given, and a used-only skill has no list cost", () => {
     const report = buildContextReport(
       [session({ id: "a", skills: [skill("alpha")] })],
       [
@@ -122,24 +147,24 @@ describe("starting context report", () => {
         { skill: "alpha", invoked: false },
       ],
     )
-    expect(report.skills.find((s) => s.id === "alpha")?.loads).toBe(1)
+    expect(skillOf(report, "alpha").completedCalls).toBe(1)
     expect(report.skills.find((s) => s.id === "gamma")).toMatchObject({
       advertised: 0,
       tokensPerSession: null,
-      sessionTokens: 0,
-      loads: 1,
+      summedListTokens: 0,
+      completedCalls: 1,
     })
-    expect(report.neverLoaded.count).toBe(0)
+    expect(report.neverUsed.count).toBe(0)
   })
 
   // covers: context.skills
-  test("a user invocation keeps an advertised skill out of the never-loaded count", () => {
+  test("a user invocation keeps an advertised skill out of the never-used count", () => {
     const report = buildContextReport(
       [session({ id: "a", skills: [skill("alpha")] })],
       [{ skill: "alpha", invoked: true }],
     )
-    expect(report.skills.find((s) => s.id === "alpha")).toMatchObject({ loads: 0, invoked: 1 })
-    expect(report.neverLoaded.count).toBe(0)
+    expect(skillOf(report, "alpha")).toMatchObject({ completedCalls: 0, userInvocations: 1 })
+    expect(report.neverUsed.count).toBe(0)
   })
 
   // covers: context.skills
@@ -156,13 +181,33 @@ describe("starting context report", () => {
   })
 
   // covers: context.estimated-parts
+  test("the list is rendered as OpenCode renders it, and an empty list has its own sentence", () => {
+    const one = buildContextReport([session({ id: "a", skills: [skill("alpha")] })], [])
+    const rendered = [
+      "<available_skills>",
+      "  <skill>",
+      "    <id>alpha</id>",
+      "    <name>alpha</name>",
+      `    <description>${skill("alpha").description}</description>`,
+      "  </skill>",
+      "</available_skills>",
+    ].join("\n")
+    expect(groupOf(one, "all").skillTokens).toBe(Math.round(0.25 * rendered.length))
+
+    const none = buildContextReport([session({ id: "a", skills: [] })], [])
+    expect(groupOf(none, "all").skillTokens).toBe(
+      Math.round(0.25 * "No skills are currently available.".length),
+    )
+  })
+
+  // covers: context.estimated-parts
   test("the medians cover estimated sessions and the parts add up to the measured start", () => {
     const report = buildContextReport(
       [
         session({
           id: "a",
           measured: 20_000,
-          userChars: 100,
+          firstMessageChars: 100,
           partChars: { "core/instructions": 400 },
           skills: [skill("alpha")],
         }),
@@ -183,7 +228,7 @@ describe("starting context report", () => {
 
   // covers: context.ratio
   test("the ratio scales every estimated part, and a session with no list counts as zero", () => {
-    const sessions = [session({ id: "a", userChars: 400, skills: [skill("alpha")] })]
+    const sessions = [session({ id: "a", firstMessageChars: 400, skills: [skill("alpha")] })]
     const low = groupOf(buildContextReport(sessions, [], 0.25), "all")
     const high = groupOf(buildContextReport(sessions, [], 0.5), "all")
     expect(Math.abs((high.skillTokens ?? 0) - 2 * (low.skillTokens ?? 0))).toBeLessThanOrEqual(1)
@@ -191,7 +236,7 @@ describe("starting context report", () => {
   })
 
   // covers: context.skills
-  test("the never-loaded per-session figure is the median over estimated sessions", () => {
+  test("the never-used per-session figure is the median over estimated sessions", () => {
     const report = buildContextReport(
       [
         session({ id: "a", skills: [skill("alpha"), skill("beta")] }),
@@ -199,11 +244,26 @@ describe("starting context report", () => {
       ],
       [{ skill: "alpha", invoked: false }],
     )
-    const beta = report.skills.find((s) => s.id === "beta")
-    if (!beta?.tokensPerSession) {
+    const beta = skillOf(report, "beta")
+    if (!beta.tokensPerSession) {
       throw new Error("beta has no per-session cost")
     }
     // Session a pays beta's entry once; session b pays nothing for it. The median is half of it.
-    expect(report.neverLoaded.perSession).toBe(beta.tokensPerSession / 2)
+    expect(report.neverUsed.perSession).toBe(beta.tokensPerSession / 2)
+  })
+
+  // covers: context.temp-directories
+  test("a temp root matches Windows and POSIX paths, and only whole directory names", () => {
+    const winTemp = String.raw`C:\Users\synthetic\AppData\Local\Temp`
+    expect(isUnderTempRoot(`${winTemp}\\run-1`, [winTemp])).toBe(true)
+    expect(isUnderTempRoot("c:/users/synthetic/appdata/local/temp/run-1", [winTemp], true)).toBe(
+      true,
+    )
+    expect(isUnderTempRoot(String.raw`C:\Users\synthetic\AppData\Local\Temp2`, [winTemp])).toBe(
+      false,
+    )
+    expect(isUnderTempRoot("/tmp/synthetic-eval", ["/tmp"])).toBe(true)
+    expect(isUnderTempRoot("/tmpx/project", ["/tmp"])).toBe(false)
+    expect(isUnderTempRoot("/work/project", ["/tmp", "/"])).toBe(false)
   })
 })

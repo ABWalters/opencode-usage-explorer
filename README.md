@@ -114,8 +114,9 @@ these commands; the store has no SQL interface. See
 `context` reports what a session's first request carries before any work: the
 measured prompt size, and the estimated share taken by the skill list,
 instructions and the first message. It lists each skill's estimated cost per
-session, how often it was advertised and how often it was loaded, and the
-per-session cost of skills that were advertised but never loaded. Estimates use
+session, how often it was advertised, how often it was called and how often the
+user invoked it, and the per-session cost of skills that were advertised but
+never used. Estimates use
 0.25 tokens per character for prompt text (`--ratio` changes it). Sessions in
 system temp directories are left out unless `--include-temp` is given, and the
 count is printed. Compacted sessions keep their measured start but are left out

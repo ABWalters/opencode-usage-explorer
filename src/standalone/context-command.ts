@@ -6,8 +6,8 @@ import type { ResolvedPeriod } from "./period.ts"
 import { parseContextArgs } from "./store-args.ts"
 import { openSource } from "../server/db/store/sync.ts"
 import { assertContextSupported } from "../server/db/probe.ts"
-import { readContextSessions, readSkillLoads } from "../server/db/readers/context.ts"
-import { buildContextReport } from "../model/context-report.ts"
+import { readContextSessions, readSkillUses } from "../server/db/readers/context.ts"
+import { buildContextReport, isUnderTempRoot } from "../model/context-report.ts"
 import type { ContextReport, GroupSummary, SkillRow } from "../model/context-report.ts"
 
 const CONTEXT_SCHEMA_VERSION = 1
@@ -19,19 +19,20 @@ const CONTEXT_SCHEMA_VERSION = 1
 const CONTEXT_MAX_DAYS = 90
 
 /** System temp roots. Sessions run there are eval and scratch runs, not the user's work. */
-const TEMP_ROOTS = ["/tmp", "/var/tmp", tmpdir()].map((root) => root.replace(/\/+$/, ""))
+const TEMP_ROOTS = ["/tmp", "/var/tmp", tmpdir()]
 
-function isTempDirectory(directory: string): boolean {
-  return TEMP_ROOTS.some((root) => directory === root || directory.startsWith(`${root}/`))
-}
+/** Windows paths are compared without regard to case. */
+const CASE_INSENSITIVE = process.platform === "win32"
+
+const inTemp = (directory: string) => isUnderTempRoot(directory, TEMP_ROOTS, CASE_INSENSITIVE)
 
 const percent = (value: number | null) => (value === null ? "–" : `${(value * 100).toFixed(1)}%`)
 const tokens = (value: number | null) => (value === null ? "–" : Math.round(value).toLocaleString())
 
 /**
  * The starting-context report for one period: what the first request of each session carries.
- * It reads the database once inside a read transaction, so the sessions, the records and the
- * loads come from the same snapshot. Sessions in system temp directories are left out unless
+ * It reads the database once inside a read transaction, so the sessions and the skill uses come
+ * from the same snapshot. Sessions in system temp directories are left out unless
  * `--include-temp` is given, and the count of those left out is always reported.
  */
 export async function executeContext(
@@ -58,12 +59,12 @@ export async function executeContext(
     db.run("BEGIN")
     try {
       const { sessions: found, unmeasured, forked } = readContextSessions(db, range)
-      const kept = parsed.includeTemp ? found : found.filter((s) => !isTempDirectory(s.directory))
+      const kept = parsed.includeTemp ? found : found.filter((s) => !inTemp(s.directory))
       const excluded = { temporaryDirectory: found.length - kept.length, unmeasured, forked }
-      const loads = readSkillLoads(db, range).filter(
-        (load) => parsed.includeTemp || !isTempDirectory(load.directory),
+      const uses = readSkillUses(db, range).filter(
+        (use) => parsed.includeTemp || !inTemp(use.directory),
       )
-      const report = buildContextReport(kept, loads, parsed.ratio)
+      const report = buildContextReport(kept, uses, parsed.ratio)
       const shown = report.skills.slice(0, parsed.limit)
       const view = { period, report, shown, excluded, includeTemp: parsed.includeTemp }
       return {
@@ -100,7 +101,8 @@ function jsonView(view: View) {
     method: {
       tokensPerChar: report.ratio,
       measured: "input + cache read + cache write of the first counted request",
-      estimated: "skill list, other instruction keys and first user message, at tokensPerChar",
+      estimated:
+        "skill list, other instruction keys and first message (its text and invoked skills' text), at tokensPerChar",
     },
     includeTemp,
     excluded,
@@ -110,14 +112,14 @@ function jsonView(view: View) {
       shown: shown.length,
       rows: shown,
     },
-    neverLoaded: report.neverLoaded,
+    neverUsed: report.neverUsed,
     sessionListTokens: report.sessionListTokens,
   }
 }
 
-function groupLine(group: GroupSummary, name: string): string {
+function groupLine(group: GroupSummary): string {
   return [
-    name,
+    groupName(group),
     group.coverage.sessions.toLocaleString(),
     group.coverage.estimated.toLocaleString(),
     tokens(group.measured),
@@ -129,8 +131,8 @@ function groupLine(group: GroupSummary, name: string): string {
   ].join("\t")
 }
 
-function groupName(key: string): string {
-  switch (key) {
+function groupName(group: GroupSummary): string {
+  switch (group.scope) {
     case "all":
       return "All sessions"
     case "main":
@@ -138,7 +140,7 @@ function groupName(key: string): string {
     case "subagent":
       return "Subagent"
     default:
-      return key === "" ? "(no agent)" : key
+      return group.agent === null || group.agent === "" ? "(no agent)" : group.agent
   }
 }
 
@@ -158,7 +160,7 @@ function notesFor(view: View): Array<string> {
   }
   if (excluded.unmeasured > 0) {
     notes.push(
-      `${excluded.unmeasured.toLocaleString()} sessions had a first request with no prompt tokens, so no measured start; they are left out.`,
+      `${excluded.unmeasured.toLocaleString()} sessions have no measured start: their first counted message is not a request with usage, such as an interrupted first step. They are left out.`,
     )
   }
   if (!all || all.sessions === 0) {
@@ -202,29 +204,29 @@ function textView(view: View): string {
       "First message (est.)",
       "Rest (est.)",
     ].join("\t"),
-    ...report.groups.map((group) => groupLine(group, groupName(group.key))),
+    ...report.groups.map(groupLine),
   ]
   lines.push(
     "",
-    "Skills by estimated list cost over the period (tokens summed once per session, not per request)",
+    "Skills by estimated list cost over the period (list tokens summed once per session, not per request)",
     [
       "Skill",
       "Tokens per session (median)",
       "Advertised",
-      "Tokens summed per session",
+      "List tokens summed over sessions",
       "Share of list",
-      "Completed loads",
-      "Invoked by user",
+      "Completed calls",
+      "User invocations",
     ].join("\t"),
     ...shown.map((skill) =>
       [
         skill.id,
         tokens(skill.tokensPerSession),
         skill.advertised.toLocaleString(),
-        tokens(skill.sessionTokens),
+        tokens(skill.summedListTokens),
         percent(skill.shareOfList),
-        skill.loads.toLocaleString(),
-        skill.invoked.toLocaleString(),
+        skill.completedCalls.toLocaleString(),
+        skill.userInvocations.toLocaleString(),
       ].join("\t"),
     ),
   )
@@ -233,10 +235,10 @@ function textView(view: View): string {
       `Showing ${shown.length} of ${report.skills.length} skills. Use --limit to see more.`,
     )
   }
-  const never = report.neverLoaded
+  const unused = report.neverUsed
   lines.push(
     "",
-    `Never loaded or invoked: ${never.count.toLocaleString()} advertised skills · ${tokens(never.perSession)} tokens per session (median) · ${tokens(never.sessionTokens)} tokens summed once per session over the period (${percent(never.shareOfList)} of session list tokens).`,
+    `Never used (no completed call, no user invocation): ${unused.count.toLocaleString()} advertised skills · ${tokens(unused.perSession)} tokens per session (median) · ${tokens(unused.summedListTokens)} list tokens summed over the period (${percent(unused.shareOfList)} of session list tokens).`,
   )
   for (const note of notesFor(view)) {
     lines.push(`Note: ${note}`)
