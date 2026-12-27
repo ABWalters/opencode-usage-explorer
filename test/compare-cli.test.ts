@@ -188,9 +188,6 @@ describe("usage --vs", () => {
     await expect(executeUsage([...base, "--all", "--vs", "previous"], NOW, env)).rejects.toThrow(
       UsageArgumentError,
     )
-    await expect(
-      executeUsage([...base, "--vs", "previous", "--api-pricing"], NOW, env),
-    ).rejects.toThrow(UsageArgumentError)
   })
 
   // covers: compare.command

@@ -1,0 +1,132 @@
+import { QUESTION, SUBAGENT } from "./tools/types.ts"
+
+/**
+ * Wall time of a session tree, as spans of ms. A span runs from `start` up to `end`. Inputs carry
+ * times, names and run times only, never message text, tool input or command text.
+ */
+
+export type Span = { start: number; end: number }
+
+/** The request fields the wall time reads: when it started and ended. */
+type WorkRequest = { at: number; ended: number }
+/** The event fields the wall time reads. Only compactions cover time. */
+type WorkEvent = { kind: string; at: number; ended: number }
+/** The call fields the wall time reads. `ms` is null for a call that never finished. */
+type WorkTool = { tool: string; at: number; ms: number | null }
+
+/** Sorts spans and merges the ones that overlap or touch. Empty spans are dropped. */
+function unionOf(spans: Array<Span>): Array<Span> {
+  const sorted = spans
+    .filter((span) => span.end > span.start)
+    .sort((a, b) => a.start - b.start || a.end - b.end)
+  const merged: Array<Span> = []
+  for (const span of sorted) {
+    const last = merged.at(-1)
+    if (last !== undefined && span.start <= last.end) {
+      last.end = Math.max(last.end, span.end)
+    } else {
+      merged.push({ start: span.start, end: span.end })
+    }
+  }
+  return merged
+}
+
+/** The time the spans cover, in ms, counting any overlap once. */
+export const lengthOf = (spans: Array<Span>): number =>
+  unionOf(spans).reduce((total, span) => total + (span.end - span.start), 0)
+
+/** The parts of `a` that `b` does not cover, merged and in time order. */
+function minusSpans(a: Array<Span>, b: Array<Span>): Array<Span> {
+  const cut = unionOf(b)
+  const out: Array<Span> = []
+  let first = 0
+  for (const span of unionOf(a)) {
+    while (first < cut.length && (cut[first]?.end ?? 0) <= span.start) {
+      first++
+    }
+    let from = span.start
+    for (let k = first; k < cut.length && (cut[k]?.start ?? 0) < span.end; k++) {
+      const piece = cut[k]
+      if (piece === undefined) {
+        break
+      }
+      if (piece.start > from) {
+        out.push({ start: from, end: piece.start })
+      }
+      from = Math.max(from, piece.end)
+    }
+    if (from < span.end) {
+      out.push({ start: from, end: span.end })
+    }
+  }
+  return out
+}
+
+/**
+ * The spans that count as work: each request (usable or not), each compaction, and each finished
+ * tool call except a question. A subagent call covers its child's run. A question is a wait for
+ * the user, and a call that never finished has no end, so neither counts as work.
+ */
+export function workSpans(
+  requests: Array<WorkRequest>,
+  events: Array<WorkEvent>,
+  tools: Array<WorkTool>,
+): Array<Span> {
+  return [
+    ...requests.map((r) => ({ start: r.at, end: r.ended })),
+    ...events.flatMap((e) => (e.kind === "compaction" ? [{ start: e.at, end: e.ended }] : [])),
+    ...tools.flatMap((t) =>
+      t.tool !== QUESTION && t.ms !== null ? [{ start: t.at, end: t.at + t.ms }] : [],
+    ),
+  ]
+}
+
+/** The spans of tool run time: finished calls that are neither a question nor a subagent. */
+export const toolSpans = (tools: Array<WorkTool>): Array<Span> =>
+  tools.flatMap((t) =>
+    t.tool !== QUESTION && t.tool !== SUBAGENT && t.ms !== null
+      ? [{ start: t.at, end: t.at + t.ms }]
+      : [],
+  )
+
+type WallSplit = {
+  /** From the tree's first request to its last work, ms. */
+  wallMs: number
+  /** Time any work covers. */
+  busyMs: number
+  /** Busy time with a tool call running (counted once when calls overlap). */
+  toolMs: number
+  /** Busy time with no tool call running: the model, and the gaps between calls. */
+  modelMs: number
+  /** Time a question or a user turn's wait covers, outside busy time. */
+  waitingUserMs: number
+  /** Wall time that is none of the above. */
+  idleMs: number
+}
+
+/**
+ * Splits the wall time of a tree. The four parts do not overlap: busy time splits into tool and
+ * model time, and waiting on the user and idle time are the rest of the wall time. `waits` are the
+ * spans a question or a waiting user turn covers.
+ */
+export function wallSplit(input: {
+  work: Array<Span>
+  tools: Array<Span>
+  waits: Array<Span>
+  start: number
+  end: number
+}): WallSplit {
+  const busy = unionOf(input.work)
+  const tool = unionOf(input.tools)
+  const busyMs = lengthOf(busy)
+  const wallMs = Math.max(0, input.end - input.start)
+  const waitingUserMs = lengthOf(minusSpans(input.waits, busy))
+  return {
+    wallMs,
+    busyMs,
+    toolMs: lengthOf(tool),
+    modelMs: lengthOf(minusSpans(busy, tool)),
+    waitingUserMs,
+    idleMs: Math.max(0, wallMs - busyMs - waitingUserMs),
+  }
+}

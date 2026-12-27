@@ -94,8 +94,7 @@ in `excluded.unmeasured`.
 ### Requirement: Estimated parts `context.estimated-parts`
 
 The skill list, each other instruction key, and the first message SHALL be
-estimated from characters at one ratio for prompt text, 0.25 tokens per
-character (`PROMPT_TOKENS_PER_CHAR`).
+estimated from characters at one ratio for prompt text, 0.41 tokens per character (`PROMPT_TOKENS_PER_CHAR`).
 
 - The skill list is the rendered `<available_skills>` text, as OpenCode renders
   it: the wrapper lines, then for each skill five lines (`<skill>`, `<id>`,
@@ -109,8 +108,7 @@ character (`PROMPT_TOKENS_PER_CHAR`).
 - The rest is the measured start minus these parts: the base prompt and tool
   schemas.
 
-Method: 0.25 is the conventional figure for English prose. The repository's
-0.41 is fitted on tool-result growth, so it is not used here. One ratio is used
+Method: 0.41 is the ratio `drivers` uses, and the only one measured on this store's data (a fit on tool-result growth). The usual 0.25 for English prose was never measured here, so it is not the default. One ratio is used
 for all prompt parts. A rest that comes out negative means the estimates
 overshoot the measured prompt for that group, which is a sign to test `--ratio`.
 Skill shares are estimates, not exact figures.
@@ -132,7 +130,7 @@ Skill shares are estimates, not exact figures.
 ### Requirement: Ratio override `context.ratio`
 
 `--ratio N` SHALL set tokens per character for the estimates, from 0.05 to 1,
-default 0.25. The value in use SHALL be printed in text and reported in JSON as
+default 0.41. The value in use SHALL be printed in text and reported in JSON as
 `method.tokensPerChar`. The flag exists to test the method, not to tune results.
 
 #### Scenario: Override is reported

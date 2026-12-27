@@ -12,7 +12,7 @@ export type UsageGroupBy = (typeof USAGE_GROUPINGS)[number]
 /** The groupings by local date. Their buckets cut the periods, so a comparison cannot line them up. */
 const TIME_GROUPINGS: ReadonlyArray<UsageGroupBy> = ["day", "week", "month"]
 
-const SESSION_SORTS = ["cost", "tokens", "resent"] as const
+const SESSION_SORTS = ["cost", "tokens", "resent", "start", "end", "busy", "tool"] as const
 export type SessionSort = (typeof SESSION_SORTS)[number]
 
 /** Flags shared by the store reports: the period, the zone, the store, and the output. */
@@ -30,7 +30,7 @@ const PERIOD_FLAGS = [
 ] as const
 
 const USAGE_FLAGS: ReadonlySet<string> = new Set([...PERIOD_FLAGS, "--by", "--api-pricing", "--vs"])
-const SESSIONS_FLAGS: ReadonlySet<string> = new Set([...PERIOD_FLAGS, "--sort"])
+const SESSIONS_FLAGS: ReadonlySet<string> = new Set([...PERIOD_FLAGS, "--sort", "--api-pricing"])
 const SESSION_FLAGS: ReadonlySet<string> = new Set([...PERIOD_FLAGS, "--timeline"])
 
 const isGrouping = (value: string): value is UsageGroupBy =>
@@ -112,11 +112,6 @@ export function parseUsageArgs(args: Array<string>): UsageArgs {
       "--vs cannot be combined with --by day, week or month: a comparison needs groups that line up across the two periods. Use --by model, agent, tree or project.",
     )
   }
-  if (vs !== undefined && apiPricing) {
-    throw new UsageArgumentError(
-      "--vs cannot be combined with --api-pricing: the estimate is read live for one period only.",
-    )
-  }
   return {
     ...options,
     groupBy: by,
@@ -126,16 +121,22 @@ export function parseUsageArgs(args: Array<string>): UsageArgs {
   }
 }
 
-type SessionsArgs = ReportOptions & { sort: SessionSort; limit: number }
+type SessionsArgs = ReportOptions & { sort: SessionSort; limit: number; apiPricing: boolean }
 
 export function parseSessionsArgs(args: Array<string>): SessionsArgs {
   const flags = scan(args, SESSIONS_FLAGS)
   const sort = text(flags, "--sort") ?? "tokens"
   if (!isSort(sort)) {
-    throw new UsageArgumentError("--sort must be cost, tokens or resent.")
+    throw new UsageArgumentError(`--sort must be one of ${SESSION_SORTS.join(", ")}.`)
   }
   const options = reportOptions(flags, false)
-  return { ...options, sort, limit: options.limit ?? DEFAULT_LIMIT }
+  const apiPricing = flags.has("--api-pricing")
+  if (options.noSync && apiPricing) {
+    throw new UsageArgumentError(
+      "--no-sync cannot be combined with --api-pricing: the estimate is always read live from OpenCode's database.",
+    )
+  }
+  return { ...options, sort, apiPricing, limit: options.limit ?? DEFAULT_LIMIT }
 }
 
 export type SessionArgs = ReportOptions & { id: string; limit: number; timeline: boolean }

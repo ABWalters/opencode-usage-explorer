@@ -11,3 +11,11 @@ export function formatRecordedUsd(value: number): string {
   const cents = fraction === undefined ? "00" : fraction.length === 1 ? `${fraction}0` : fraction
   return `$${dollars}.${cents}`
 }
+
+/**
+ * A recorded cost as text. A request that used tokens but recorded no cost has an unknown cost, so
+ * a group holding one shows a dash, not $0.00.
+ */
+export function formatRecordedOrDash(cost: number, unpriced: number): string {
+  return unpriced > 0 && cost === 0 ? "–" : formatRecordedUsd(cost)
+}

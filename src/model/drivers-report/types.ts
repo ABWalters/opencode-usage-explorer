@@ -52,6 +52,8 @@ export type Session = {
   id: string
   /** The parent session, or null for a root session. */
   parent: string | null
+  /** The directory the session ran in, when the store kept it. */
+  directory?: string | null
   items: Array<Request | Entry>
 }
 

@@ -6,7 +6,8 @@
  * itself. It is applied per call, so a turn's several calls each get their own share of its
  * characters. Always shown as an estimate.
  */
-const TOKENS_PER_CHAR = 0.41
+/** Tokens per character of a tool result, fitted on this store (see docs/specs/tool-calls.md). */
+export const TOKENS_PER_CHAR = 0.41
 const TOKENS_PER_CALL = 64
 
 /** Tokens for `chars` characters of text, without the per-call share. Also used for prompt text. */

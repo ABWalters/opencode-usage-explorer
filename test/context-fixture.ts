@@ -7,7 +7,6 @@ import { addMessage, createSourceDb } from "./cache-fixture.ts"
  */
 export function createContextDb(path: string): Database {
   const db = createSourceDb(path)
-  db.run(`ALTER TABLE session_v2 ADD COLUMN directory TEXT NOT NULL DEFAULT '/work/synthetic-repo'`)
   db.run(
     `CREATE TABLE instruction_state (session_id TEXT PRIMARY KEY, epoch_start INTEGER NOT NULL,
       through_seq INTEGER NOT NULL, initial_values TEXT NOT NULL, current_values TEXT NOT NULL)`,

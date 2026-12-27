@@ -1,4 +1,3 @@
-import { tmpdir } from "node:os"
 import { resolveConfig } from "../server/options.ts"
 import { databaseOption } from "./database-option.ts"
 import { resolvePeriod } from "./period.ts"
@@ -7,7 +6,8 @@ import { parseContextArgs } from "./store-args.ts"
 import { openSource } from "../server/db/store/sync.ts"
 import { assertContextSupported } from "../server/db/probe.ts"
 import { readContextSessions, readSkillUses } from "../server/db/readers/context.ts"
-import { buildContextReport, isUnderTempRoot } from "../model/context-report.ts"
+import { buildContextReport } from "../model/context-report.ts"
+import { inTempRoot } from "./temp-roots.ts"
 import type { ContextReport, GroupSummary, SkillRow } from "../model/context-report.ts"
 import { compareBlock } from "../model/compare.ts"
 import { resolveComparison } from "./compare-period.ts"
@@ -22,14 +22,6 @@ const CONTEXT_SCHEMA_VERSION = 1
  * it allows 90 days; `usage` and the plugin keep their 30-day limit.
  */
 const CONTEXT_MAX_DAYS = 90
-
-/** System temp roots. Sessions run there are eval and scratch runs, not the user's work. */
-const TEMP_ROOTS = ["/tmp", "/var/tmp", tmpdir()]
-
-/** Windows paths are compared without regard to case. */
-const CASE_INSENSITIVE = process.platform === "win32"
-
-const inTemp = (directory: string) => isUnderTempRoot(directory, TEMP_ROOTS, CASE_INSENSITIVE)
 
 const percent = (value: number | null) => (value === null ? "–" : `${(value * 100).toFixed(1)}%`)
 const tokens = (value: number | null) => (value === null ? "–" : Math.round(value).toLocaleString())
@@ -119,10 +111,10 @@ function readView(
 ): View {
   const range = { from: period.from, to: period.to }
   const { sessions: found, unmeasured, forked } = readContextSessions(db, range)
-  const kept = parsed.includeTemp ? found : found.filter((s) => !inTemp(s.directory))
+  const kept = parsed.includeTemp ? found : found.filter((s) => !inTempRoot(s.directory))
   const excluded = { temporaryDirectory: found.length - kept.length, unmeasured, forked }
   const uses = readSkillUses(db, range).filter(
-    (use) => parsed.includeTemp || !inTemp(use.directory),
+    (use) => parsed.includeTemp || !inTempRoot(use.directory),
   )
   const report = buildContextReport(kept, uses, parsed.ratio)
   return {

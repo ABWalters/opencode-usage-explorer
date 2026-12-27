@@ -1,3 +1,4 @@
+import { TOKENS_PER_CHAR } from "./tools/estimate.ts"
 /**
  * The starting context of each session: what the first request of a session carries before the
  * model has done anything. The prompt size is measured; the parts are estimated from the
@@ -42,11 +43,12 @@ export type ContextSession = {
 export type SkillUse = { skill: string; invoked: boolean }
 
 /**
- * Tokens per character of prompt text. Conventional English prose is about 0.25. The repo's 0.41
- * (`TOKENS_PER_CHAR` in tools/estimate.ts) is fitted on tool-result growth, so it is not used for
- * prompt text. This is a stated default, not a fitted value; `--ratio` exists to test it.
+ * Tokens per character of prompt text, the same ratio `drivers` uses for tool results. It is the
+ * one ratio measured on this store's data (a fit on tool-result growth, r = 0.97). The common
+ * rule of thumb for English prose, 0.25, was never measured here, so it is not the default. The
+ * ratio is about right for claude-agent prompts and high for OpenAI ones; `--ratio` tests another.
  */
-export const PROMPT_TOKENS_PER_CHAR = 0.25
+export const PROMPT_TOKENS_PER_CHAR = TOKENS_PER_CHAR
 
 /** What OpenCode's guidance renders when no skill is available. */
 const NO_SKILLS = "No skills are currently available."

@@ -10,6 +10,7 @@ import { readSessionToolCalls } from "../server/db/readers/tool-time.ts"
 import type { SessionToolCall } from "../server/db/readers/tool-time.ts"
 import { toolTimeOf } from "../model/tool-time.ts"
 import { commandHasher, loadCommandKey } from "./command-key.ts"
+import { inTempRoot } from "./temp-roots.ts"
 import { toolTimeText } from "./tool-time-text.ts"
 import { databaseOption } from "./database-option.ts"
 import { resolvePeriod, UsageArgumentError } from "./period.ts"
@@ -29,6 +30,7 @@ const FLAGS: ReadonlySet<string> = new Set([
   "--roots",
   "--exclude-directory",
   "--prices",
+  "--include-temp",
   "--split",
   "--tool-time",
   "--last",
@@ -61,6 +63,7 @@ function parseDriversArgs(args: Array<string>) {
     vs,
     toolTime,
     roots: flags.has("--roots"),
+    includeTemp: flags.has("--include-temp"),
     thisWeek: flags.has("--this-week"),
     json: flags.has("--json"),
     limit: wholeNumber(text(flags, "--limit")) ?? DEFAULT_ROWS,
@@ -114,6 +117,8 @@ export async function executeDrivers(
   const comparison =
     parsed.vs === undefined ? undefined : resolveComparison(period, parsed.vs, ANY_RANGE, now)
   const prices = readPrices(parsed.prices)
+  // Without a price file every USD figure is unknown, so the text shows a dash, not $0.00.
+  const priced = Object.keys(prices).length > 0
   const config = resolveConfig({ database: databaseOption(parsed.database) })
   const db = openSource(config.path)
   const range = { from: period.from, to: period.to }
@@ -123,10 +128,18 @@ export async function executeDrivers(
     excludeDirectory: parsed.excludeDirectory,
   }
   // Both periods are read in one transaction, so a concurrent write cannot split the figures.
-  const readSide = (from: number, to: number): DriversRead => ({
-    sessions: readDriverSessions(db, { from, to }, scope),
-    agents: readAgentTotals(db, { from, to }),
-  })
+  // Sessions in system temp directories are left out unless --include-temp, as `context` does.
+  const readSide = (from: number, to: number): DriversRead => {
+    const found = readDriverSessions(db, { from, to }, scope)
+    const sessions = parsed.includeTemp
+      ? found
+      : found.filter((session) => !inTempRoot(session.directory ?? ""))
+    return {
+      sessions,
+      excludedTemp: found.length - sessions.length,
+      agents: readAgentTotals(db, { from, to }),
+    }
+  }
   let sideA: DriversRead
   let sideB: DriversRead | undefined
   let calls: Array<SessionToolCall> = []
@@ -189,6 +202,8 @@ export async function executeDrivers(
             before: reportFor(sideA, range.from, Math.min(range.to, parsed.split - 1)),
             after: reportFor(sideA, Math.max(range.from, parsed.split), range.to),
           },
+    // Sessions in temp directories left out, and counted here so the report says so.
+    excluded: { temporaryDirectory: sideA.excludedTemp },
     // Added only with --tool-time: run time of the tool calls in the period, from the live source.
     ...(toolTime === undefined ? {} : { toolTime }),
   }
@@ -208,25 +223,31 @@ export async function executeDrivers(
       const out = { ...view, compare: compareBlock(compare.head, compare.sections, notes) }
       return { stdout: `${JSON.stringify(out)}\n`, exitCode: 0 }
     }
-    return { stdout: textDriversCompare(view, compare, notes, parsed.limit), exitCode: 0 }
+    return {
+      stdout: textDriversCompare(view, compare, notes, parsed.limit, priced),
+      exitCode: 0,
+    }
   }
   if (parsed.json) {
     return { stdout: `${JSON.stringify(view)}\n`, exitCode: 0 }
   }
   const toolText =
     toolTime === undefined ? "" : toolTimeText(toolTime, period.timeZone, parsed.limit)
-  return { stdout: `${textDrivers(view, parsed.limit)}${toolText}`, exitCode: 0 }
+  return { stdout: `${textDrivers(view, parsed.limit, priced)}${toolText}`, exitCode: 0 }
 }
 
 /** What one period reads from the database: its sessions and agent totals. */
 type DriversRead = {
   sessions: ReturnType<typeof readDriverSessions>
+  /** Sessions left out as system temp directories. */
+  excludedTemp: number
   agents: ReturnType<typeof readAgentTotals>
 }
 
 export type DriversView = ReturnType<typeof buildDriversReport> & {
   period: { from: string; to: string; timeZone: string }
   scope: { agent: string | null; roots: boolean; excludedDirectory: string | null }
+  excluded: { temporaryDirectory: number }
   agents: ReturnType<typeof compareAgents>
   split: {
     at: string

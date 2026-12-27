@@ -163,7 +163,7 @@ describe("starting-context command", () => {
     expect(result.code).toBe(0)
     const json = JSON.parse(result.stdout) as ContextJson
     expect(json.schemaVersion).toBe(1)
-    expect(json.method.tokensPerChar).toBe(0.25)
+    expect(json.method.tokensPerChar).toBe(0.41)
     expect(json.excluded).toEqual({ temporaryDirectory: 1, unmeasured: 1, forked: 1 })
 
     const all = json.groups.find((g) => g.scope === "all")

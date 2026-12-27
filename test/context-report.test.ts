@@ -192,11 +192,11 @@ describe("starting context report", () => {
       "  </skill>",
       "</available_skills>",
     ].join("\n")
-    expect(groupOf(one, "all").skillTokens).toBe(Math.round(0.25 * rendered.length))
+    expect(groupOf(one, "all").skillTokens).toBe(Math.round(0.41 * rendered.length))
 
     const none = buildContextReport([session({ id: "a", skills: [] })], [])
     expect(groupOf(none, "all").skillTokens).toBe(
-      Math.round(0.25 * "No skills are currently available.".length),
+      Math.round(0.41 * "No skills are currently available.".length),
     )
   })
 

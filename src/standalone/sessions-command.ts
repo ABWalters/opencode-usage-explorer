@@ -1,33 +1,58 @@
 import { readMeta } from "../server/db/store/schema.ts"
 import { firstCreated } from "../server/db/store/query.ts"
-import { compactionTotals, treesIn } from "../server/db/store/usage-query.ts"
-import { compactionJson, localDate } from "../model/usage-groups.ts"
+import { compactionTotals, sessionRows, treesIn } from "../server/db/store/usage-query.ts"
+import { compactionJson, localDate, rootOf } from "../model/usage-groups.ts"
 import type { CompactionSum, TreeSum } from "../model/usage-groups.ts"
+import { elapsed } from "../model/duration.ts"
+import { localTimeAt } from "../model/zone.ts"
 import type { ResolvedPeriod } from "./period.ts"
-import { inSnapshot, liveTitles, openCommandStore, storePeriod } from "./store-read.ts"
+import {
+  inSnapshot,
+  liveTitles,
+  liveToolCalls,
+  openCommandStore,
+  storePeriod,
+} from "./store-read.ts"
 import { parseSessionsArgs } from "./usage-args.ts"
 import type { SessionSort } from "./usage-args.ts"
-import { formatRecordedUsd } from "./usd.ts"
+import { formatRecordedOrDash, formatRecordedUsd } from "./usd.ts"
+import { activityOf, workRowsOf } from "./tree-activity.ts"
+import type { Activity } from "./tree-activity.ts"
+import { withEstimator } from "./api-estimates.ts"
+import type { ApiEstimate } from "./api-estimates.ts"
+import type { Config } from "../server/options.ts"
+import type { MemberEvent, MemberWork } from "../server/db/store/session-query.ts"
+import type { SessionToolCall } from "../server/db/readers/tool-time.ts"
 
 /** The `sessions --json` schema. Its fields are new in phase 2 and are versioned from 1. */
 const SCHEMA_VERSION = 1
 
-/** Each sort puts the largest first, then breaks ties by tokens, then by ID. */
-const ORDER: Record<SessionSort, (a: TreeSum, b: TreeSum) => number> = {
+/** A tree with its activity: when it started and ended, its busy and tool time. */
+type TreeRow = TreeSum & Activity
+
+/**
+ * Each sort puts the largest or latest first. Ties break by tokens, then by ID, so the order never
+ * depends on the store's row order.
+ */
+const ORDER: Record<SessionSort, (a: TreeRow, b: TreeRow) => number> = {
   cost: (a, b) => b.cost - a.cost || b.tokens - a.tokens,
   tokens: (a, b) => b.tokens - a.tokens,
   resent: (a, b) => b.resent - a.resent || b.tokens - a.tokens,
+  start: (a, b) => b.startedAt - a.startedAt || b.tokens - a.tokens,
+  end: (a, b) => b.endedAt - a.endedAt || b.tokens - a.tokens,
+  busy: (a, b) => b.busyMs - a.busyMs || b.tokens - a.tokens,
+  tool: (a, b) => b.toolRunMs - a.toolRunMs || b.tokens - a.tokens,
 }
 
-/** The session trees with usage in the period, in the chosen order. */
-function sortTrees(trees: Array<TreeSum>, sort: SessionSort): Array<TreeSum> {
+/** The trees in the chosen order, with the root ID as the last tie-break. */
+function sortTrees(trees: Array<TreeRow>, sort: SessionSort): Array<TreeRow> {
   return [...trees].sort(
     (a, b) => ORDER[sort](a, b) || (a.root < b.root ? -1 : a.root > b.root ? 1 : 0),
   )
 }
 
 /** Totals over every tree, not only the printed rows. */
-function totalsOfTrees(trees: Array<TreeSum>) {
+function totalsOfTrees(trees: Array<TreeRow>) {
   return trees.reduce(
     (total, tree) => ({
       trees: total.trees + 1,
@@ -46,8 +71,21 @@ function totalsOfTrees(trees: Array<TreeSum>) {
 export const isoOrNull = (ms: number) => (ms === 0 ? null : new Date(ms).toISOString())
 
 /**
- * `sessions` lists session trees (a root and its subagents) by cost, tokens or re-sent tokens over
- * any period. Titles are read live; the project path is the one the store kept.
+ * The warning for a cost sort that cannot rank: when most trees have no recorded cost, their order
+ * is only the tie-break. Undefined when the order means something.
+ */
+function costSortWarning(trees: Array<TreeRow>): string | undefined {
+  const unknown = trees.filter((tree) => tree.cost === 0 && tree.unpriced > 0).length
+  if (trees.length === 0 || unknown * 2 <= trees.length) {
+    return undefined
+  }
+  return `Sorting by cost does not rank ${unknown} of ${trees.length} trees: they have no recorded cost. Their order falls to tokens. Use --api-pricing for an estimate, or sort by tokens.`
+}
+
+/**
+ * `sessions` lists session trees (a root and its subagents) by cost, tokens, re-sent tokens, start,
+ * end, busy time or tool time over any period. Titles are read live; the project path is the one the
+ * store kept. `--api-pricing` adds an estimate per tree for the trees printed.
  */
 export async function executeSessions(
   args: Array<string>,
@@ -61,29 +99,55 @@ export async function executeSessions(
     trees: Array<TreeSum>
     compaction: CompactionSum
     syncedAt: number | null
+    rootBySession: Map<string, string>
+    work: Array<MemberWork>
+    events: Array<MemberEvent>
   }
   try {
     snapshot = inSnapshot(store, () => {
       const period = storePeriod(parsed.period, firstCreated(store), now)
       const window = { from: period.from, to: period.to }
+      const trees = treesIn(store, window)
+      const rows = sessionRows(store)
+      const parents = new Map(rows.map((row) => [row.id, row.parentId]))
+      const roots = new Set(trees.map((tree) => tree.root))
+      const rootBySession = new Map<string, string>()
+      for (const row of rows) {
+        const root = rootOf(row.id, parents)
+        if (roots.has(root)) {
+          rootBySession.set(row.id, root)
+        }
+      }
+      const { work, events } = workRowsOf(store, [...rootBySession.keys()], window)
       return {
         period,
-        trees: treesIn(store, window),
+        trees,
         compaction: compactionTotals(store, window),
         syncedAt: readMeta(store)?.syncedAt ?? null,
+        rootBySession,
+        work,
+        events,
       }
     })
   } finally {
     store.close()
   }
   const { period } = snapshot
-  const trees = sortTrees(snapshot.trees, parsed.sort)
+  const range = { from: period.from, to: period.to }
+  const calls = liveToolCalls(config.path, [...snapshot.rootBySession.keys()], range)
+  const rows = treeRows(snapshot, calls)
+  const trees = sortTrees(rows, parsed.sort)
   const shown = trees.slice(0, parsed.limit)
   const titles = liveTitles(
     config.path,
     shown.map((tree) => tree.root),
   )
   const totals = totalsOfTrees(trees)
+  const estimates = parsed.apiPricing ? await estimateTrees(config, shown, range) : undefined
+  // Only a cost sort is judged by recorded cost, so only it can be meaningless.
+  const notes = [parsed.sort === "cost" ? costSortWarning(trees) : undefined].filter(
+    (note): note is string => note !== undefined,
+  )
   const syncedAt = snapshot.syncedAt === null ? null : new Date(snapshot.syncedAt).toISOString()
   const truncated = trees.length > shown.length
   if (parsed.json) {
@@ -97,7 +161,7 @@ export async function executeSessions(
         kind: period.kind,
       },
       syncedAt,
-      totals,
+      totals: { ...totals, ...(estimates ? { apiUsd: estimates.total.usd ?? null } : {}) },
       // Compactions are outside the totals: their recorded cost is shown apart.
       compaction: compactionJson(snapshot.compaction),
       sessions: shown.map((tree) => ({
@@ -111,14 +175,20 @@ export async function executeSessions(
         misses: tree.misses,
         lastActive: isoOrNull(tree.last),
         unpriced: tree.unpriced,
+        startedAt: isoOrNull(tree.startedAt),
+        endedAt: isoOrNull(tree.endedAt),
+        busyMs: tree.busyMs,
+        toolMs: tree.toolRunMs,
+        ...(estimates ? { apiUsd: estimates.byRoot.get(tree.root)?.usd ?? null } : {}),
       })),
+      notes,
       truncated,
     }
     return { stdout: `${JSON.stringify(report)}\n`, exitCode: 0 }
   }
   const lines = [
     `Session trees by ${parsed.sort} · ${period.fromDate} – ${period.toDate} · ${period.timeZone} · ${syncedText(syncedAt)}`,
-    `Trees ${totals.trees.toLocaleString()} · Requests ${totals.requests.toLocaleString()} · Tokens ${totals.tokens.toLocaleString()} · Recorded USD: ${formatRecordedUsd(totals.recordedUsd)} · Re-sent ${totals.resentTokens.toLocaleString()} tokens`,
+    `Trees ${totals.trees.toLocaleString()} · Requests ${totals.requests.toLocaleString()} · Tokens ${totals.tokens.toLocaleString()} · Recorded USD: ${formatRecordedOrDash(totals.recordedUsd, totals.unpriced)} · Re-sent ${totals.resentTokens.toLocaleString()} tokens`,
     "",
     [
       "ID",
@@ -131,6 +201,11 @@ export async function executeSessions(
       "Misses",
       "Last active",
       "Unpriced",
+      "Start",
+      "End",
+      "Busy",
+      "Tool time",
+      ...(estimates ? ["API-price USD"] : []),
     ].join("\t"),
     ...shown.map((tree) =>
       [
@@ -139,21 +214,32 @@ export async function executeSessions(
         tree.project ?? "unknown",
         tree.requests.toLocaleString(),
         tree.tokens.toLocaleString(),
-        formatRecordedUsd(tree.cost),
+        formatRecordedOrDash(tree.cost, tree.unpriced),
         tree.resent.toLocaleString(),
         tree.misses.toLocaleString(),
         tree.last === 0 ? "" : localDate(tree.last, period.timeZone),
         tree.unpriced.toLocaleString(),
+        whenText(tree.startedAt, period.timeZone),
+        whenText(tree.endedAt, period.timeZone),
+        elapsed(tree.busyMs),
+        elapsed(tree.toolRunMs),
+        ...(estimates ? [usdOrDash(estimates.byRoot.get(tree.root))] : []),
       ].join("\t"),
     ),
   ]
   lines.push(
     "",
     `Unpriced requests ${totals.unpriced.toLocaleString()}`,
-    `Compactions ${snapshot.compaction.count.toLocaleString()}: ${formatRecordedUsd(snapshot.compaction.cost)} recorded, outside the totals`,
+    `Compactions ${snapshot.compaction.count.toLocaleString()}: ${formatRecordedOrDash(snapshot.compaction.cost, snapshot.compaction.count)} recorded, outside the totals`,
   )
+  if (estimates) {
+    lines.push(`API-price estimate: ${usdOrDash(estimates.total)} for the whole period`)
+  }
   if (trees.length === 0) {
     lines.push("", "Note: No requests in this period.")
+  }
+  for (const note of notes) {
+    lines.push("", `Note: ${note}`)
   }
   if (truncated) {
     lines.push(
@@ -162,6 +248,68 @@ export async function executeSessions(
     )
   }
   return { stdout: `${lines.join("\n")}\n`, exitCode: 0 }
+}
+
+/** The trees with their activity: each tree's rows and calls, grouped by its root. */
+function treeRows(
+  snapshot: {
+    trees: Array<TreeSum>
+    rootBySession: Map<string, string>
+    work: Array<MemberWork>
+    events: Array<MemberEvent>
+  },
+  calls: Array<SessionToolCall>,
+): Array<TreeRow> {
+  const bucket = new Map<
+    string,
+    { work: Array<MemberWork>; events: Array<MemberEvent>; calls: Array<SessionToolCall> }
+  >()
+  const of = (root: string) => {
+    const found = bucket.get(root) ?? { work: [], events: [], calls: [] }
+    bucket.set(root, found)
+    return found
+  }
+  for (const row of snapshot.work) {
+    of(snapshot.rootBySession.get(row.session_id) ?? "").work.push(row)
+  }
+  for (const event of snapshot.events) {
+    of(snapshot.rootBySession.get(event.session_id) ?? "").events.push(event)
+  }
+  for (const call of calls) {
+    of(snapshot.rootBySession.get(call.session) ?? "").calls.push(call)
+  }
+  return snapshot.trees.map((tree) => {
+    const own = bucket.get(tree.root)
+    return { ...tree, ...activityOf(own?.work ?? [], own?.events ?? [], own?.calls ?? []) }
+  })
+}
+
+/** Estimates for the printed trees, and for the whole period, read in one reader. */
+async function estimateTrees(
+  config: Config,
+  shown: Array<TreeRow>,
+  window: { from: number; to: number },
+): Promise<{ byRoot: Map<string, ApiEstimate>; total: ApiEstimate }> {
+  return withEstimator(config, async (estimate) => {
+    const byRoot = new Map<string, ApiEstimate>()
+    for (const tree of shown) {
+      byRoot.set(tree.root, await estimate({ scope: "session", rootId: tree.root, window }))
+    }
+    return { byRoot, total: await estimate({ scope: "range", window }) }
+  })
+}
+
+/** An estimate as text: a dash when no request could be priced. */
+const usdOrDash = (estimate: ApiEstimate | undefined) =>
+  estimate?.usd === undefined ? "–" : formatRecordedUsd(estimate.usd)
+
+/** A local date and time, or an empty cell for a tree with no requests in the period. */
+const whenText = (ms: number, timeZone: string) => {
+  if (ms === 0) {
+    return ""
+  }
+  const { date, time } = localTimeAt(ms, timeZone)
+  return `${date} ${time}`
 }
 
 export function syncedText(syncedAt: string | null): string {

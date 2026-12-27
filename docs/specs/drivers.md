@@ -84,6 +84,16 @@ given with either.
 - **THEN** the repeated list has one row for it, with its call count, total run time and
   hash, and the command text is not printed
 
+### Requirement: Scope and unknown cost `drivers.cli-scope`
+
+Sessions in system temp directories (`/tmp`, `/var/tmp` and the OS temp folder) are left out, as
+`context` leaves them out, so both commands count the same sessions. `--include-temp` counts them.
+The JSON reports the count under `excluded.temporaryDirectory`, and the text says it. The agent
+totals still cover every session in the period.
+
+Without `--prices`, every USD figure is unknown. The text shows a dash for each USD figure, not
+`$0.00`. The JSON keeps its numbers.
+
 ### Requirement: Split `drivers.cli-split`
 
 `--split <date and time>` SHALL also report the requests before and from that time. It compares two

@@ -233,6 +233,22 @@ zone, store and output options as `usage`. `--json` writes version 1 with
 `truncated`. Each tree and the totals also carry `unpriced` (see `usage.cli-unpriced`),
 and the JSON carries a `compaction` block (see `usage.cli-compactions`).
 
+`--sort start|end|busy|tool` orders by the tree's first request, last request, busy time
+(time any work covers) or tool run time (finished calls, subagent and question calls left out),
+latest or largest first. Each row adds `startedAt`, `endedAt`, `busyMs` and `toolMs` in JSON,
+and Start, End, Busy and Tool time columns after the existing ones in text.
+
+With `--sort cost`, when more than half the trees have no recorded cost, the report says the
+cost order does not rank them and that their order falls to tokens. The note is in `notes` in
+JSON and under the table in text. Other sorts never print it.
+
+`--api-pricing` adds an API-price estimate per printed tree (`apiUsd`, `null` when no request
+could be priced) and for the whole period in the totals. It follows the same rules as
+`usage.cli-pricing-json`.
+
+A recorded cost of 0 on a request that used tokens is unknown, not free. Any group that holds
+one shows a dash in text, not `$0.00`. JSON keeps the number and the `unpriced` count.
+
 #### Scenario: Costliest trees first
 
 - **GIVEN** three session trees with different costs
@@ -269,6 +285,21 @@ is counted once, in that block, even when a fork inherited it. The JSON `root` n
 - **GIVEN** a root session whose subagent call ran for 40 seconds and whose own shell calls took 40 seconds
 - **WHEN** the user runs `session <id> --json`
 - **THEN** the root's `toolMs` is 40 seconds, not 80
+
+The JSON adds `wall` (the tree's `startedAt` and `endedAt`, and `wallMs`, `busyMs`, `toolMs`,
+`modelMs`, `waitingUserMs` and `idleMs`), `agentModels` and `delegations`. The text puts these
+below the table. The wall split adds up: busy time, time waiting on the user and idle time
+together make the wall time. Busy time is any time a request, a compaction or a finished tool
+call covers, counted once. Tool time is the part of busy time with a tool call running (a
+subagent or question call does not count). Model time is the rest of busy time. A question's run
+time and each user turn's wait are waits for the user, outside busy time. The window runs from the
+first request to the last thing the tree did or waited for.
+
+`agentModels` rolls up the usable requests by agent and model: `requests`, `tokens`,
+`meanPrompt` (the mean of each request's prompt, which is its fresh input plus cache reads and
+writes, rounded) and `peakPrompt` (the largest prompt). `delegations` counts the subagent calls
+each agent made, and `resumes` counts those that ran a child session an earlier call had already
+run.
 
 ### Requirement: CLI session timeline `usage.cli-session-timeline`
 
