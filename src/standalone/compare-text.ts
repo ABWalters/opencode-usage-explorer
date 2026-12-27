@@ -1,3 +1,4 @@
+import { headNotes } from "../model/compare.ts"
 import type { CompareHead, Delta, Row, Section, Span } from "../model/compare.ts"
 import { formatRecordedUsd } from "./usd.ts"
 
@@ -105,11 +106,12 @@ function measuresTable(part: Part): Array<string> {
 }
 
 const span = (period: Span) =>
-  `${period.from} – ${period.to} (${period.days} ${period.days === 1 ? "day" : "days"})`
+  `${period.from} – ${period.to} (${period.days} ${period.days === 1 ? "day" : "days"}${period.partial ? ", partial" : ""})`
 
 /**
- * The text view of a comparison: a heading, the two periods and how B is chosen, then each table,
- * then the notes. A table with more rows than `limit` says how many it leaves out.
+ * The text view of a comparison: a heading, the two periods and how B is chosen, the notes the
+ * periods imply, then each table, then the command's notes. A table with more rows than `limit`
+ * says how many it leaves out.
  */
 export function compareLines(input: {
   heading: Array<string>
@@ -128,12 +130,8 @@ export function compareLines(input: {
     `Compare · A ${span(head.a)} · B ${span(head.b)} · ${head.a.timeZone}`,
     choice,
     "Change is A minus B. % is that change over B. A row marked A only or B only is in one period.",
+    ...headNotes(head).map((note) => `Note: ${note}`),
   ]
-  if (!head.equalLength) {
-    lines.push(
-      `Note: the periods differ in length (${head.a.days} and ${head.b.days} days), so counts are not like for like.`,
-    )
-  }
   for (const part of parts) {
     const table = part.layout === "measures" ? measuresTable(part) : rowsTable(part, limit)
     lines.push(...table)

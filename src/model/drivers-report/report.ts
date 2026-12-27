@@ -295,7 +295,10 @@ export function buildDriversReport(sessions: Array<Session>, scope: Scope) {
     startingContext: {
       sessions: totals.starts.length,
       median: median(totals.starts),
-      mean: totals.starts.reduce((a, b) => a + b, 0) / Math.max(1, totals.starts.length),
+      mean:
+        totals.starts.length === 0
+          ? null
+          : totals.starts.reduce((a, b) => a + b, 0) / totals.starts.length,
       source: START,
     },
     compactions: {

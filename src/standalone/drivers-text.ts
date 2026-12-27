@@ -6,6 +6,8 @@ import type { Part } from "./compare-text.ts"
 import type { DriversView } from "./drivers-command.ts"
 
 const n = (value: number) => Math.round(value).toLocaleString("en-US")
+/** A value that may be missing, such as a mean with no requests: an en dash. */
+const nn = (value: number | null) => (value === null ? "–" : n(value))
 const usd = (value: number) => `$${value.toFixed(2)}`
 const share = (part: number, whole: number) =>
   whole === 0 ? "–" : `${((part / whole) * 100).toFixed(1)}%`
@@ -47,8 +49,8 @@ function headline(view: DriversView["split"], label: "before" | "after") {
     n(turns),
     n(total.requests),
     (total.requests / Math.max(1, turns)).toFixed(1),
-    n(meanPrompt(total)),
-    n(report.startingContext.median),
+    nn(meanPrompt(total)),
+    nn(report.startingContext.median),
     usd(total.usd),
     usd(total.usd / Math.max(1, turns)),
   ]
@@ -69,12 +71,12 @@ export function textDrivers(view: DriversView, limit: number): string {
     `Drivers · ${view.period.from} – ${view.period.to} · ${view.period.timeZone} · ${scopeName(view.scope)}`,
     "Tokens are measured. USD is a list-price estimate from --prices, not a bill.",
     "Splits of a prompt into sources are estimates, except the starting context.",
-    `Estimate check: the median request's estimated sources add up to ${n(view.estimateCoverage * 100)}% of its measured prompt.`,
+    `Estimate check: the median request's estimated sources add up to ${view.estimateCoverage === null ? "–" : n(view.estimateCoverage * 100)}% of its measured prompt.`,
     "",
     `Sessions ${n(view.sessions)} · turns ${n(view.turns)} · requests ${n(total.requests)} (${n(total.unpriced)} without a price)`,
     `Input ${n(total.input)} · cache write ${n(total.cacheWrite)} · cache read ${n(total.cacheRead)} · output ${n(total.output)} · reasoning ${n(total.reasoning)}`,
     `Est. ${usd(all)}: cache read ${share(total.cacheReadUsd, all)} · cache write ${share(total.cacheWriteUsd, all)} · output ${share(total.outputUsd, all)} · uncached input ${share(total.promptUsd - total.cacheReadUsd - total.cacheWriteUsd, all)}`,
-    `Mean prompt ${n(meanPrompt(total))} tokens · starting context median ${n(view.startingContext.median)} (${n(view.startingContext.sessions)} sessions) · compactions ${n(view.compactions.count)} (median prompt before ${n(view.compactions.medianPromptBefore)})`,
+    `Mean prompt ${nn(meanPrompt(total))} tokens · starting context median ${nn(view.startingContext.median)} (${n(view.startingContext.sessions)} sessions) · compactions ${n(view.compactions.count)} (median prompt before ${nn(view.compactions.medianPromptBefore)})`,
     ...sums(
       "All agents in the period",
       "Agent",
@@ -188,11 +190,12 @@ function splitTable(split: DriversView["split"]): Array<string> {
 
 /**
  * The text view of `drivers --vs`: the scope and the periods, then the tables side by side, then
- * the `--split` table when it was asked for, then the two measurement notes.
+ * the `--split` table when it was asked for, then the notes and the two measurement notes.
  */
 export function textDriversCompare(
   view: Pick<DriversView, "scope" | "split">,
   compare: { head: CompareHead; parts: Array<Part> },
+  notes: Array<string>,
   limit: number,
 ): string {
   const lines = compareLines({
@@ -200,11 +203,12 @@ export function textDriversCompare(
     head: compare.head,
     parts: compare.parts,
     limit,
-    notes: [],
+    notes,
   })
-  const notes = [
+  const measured = [
     "Tokens are measured. USD is a list-price estimate from --prices, not a bill.",
     "Splits of a prompt into sources are estimates, except the starting context.",
   ]
-  return `${[...lines, ...splitTable(view.split), ...notes.map((note) => `Note: ${note}`)].join("\n")}\n`
+  const tail = measured.map((note) => `Note: ${note}`)
+  return `${[...lines, ...splitTable(view.split), ...tail].join("\n")}\n`
 }

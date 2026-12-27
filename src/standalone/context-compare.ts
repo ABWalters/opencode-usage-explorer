@@ -81,6 +81,7 @@ export const contextSpecs: Array<Spec<ContextReport>> = [
     title: "Totals",
     nameHead: "",
     layout: "measures",
+    sortBy: "report",
     metrics: TOTAL_METRICS,
     labels: [LABEL.sessions, LABEL.sessionListTokens, LABEL.neverUsedCount, LABEL.neverUsedSummed],
     empty: zeros(TOTAL_METRICS),
@@ -102,6 +103,8 @@ export const contextSpecs: Array<Spec<ContextReport>> = [
     title: "Starting context by scope",
     nameHead: "Scope",
     layout: "rows",
+    // The report lists the scopes in a fixed order, then the agents.
+    sortBy: "report",
     metrics: GROUP_METRICS,
     labels: [LABEL.measured, LABEL.skillShare],
     empty: GROUP_EMPTY,
@@ -125,6 +128,8 @@ export const contextSpecs: Array<Spec<ContextReport>> = [
     title: "Skills by estimated list cost over the period",
     nameHead: "Skill",
     layout: "rows",
+    // The report orders skills by list tokens summed over the period, largest first.
+    sortBy: "summedListTokens",
     metrics: SKILL_METRICS,
     labels: [LABEL.summedListTokens, LABEL.completedCalls],
     empty: SKILL_EMPTY,

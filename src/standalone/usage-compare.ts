@@ -21,6 +21,7 @@ export function usageSpecs(groupBy: UsageGroupBy, heading: string): Array<Spec<U
       title: "Totals",
       nameHead: "",
       layout: "measures",
+      sortBy: "report",
       metrics: METRICS,
       labels: LABELS,
       empty: zeros(METRICS),
@@ -40,6 +41,8 @@ export function usageSpecs(groupBy: UsageGroupBy, heading: string): Array<Spec<U
       title: `Usage by ${groupBy}`,
       nameHead: heading,
       layout: "rows",
+      // The store orders groups by tokens, largest first, then by key.
+      sortBy: "tokens",
       metrics: METRICS,
       labels: LABELS,
       empty: zeros(METRICS),

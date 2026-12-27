@@ -143,7 +143,7 @@ export async function executeUsage(
       syncedAt,
       ...(apiPricing ? { apiPricing } : {}),
       // Added only with --vs, so the fields above keep period A alone.
-      ...(compare ? { compare: compareBlock(compare.head, compare.sections) } : {}),
+      ...(compare ? { compare: compareBlock(compare.head, compare.sections, []) } : {}),
     }
     return { stdout: `${JSON.stringify(report)}\n`, exitCode: 0 }
   }

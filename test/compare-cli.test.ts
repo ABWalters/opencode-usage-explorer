@@ -173,9 +173,10 @@ describe("usage --vs", () => {
       env,
     )
     expect(out.stdout).toContain("Usage compare by model")
-    expect(out.stdout).toContain("Compare · A 2026-12-14 – 2026-12-20 (7 days)")
+    // NOW is 20 Dec, so A's last day is not over and A is partial.
+    expect(out.stdout).toContain("Compare · A 2026-12-14 – 2026-12-20 (7 days, partial)")
     expect(out.stdout).toContain("(A only)")
-    expect(out.stdout).toContain("the periods differ in length (7 and 1 days)")
+    expect(out.stdout).toContain("The periods differ in length (7 and 1 days)")
   })
 
   test("refuses bad comparisons before anything is read or written", async () => {
@@ -329,7 +330,7 @@ describe("context --vs", () => {
     const { source } = contextFixture()
     const out = await executeContext([...ENV_ARGS, "--database", source, "--vs", OLD_DAY], NOW)
     expect(out.stdout).toContain("Starting context")
-    expect(out.stdout).toContain("Compare · A 2026-12-14 – 2026-12-20 (7 days)")
+    expect(out.stdout).toContain("Compare · A 2026-12-14 – 2026-12-20 (7 days, partial)")
     expect(out.stdout).toContain("beta (A only)")
   })
 })
@@ -338,6 +339,7 @@ describe("the comparison rule", () => {
   test("sorts rows by the first metric, and gives a one-sided row the empty values", () => {
     const section = diffSection({
       id: "x",
+      sortBy: "n",
       metrics: ["n", "usd"],
       a: [
         { key: "p", name: "P", values: { n: 10, usd: 1 } },
@@ -350,10 +352,11 @@ describe("the comparison rule", () => {
       empty: { n: 0, usd: 0 },
     })
 
-    expect(section.rows.map((row) => row.key)).toEqual(["p", "only-b", "only-a"])
+    // Rows in A come first, by A's value; the row only in B comes last.
+    expect(section.rows.map((row) => row.key)).toEqual(["p", "only-a", "only-b"])
     expect(section.rows[0]?.metrics.n).toEqual({ a: 10, b: 5, change: 5, percent: 100 })
-    expect(section.rows[1]?.presence).toBe("b-only")
-    expect(section.rows[1]?.metrics.n).toEqual({ a: 0, b: 4, change: -4, percent: -100 })
-    expect(section.rows[2]?.metrics.n).toEqual({ a: 3, b: 0, change: 3, percent: null })
+    expect(section.rows[1]?.metrics.n).toEqual({ a: 3, b: 0, change: 3, percent: null })
+    expect(section.rows[2]?.presence).toBe("b-only")
+    expect(section.rows[2]?.metrics.n).toEqual({ a: 0, b: 4, change: -4, percent: -100 })
   })
 })

@@ -13,7 +13,8 @@ import { textDrivers, textDriversCompare } from "./drivers-text.ts"
 import { compareBlock } from "../model/compare.ts"
 import { parseVs, resolveComparison } from "./compare-period.ts"
 import { compareView } from "./compare-view.ts"
-import { driversSpecs } from "./drivers-compare.ts"
+import { driversNotes, driversSpecs } from "./drivers-compare.ts"
+import type { DriversSide } from "./drivers-compare.ts"
 
 const DRIVERS_SCHEMA_VERSION = 1
 const DEFAULT_ROWS = 15
@@ -151,24 +152,25 @@ export async function executeDrivers(
           },
   }
   // Compare output is added only with --vs. It sets period A's report beside period B's sections.
-  const compare =
+  const sideAView: DriversSide = { report: reportA, agents: agentsA }
+  const sideBView: DriversSide | undefined =
     comparison === undefined || sideB === undefined
       ? undefined
-      : compareView(
-          comparison,
-          driversSpecs,
-          { report: reportA, agents: agentsA },
-          {
-            report: reportFor(sideB, comparison.b.from, comparison.b.to),
-            agents: compareAgents(sideB.agents, prices),
-          },
-        )
-  if (parsed.json) {
-    const out = compare ? { ...view, compare: compareBlock(compare.head, compare.sections) } : view
-    return { stdout: `${JSON.stringify(out)}\n`, exitCode: 0 }
+      : {
+          report: reportFor(sideB, comparison.b.from, comparison.b.to),
+          agents: compareAgents(sideB.agents, prices),
+        }
+  if (comparison !== undefined && sideBView !== undefined) {
+    const compare = compareView(comparison, driversSpecs, sideAView, sideBView)
+    const notes = driversNotes(sideAView, sideBView)
+    if (parsed.json) {
+      const out = { ...view, compare: compareBlock(compare.head, compare.sections, notes) }
+      return { stdout: `${JSON.stringify(out)}\n`, exitCode: 0 }
+    }
+    return { stdout: textDriversCompare(view, compare, notes, parsed.limit), exitCode: 0 }
   }
-  if (compare) {
-    return { stdout: textDriversCompare(view, compare, parsed.limit), exitCode: 0 }
+  if (parsed.json) {
+    return { stdout: `${JSON.stringify(view)}\n`, exitCode: 0 }
   }
   return { stdout: textDrivers(view, parsed.limit), exitCode: 0 }
 }

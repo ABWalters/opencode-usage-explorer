@@ -76,10 +76,14 @@ export async function executeContext(
         }
       }
       const compared = compareView(comparison, contextSpecs, a.report, b.report)
+      const notes = [
+        ...notesFor(a).map((note) => `A: ${note}`),
+        ...notesFor(b).map((note) => `B: ${note}`),
+      ]
       if (parsed.json) {
         const json = {
           ...jsonView(a),
-          compare: compareBlock(compared.head, compared.sections),
+          compare: compareBlock(compared.head, compared.sections, notes),
         }
         return { stdout: `${JSON.stringify(json)}\n`, exitCode: 0 }
       }
@@ -88,10 +92,7 @@ export async function executeContext(
         head: compared.head,
         parts: compared.parts,
         limit: parsed.limit,
-        notes: [
-          ...notesFor(a).map((note) => `A: ${note}`),
-          ...notesFor(b).map((note) => `B: ${note}`),
-        ],
+        notes,
       })
       return { stdout: `${lines.join("\n")}\n`, exitCode: 0 }
     } finally {

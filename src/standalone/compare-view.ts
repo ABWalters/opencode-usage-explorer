@@ -14,6 +14,8 @@ export type Spec<Side> = {
   title: string
   nameHead: string
   layout: "rows" | "measures"
+  /** The metric the single-period report orders its rows by, or `report` for its own order. */
+  sortBy: string
   /** Every metric in the JSON section. */
   metrics: Array<string>
   /** The metrics the text view shows; each is also in `metrics`. */
@@ -33,6 +35,7 @@ export function compareView<Side>(
   const built = specs.map((spec) => {
     const section: Section = diffSection({
       id: spec.id,
+      sortBy: spec.sortBy,
       metrics: spec.metrics,
       a: spec.sources(a),
       b: spec.sources(b),

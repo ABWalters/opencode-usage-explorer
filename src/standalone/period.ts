@@ -1,7 +1,8 @@
 import { DAY } from "../shared/time.ts"
 import { zoneOf } from "../model/zone.ts"
 
-type PeriodKind = "last" | "this-week" | "dates" | "all"
+/** `previous` is a comparison period B, the days before period A (see compare-period.ts). */
+type PeriodKind = "last" | "this-week" | "dates" | "all" | "previous"
 export type ResolvedPeriod = {
   from: number
   to: number
@@ -52,6 +53,15 @@ function localParts(ms: number, timeZone: string) {
 export function dateAt(ms: number, timeZone: string): string {
   const values = localParts(ms, timeZone)
   return `${values.year}-${values.month}-${values.day}`
+}
+
+/**
+ * The number of calendar dates from `from` to `to`, both included. Counting dates, not
+ * milliseconds, keeps a daylight-saving day from adding an hour to a period's length.
+ */
+export function dayCount(from: string, to: string): number {
+  const span = Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)
+  return Math.round(span / DAY) + 1
 }
 
 function startOfDate(date: string, zone: ReturnType<typeof zoneOf>): number {
@@ -230,7 +240,13 @@ export function resolvePeriod(
       "The period starts before 1970, when OpenCode's history begins. Choose a shorter period.",
     )
   }
-  if (to < from || to - from > maxDays * DAY) {
+  // A rolling period is exact days. A dated one is counted in calendar dates, so a 90-day period
+  // that crosses a daylight-saving change is still 90 days.
+  const days =
+    kind === "last"
+      ? (to - from) / DAY
+      : dayCount(dateAt(from, zone.timeZone), dateAt(to, zone.timeZone))
+  if (to < from || days > maxDays) {
     throw new UsageArgumentError(`The requested period exceeds the ${maxDays}-day usage limit.`)
   }
   return {

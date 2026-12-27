@@ -7,18 +7,19 @@ import type { Spec } from "./compare-view.ts"
 import { zeros } from "./compare-view.ts"
 
 /** One period's drivers report, and its agent totals. */
-type DriversSide = {
+export type DriversSide = {
   report: ReturnType<typeof buildDriversReport>
   agents: ReturnType<typeof compareAgents>
 }
 
-const SUM_METRICS = ["requests", "usd", "input", "cacheRead", "cacheWrite", "output"]
+const SUM_METRICS = ["requests", "usd", "input", "cacheRead", "cacheWrite", "output", "unpriced"]
 
 const LABEL = {
   sessions: { id: "sessions", label: "Sessions", kind: "count" },
   turns: { id: "turns", label: "Turns", kind: "count" },
   requests: { id: "requests", label: "Requests", kind: "count" },
   usd: { id: "usd", label: "Est. USD", kind: "usd" },
+  unpriced: { id: "unpriced", label: "Without a price", kind: "count" },
   meanPrompt: { id: "meanPrompt", label: "Mean prompt", kind: "count" },
   startMedian: { id: "startMedian", label: "Median start", kind: "count" },
   tokens: { id: "tokens", label: "Tokens", kind: "count" },
@@ -35,6 +36,7 @@ const sumValues = (sum: Sum) => ({
   cacheRead: sum.cacheRead,
   cacheWrite: sum.cacheWrite,
   output: sum.output,
+  unpriced: sum.unpriced,
 })
 
 const TOTAL_METRICS = [
@@ -42,6 +44,7 @@ const TOTAL_METRICS = [
   "turns",
   "requests",
   "usd",
+  "unpriced",
   "input",
   "cacheRead",
   "cacheWrite",
@@ -51,9 +54,10 @@ const TOTAL_METRICS = [
 ]
 
 /**
- * The drivers tables a comparison shows. Tables with a per-row cost show the same totals as the
- * single-period report, so a row of A matches what that report prints for A. Cache misses and the
- * prompt-size, position and age bands are left out: they are single-period views.
+ * The drivers tables a comparison shows. Each table is ordered as the single-period report orders
+ * it: by USD where that report sorts by USD, by re-read tokens for tools and skills, and in the
+ * report's own order for the totals. Cache misses and the prompt-size, position and age bands are
+ * left out: they are single-period views.
  */
 export const driversSpecs: Array<Spec<DriversSide>> = [
   {
@@ -61,12 +65,14 @@ export const driversSpecs: Array<Spec<DriversSide>> = [
     title: "Totals",
     nameHead: "",
     layout: "measures",
+    sortBy: "report",
     metrics: TOTAL_METRICS,
     labels: [
       LABEL.sessions,
       LABEL.turns,
       LABEL.requests,
       LABEL.usd,
+      LABEL.unpriced,
       LABEL.meanPrompt,
       LABEL.startMedian,
     ],
@@ -90,6 +96,7 @@ export const driversSpecs: Array<Spec<DriversSide>> = [
     title: "All agents in the period",
     nameHead: "Agent",
     layout: "rows",
+    sortBy: "usd",
     metrics: SUM_METRICS,
     labels: [LABEL.requests, LABEL.usd],
     empty: zeros(SUM_METRICS),
@@ -101,6 +108,7 @@ export const driversSpecs: Array<Spec<DriversSide>> = [
     title: "By model",
     nameHead: "Model",
     layout: "rows",
+    sortBy: "usd",
     metrics: SUM_METRICS,
     labels: [LABEL.requests, LABEL.usd],
     empty: zeros(SUM_METRICS),
@@ -112,6 +120,7 @@ export const driversSpecs: Array<Spec<DriversSide>> = [
     title: "Turns by what woke the session",
     nameHead: "Wake",
     layout: "rows",
+    sortBy: "usd",
     metrics: ["turns", "quietTurns", "requests", "usd"],
     labels: [LABEL.turns, LABEL.usd],
     empty: zeros(["turns", "quietTurns", "requests", "usd"]),
@@ -132,6 +141,7 @@ export const driversSpecs: Array<Spec<DriversSide>> = [
     title: "Requests by what they did",
     nameHead: "Class",
     layout: "rows",
+    sortBy: "usd",
     metrics: SUM_METRICS,
     labels: [LABEL.requests, LABEL.usd],
     empty: zeros(SUM_METRICS),
@@ -143,6 +153,7 @@ export const driversSpecs: Array<Spec<DriversSide>> = [
     title: "Prompt cost by source",
     nameHead: "Source",
     layout: "rows",
+    sortBy: "usd",
     metrics: ["tokens", "usd", "requests"],
     labels: [LABEL.tokens, LABEL.usd],
     empty: zeros(["tokens", "usd", "requests"]),
@@ -158,6 +169,7 @@ export const driversSpecs: Array<Spec<DriversSide>> = [
     title: "Tools by tokens re-read in later prompts",
     nameHead: "Tool",
     layout: "rows",
+    sortBy: "carriedTokens",
     metrics: ["calls", "failed", "resultChars", "carriedTokens", "carriedUsd"],
     labels: [LABEL.calls, LABEL.carriedTokens],
     empty: zeros(["calls", "failed", "resultChars", "carriedTokens", "carriedUsd"]),
@@ -179,6 +191,7 @@ export const driversSpecs: Array<Spec<DriversSide>> = [
     title: "Skills loaded",
     nameHead: "Skill",
     layout: "rows",
+    sortBy: "carriedTokens",
     metrics: ["loads", "chars", "carriedTokens", "carriedUsd"],
     labels: [LABEL.loads, LABEL.carriedTokens],
     empty: zeros(["loads", "chars", "carriedTokens", "carriedUsd"]),
@@ -195,3 +208,15 @@ export const driversSpecs: Array<Spec<DriversSide>> = [
       })),
   },
 ]
+
+/**
+ * What each period's cost leaves out: the requests with no list price. Their cost is missing from
+ * USD, not zero, so the count is stated for both periods.
+ */
+export function driversNotes(a: DriversSide, b: DriversSide): Array<string> {
+  const count = (side: DriversSide) => side.report.total.unpriced.toLocaleString("en-US")
+  return [
+    `A: ${count(a)} requests have no list price, so they add nothing to USD.`,
+    `B: ${count(b)} requests have no list price, so they add nothing to USD.`,
+  ]
+}

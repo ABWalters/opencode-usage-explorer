@@ -129,7 +129,9 @@ one. `--vs previous` uses the same number of days just before the period, and
 `--vs 2026-01-01..2026-01-07` uses the dates you name. Each table gives both
 periods, the change (first period minus second) and the percent of the second
 period, and marks rows that appear in one period only. Unequal lengths are
-stated. JSON adds one `compare` object and leaves the other fields as they were.
+stated, and a period that includes today is marked partial. `usage --vs` does
+not take `--by day`, `--by week` or `--by month`. JSON adds one `compare` object
+and leaves the other fields as they were.
 See [the comparison spec](docs/specs/compare.md).
 
 `serve` binds only to `127.0.0.1` and serves the built dashboard and its

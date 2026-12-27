@@ -9,6 +9,9 @@ import type { Flags } from "./store-args.ts"
 const USAGE_GROUPINGS = ["model", "agent", "tree", "project", "day", "week", "month"] as const
 export type UsageGroupBy = (typeof USAGE_GROUPINGS)[number]
 
+/** The groupings by local date. Their buckets cut the periods, so a comparison cannot line them up. */
+const TIME_GROUPINGS: ReadonlyArray<UsageGroupBy> = ["day", "week", "month"]
+
 const SESSION_SORTS = ["cost", "tokens", "resent"] as const
 export type SessionSort = (typeof SESSION_SORTS)[number]
 
@@ -104,6 +107,11 @@ export function parseUsageArgs(args: Array<string>): UsageArgs {
     )
   }
   const vs = parseVs(text(flags, "--vs"))
+  if (vs !== undefined && TIME_GROUPINGS.some((name) => name === by)) {
+    throw new UsageArgumentError(
+      "--vs cannot be combined with --by day, week or month: a comparison needs groups that line up across the two periods. Use --by model, agent, tree or project.",
+    )
+  }
   if (vs !== undefined && apiPricing) {
     throw new UsageArgumentError(
       "--vs cannot be combined with --api-pricing: the estimate is read live for one period only.",

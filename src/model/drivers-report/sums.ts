@@ -61,7 +61,9 @@ export function mergeSum(into: Sum, from: Sum) {
   }
 }
 
-export const meanPrompt = (sum: Sum) => (sum.requests === 0 ? 0 : promptOf(sum) / sum.requests)
+/** The mean prompt in tokens over the requests, or null when there are no requests. */
+export const meanPrompt = (sum: Sum): number | null =>
+  sum.requests === 0 ? null : promptOf(sum) / sum.requests
 
 /** The value for `key`, made on first use. */
 export function at<T>(map: Map<string, T>, key: string, make: () => T): T {
@@ -78,7 +80,8 @@ export function band(value: number, limits: Array<[number, string]>, last: strin
   return limits.find(([limit]) => value < limit)?.[1] ?? last
 }
 
-export function median(values: Array<number>): number {
+/** The upper middle value, or null when there are no values. */
+export function median(values: Array<number>): number | null {
   const sorted = [...values].sort((a, b) => a - b)
-  return sorted[Math.floor(sorted.length / 2)] ?? 0
+  return sorted.length === 0 ? null : (sorted[Math.floor(sorted.length / 2)] ?? null)
 }
