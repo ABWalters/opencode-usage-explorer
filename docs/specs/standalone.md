@@ -243,7 +243,7 @@ cost order does not rank them and that their order falls to tokens. The note is 
 JSON and under the table in text. Other sorts never print it.
 
 `--api-pricing` adds an API-price estimate per printed tree (`apiUsd`, `null` when no request
-could be priced) and for the whole period in the totals. It follows the same rules as
+could be priced) and for the whole period in the totals. Each tree also has `apiCoverage` (`priced`, `unpriced`, `unknownRoute` counts), and a figure that leaves out a request is marked partial in text. It follows the same rules as
 `usage.cli-pricing-json`.
 
 A recorded cost of 0 on a request that used tokens is unknown, not free. Any group that holds
@@ -286,7 +286,7 @@ is counted once, in that block, even when a fork inherited it. The JSON `root` n
 - **WHEN** the user runs `session <id> --json`
 - **THEN** the root's `toolMs` is 40 seconds, not 80
 
-The JSON adds `wall` (the tree's `startedAt` and `endedAt`, and `wallMs`, `busyMs`, `toolMs`,
+The JSON adds `wall` (the tree's `startedAt` and `endedAt`, and `wallMs`, `busyMs`, `toolBusyMs`,
 `modelMs`, `waitingUserMs` and `idleMs`), `agentModels` and `delegations`. The text puts these
 below the table. The wall split adds up: busy time, time waiting on the user and idle time
 together make the wall time. Busy time is any time a request, a compaction or a finished tool

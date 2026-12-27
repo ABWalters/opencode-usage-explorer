@@ -7,8 +7,7 @@ import { elapsed } from "../model/duration.ts"
 import { localDate, rootOf } from "../model/usage-groups.ts"
 import type { SessionRow } from "../model/usage-groups.ts"
 import { StoreError } from "../server/db/store/sync.ts"
-import { QUESTION } from "../model/tools/types.ts"
-import { wallSplit } from "../model/tree-wall.ts"
+import { questionSpans, wallSplit } from "../model/tree-wall.ts"
 import type { Span } from "../model/tree-wall.ts"
 import { agentModelRollup, delegationRollup } from "../model/session-rollup.ts"
 import type { AgentModelRow, DelegationRow } from "../model/session-rollup.ts"
@@ -22,7 +21,7 @@ import {
 } from "./store-read.ts"
 import { parseSessionArgs } from "./usage-args.ts"
 import type { SessionArgs } from "./usage-args.ts"
-import { formatRecordedOrDash } from "./usd.ts"
+import { compactionCostText, formatRecordedOrDash } from "./usd.ts"
 import { isoOrNull, syncedText } from "./sessions-command.ts"
 import { compactionsOf, membersTotals, memberDetails } from "./session-members.ts"
 import type { Member, TreeView } from "./session-members.ts"
@@ -174,37 +173,26 @@ export async function executeSession(
 type WallBlock = ReturnType<typeof wallSplit>
 
 /**
- * The wall split. A question's run time and each user turn's wait are waits for the user; the
- * timeline model already works out the waits, so they are read from its entries.
+ * The wall split of the tree. Waits are a question's span and each user turn's wait, which the
+ * timeline model works out from its entries. The window runs over all of them and all the work.
  */
-function wallOf(
-  view: TreeView,
-  calls: Array<SessionToolCall>,
-): WallBlock & { startedAt: number; endedAt: number } {
+function wallOf(view: TreeView, calls: Array<SessionToolCall>): WallBlock {
   const activity = activityOf(view.work, view.events, calls)
   const entries = timelineEntries(view, view.work, view.events, calls)
+  const tools = calls.map((call) => ({
+    tool: call.tool,
+    at: call.at,
+    ms: call.unfinished ? null : call.ms,
+  }))
   const waits: Array<Span> = [
-    ...calls.flatMap((call) =>
-      call.tool === QUESTION && !call.unfinished && call.ms !== null
-        ? [{ start: call.at, end: call.at + call.ms }]
-        : [],
-    ),
+    ...questionSpans(tools),
     ...entries.flatMap((entry) =>
       entry.kind === "user" && entry.waitMs > 0
         ? [{ start: entry.at - entry.waitMs, end: entry.at }]
         : [],
     ),
   ]
-  // The window runs from the first request to the last thing the tree did or waited for, so a
-  // wait after the last work still falls inside it.
-  const starts = [activity.startedAt, ...waits.map((span) => span.start)].filter((ms) => ms > 0)
-  const start = starts.length === 0 ? 0 : Math.min(...starts)
-  const end = Math.max(activity.endedAt, ...waits.map((span) => span.end))
-  return {
-    ...wallSplit({ work: activity.work, tools: activity.tools, waits, start, end }),
-    startedAt: start,
-    endedAt: end,
-  }
+  return wallSplit({ work: activity.work, tools: activity.tools, waits })
 }
 
 /** Formats a tool run time, or a dash when there is none. */
@@ -219,7 +207,7 @@ type TreeRender = {
   compaction: ReturnType<typeof compactionsOf>
   syncedAt: string | null
   truncated: boolean
-  wall: WallBlock & { startedAt: number; endedAt: number }
+  wall: WallBlock
   rollup: { agentModels: Array<AgentModelRow>; delegations: Array<DelegationRow> }
 }
 
@@ -287,7 +275,7 @@ function treeJson(r: TreeRender & { parsed: SessionArgs }): { stdout: string; ex
       endedAt: isoOrNull(wall.endedAt),
       wallMs: wall.wallMs,
       busyMs: wall.busyMs,
-      toolMs: wall.toolMs,
+      toolBusyMs: wall.toolBusyMs,
       modelMs: wall.modelMs,
       waitingUserMs: wall.waitingUserMs,
       idleMs: wall.idleMs,
@@ -382,9 +370,9 @@ function treeText(r: TreeRender & { rootTitle: string }): { stdout: string; exit
   lines.push(
     "",
     `Unpriced requests ${totals.unpriced.toLocaleString()} · Tool time ${fmtTool(totals.toolMs)} · Question wait ${fmtTool(totals.questionMs)}`,
-    `Compactions ${compaction.count.toLocaleString()}: ${formatRecordedOrDash(compaction.recordedUsd, compaction.count)} recorded, outside the totals`,
+    `Compactions ${compaction.count.toLocaleString()}: ${compactionCostText(compaction.recordedUsd, compaction.count)} recorded, outside the totals`,
     "",
-    `Wall time ${elapsed(wall.wallMs)}: busy ${elapsed(wall.busyMs)} (model ${elapsed(wall.modelMs)}, tool ${elapsed(wall.toolMs)} of wall time) · waiting on the user ${elapsed(wall.waitingUserMs)} · idle ${elapsed(wall.idleMs)}`,
+    `Wall time ${elapsed(wall.wallMs)}: busy ${elapsed(wall.busyMs)} (model ${elapsed(wall.modelMs)}, tool ${elapsed(wall.toolBusyMs)}) · waiting on the user ${elapsed(wall.waitingUserMs)} · idle ${elapsed(wall.idleMs)}`,
     "",
     "Agent by model",
     ["Agent", "Model", "Requests", "Tokens", "Mean prompt", "Peak prompt"].join("\t"),

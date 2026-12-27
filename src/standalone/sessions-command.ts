@@ -15,12 +15,12 @@ import {
 } from "./store-read.ts"
 import { parseSessionsArgs } from "./usage-args.ts"
 import type { SessionSort } from "./usage-args.ts"
-import { formatRecordedOrDash, formatRecordedUsd } from "./usd.ts"
+import type { Config } from "../server/options.ts"
+import { PARTIAL_NOTE, compactionCostText, formatRecordedOrDash } from "./usd.ts"
 import { activityOf, workRowsOf } from "./tree-activity.ts"
 import type { Activity } from "./tree-activity.ts"
-import { withEstimator } from "./api-estimates.ts"
-import type { ApiEstimate } from "./api-estimates.ts"
-import type { Config } from "../server/options.ts"
+import { coverageOf, estimateText, withEstimator } from "./api-estimates.ts"
+import type { ApiEstimate, EstimateDeps } from "./api-estimates.ts"
 import type { MemberEvent, MemberWork } from "../server/db/store/session-query.ts"
 import type { SessionToolCall } from "../server/db/readers/tool-time.ts"
 
@@ -91,6 +91,7 @@ export async function executeSessions(
   args: Array<string>,
   now = Date.now(),
   env: Record<string, string | undefined> = process.env,
+  deps: EstimateDeps = {},
 ): Promise<{ stdout: string; exitCode: number }> {
   const parsed = parseSessionsArgs(args)
   const { config, store } = openCommandStore(parsed, now, env)
@@ -143,7 +144,7 @@ export async function executeSessions(
     shown.map((tree) => tree.root),
   )
   const totals = totalsOfTrees(trees)
-  const estimates = parsed.apiPricing ? await estimateTrees(config, shown, range) : undefined
+  const estimates = parsed.apiPricing ? await estimateTrees(config, deps, shown, range) : undefined
   // Only a cost sort is judged by recorded cost, so only it can be meaningless.
   const notes = [parsed.sort === "cost" ? costSortWarning(trees) : undefined].filter(
     (note): note is string => note !== undefined,
@@ -161,7 +162,12 @@ export async function executeSessions(
         kind: period.kind,
       },
       syncedAt,
-      totals: { ...totals, ...(estimates ? { apiUsd: estimates.total.usd ?? null } : {}) },
+      totals: {
+        ...totals,
+        ...(estimates
+          ? { apiUsd: estimates.total.usd ?? null, apiCoverage: coverageOf(estimates.total) }
+          : {}),
+      },
       // Compactions are outside the totals: their recorded cost is shown apart.
       compaction: compactionJson(snapshot.compaction),
       sessions: shown.map((tree) => ({
@@ -179,7 +185,7 @@ export async function executeSessions(
         endedAt: isoOrNull(tree.endedAt),
         busyMs: tree.busyMs,
         toolMs: tree.toolRunMs,
-        ...(estimates ? { apiUsd: estimates.byRoot.get(tree.root)?.usd ?? null } : {}),
+        ...(estimates ? treeEstimateJson(estimates.byRoot.get(tree.root)) : {}),
       })),
       notes,
       truncated,
@@ -223,20 +229,23 @@ export async function executeSessions(
         whenText(tree.endedAt, period.timeZone),
         elapsed(tree.busyMs),
         elapsed(tree.toolRunMs),
-        ...(estimates ? [usdOrDash(estimates.byRoot.get(tree.root))] : []),
+        ...(estimates ? [estimateText(estimates.byRoot.get(tree.root))] : []),
       ].join("\t"),
     ),
   ]
   lines.push(
     "",
     `Unpriced requests ${totals.unpriced.toLocaleString()}`,
-    `Compactions ${snapshot.compaction.count.toLocaleString()}: ${formatRecordedOrDash(snapshot.compaction.cost, snapshot.compaction.count)} recorded, outside the totals`,
+    `Compactions ${snapshot.compaction.count.toLocaleString()}: ${compactionCostText(snapshot.compaction.cost, snapshot.compaction.count)} recorded, outside the totals`,
   )
   if (estimates) {
-    lines.push(`API-price estimate: ${usdOrDash(estimates.total)} for the whole period`)
+    lines.push(`API-price estimate: ${estimateText(estimates.total)} for the whole period`)
   }
   if (trees.length === 0) {
     lines.push("", "Note: No requests in this period.")
+  }
+  if (anyPartial(shown, estimates)) {
+    lines.push("", `Note: ${PARTIAL_NOTE}`)
   }
   for (const note of notes) {
     lines.push("", `Note: ${note}`)
@@ -284,13 +293,17 @@ function treeRows(
   })
 }
 
-/** Estimates for the printed trees, and for the whole period, read in one reader. */
+/**
+ * Estimates for the printed trees, and for the whole period, read in one reader. The config's own
+ * pricing switch is on for these reads (see `withEstimator`).
+ */
 async function estimateTrees(
   config: Config,
+  deps: EstimateDeps,
   shown: Array<TreeRow>,
   window: { from: number; to: number },
 ): Promise<{ byRoot: Map<string, ApiEstimate>; total: ApiEstimate }> {
-  return withEstimator(config, async (estimate) => {
+  return withEstimator(config, deps, async (estimate) => {
     const byRoot = new Map<string, ApiEstimate>()
     for (const tree of shown) {
       byRoot.set(tree.root, await estimate({ scope: "session", rootId: tree.root, window }))
@@ -299,9 +312,26 @@ async function estimateTrees(
   })
 }
 
-/** An estimate as text: a dash when no request could be priced. */
-const usdOrDash = (estimate: ApiEstimate | undefined) =>
-  estimate?.usd === undefined ? "–" : formatRecordedUsd(estimate.usd)
+/** The estimate fields of a tree's JSON row: its USD (null when unknown) and its coverage. */
+function treeEstimateJson(estimate: ApiEstimate | undefined) {
+  return {
+    apiUsd: estimate?.usd ?? null,
+    apiCoverage: estimate === undefined ? null : coverageOf(estimate),
+  }
+}
+
+/** Whether a printed row has a figure that leaves out some requests. */
+function anyPartial(
+  rows: Array<TreeRow>,
+  estimates: { byRoot: Map<string, ApiEstimate>; total: ApiEstimate } | undefined,
+): boolean {
+  const recorded = rows.some((row) => row.cost > 0 && row.unpriced > 0)
+  const estimated = [
+    ...(estimates?.byRoot.values() ?? []),
+    ...(estimates ? [estimates.total] : []),
+  ].some((estimate) => estimate.usd !== undefined && estimate.unpriced + estimate.unknownRoute > 0)
+  return recorded || estimated
+}
 
 /** A local date and time, or an empty cell for a tree with no requests in the period. */
 const whenText = (ms: number, timeZone: string) => {

@@ -65,21 +65,29 @@ function minusSpans(a: Array<Span>, b: Array<Span>): Array<Span> {
 /**
  * The spans that count as work: each request (usable or not), each compaction, and each finished
  * tool call except a question. A subagent call covers its child's run. A question is a wait for
- * the user, and a call that never finished has no end, so neither counts as work.
+ * the user, so its time is cut out of the request that held it: a question inside a request still
+ * counts as waiting. A call that never finished has no end and covers nothing.
  */
 export function workSpans(
   requests: Array<WorkRequest>,
   events: Array<WorkEvent>,
   tools: Array<WorkTool>,
 ): Array<Span> {
-  return [
+  const work: Array<Span> = [
     ...requests.map((r) => ({ start: r.at, end: r.ended })),
     ...events.flatMap((e) => (e.kind === "compaction" ? [{ start: e.at, end: e.ended }] : [])),
     ...tools.flatMap((t) =>
       t.tool !== QUESTION && t.ms !== null ? [{ start: t.at, end: t.at + t.ms }] : [],
     ),
   ]
+  return minusSpans(work, questionSpans(tools))
 }
+
+/** The spans a question covers: from when it was asked until it ran out. */
+export const questionSpans = (tools: Array<WorkTool>): Array<Span> =>
+  tools.flatMap((t) =>
+    t.tool === QUESTION && t.ms !== null ? [{ start: t.at, end: t.at + t.ms }] : [],
+  )
 
 /** The spans of tool run time: finished calls that are neither a question nor a subagent. */
 export const toolSpans = (tools: Array<WorkTool>): Array<Span> =>
@@ -90,43 +98,51 @@ export const toolSpans = (tools: Array<WorkTool>): Array<Span> =>
   )
 
 type WallSplit = {
-  /** From the tree's first request to its last work, ms. */
+  /** The first start among the work and the waits, ms. 0 when there is neither. */
+  startedAt: number
+  /** The last end among the work and the waits, ms. 0 when there is neither. */
+  endedAt: number
+  /** `endedAt` minus `startedAt`. */
   wallMs: number
-  /** Time any work covers. */
+  /** Time any work covers, counting overlaps once. */
   busyMs: number
-  /** Busy time with a tool call running (counted once when calls overlap). */
-  toolMs: number
+  /** The part of busy time with a tool call running (counted once when calls overlap). */
+  toolBusyMs: number
   /** Busy time with no tool call running: the model, and the gaps between calls. */
   modelMs: number
   /** Time a question or a user turn's wait covers, outside busy time. */
   waitingUserMs: number
-  /** Wall time that is none of the above. */
+  /** Wall time that is neither busy nor waiting. Never negative: the window covers both. */
   idleMs: number
 }
 
 /**
- * Splits the wall time of a tree. The four parts do not overlap: busy time splits into tool and
- * model time, and waiting on the user and idle time are the rest of the wall time. `waits` are the
- * spans a question or a waiting user turn covers.
+ * Splits the wall time of a tree over the window that holds all its work and waits. Busy time
+ * splits into tool and model time, and waiting on the user and idle time are what is left of the
+ * window, so the four parts add up to the wall time. `tools` are the tool spans (see toolSpans),
+ * and `waits` are the spans a question or a waiting user turn covers.
  */
 export function wallSplit(input: {
   work: Array<Span>
   tools: Array<Span>
   waits: Array<Span>
-  start: number
-  end: number
 }): WallSplit {
+  const everything = [...input.work, ...input.waits]
+  const startedAt = everything.length === 0 ? 0 : Math.min(...everything.map((span) => span.start))
+  const endedAt = everything.length === 0 ? 0 : Math.max(...everything.map((span) => span.end))
   const busy = unionOf(input.work)
-  const tool = unionOf(input.tools)
   const busyMs = lengthOf(busy)
-  const wallMs = Math.max(0, input.end - input.start)
+  const modelMs = lengthOf(minusSpans(busy, input.tools))
   const waitingUserMs = lengthOf(minusSpans(input.waits, busy))
+  const wallMs = endedAt - startedAt
   return {
+    startedAt,
+    endedAt,
     wallMs,
     busyMs,
-    toolMs: lengthOf(tool),
-    modelMs: lengthOf(minusSpans(busy, tool)),
+    toolBusyMs: busyMs - modelMs,
+    modelMs,
     waitingUserMs,
-    idleMs: Math.max(0, wallMs - busyMs - waitingUserMs),
+    idleMs: wallMs - busyMs - waitingUserMs,
   }
 }

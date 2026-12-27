@@ -19,7 +19,7 @@ import { textDrivers, textDriversCompare } from "./drivers-text.ts"
 import { compareBlock } from "../model/compare.ts"
 import { parseVs, resolveComparison } from "./compare-period.ts"
 import { compareView } from "./compare-view.ts"
-import { driversNotes, driversSpecs } from "./drivers-compare.ts"
+import { driversNotes, driversSpecs, withoutUsd } from "./drivers-compare.ts"
 import type { DriversSide } from "./drivers-compare.ts"
 
 const DRIVERS_SCHEMA_VERSION = 1
@@ -217,7 +217,12 @@ export async function executeDrivers(
           agents: compareAgents(sideB.agents, prices),
         }
   if (comparison !== undefined && sideBView !== undefined) {
-    const compare = compareView(comparison, driversSpecs, sideAView, sideBView)
+    const compare = compareView(
+      comparison,
+      priced ? driversSpecs : withoutUsd(driversSpecs),
+      sideAView,
+      sideBView,
+    )
     const notes = driversNotes(sideAView, sideBView)
     if (parsed.json) {
       const out = { ...view, compare: compareBlock(compare.head, compare.sections, notes) }

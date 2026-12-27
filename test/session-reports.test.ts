@@ -129,14 +129,14 @@ describe("session: wall split, agent-by-model rollup and delegations", () => {
       wall: {
         wallMs: number
         busyMs: number
-        toolMs: number
+        toolBusyMs: number
         waitingUserMs: number
         idleMs: number
       }
     }>((await executeSession(["root", "--json", "--database", source], NOW, env)).stdout)
     const { wall } = report
     expect(wall.busyMs + wall.waitingUserMs + wall.idleMs).toBe(wall.wallMs)
-    expect(wall.toolMs).toBeLessThanOrEqual(wall.busyMs)
+    expect(wall.toolBusyMs).toBeLessThanOrEqual(wall.busyMs)
     // The question and the wait before the last user turn are waits for the user.
     expect(wall.waitingUserMs).toBeGreaterThan(MINUTE)
   })

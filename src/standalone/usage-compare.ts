@@ -1,11 +1,14 @@
 import type { UsageGroup } from "../model/usage-groups.ts"
-import type { Label } from "./compare-text.ts"
+import { ESTIMATED_GROUPINGS } from "./api-estimates.ts"
 import type { ApiEstimate } from "./api-estimates.ts"
+import type { Label } from "./compare-text.ts"
 import type { Spec } from "./compare-view.ts"
-import { zeros } from "./compare-view.ts"
 import type { UsageGroupBy } from "./usage-args.ts"
 
-/** The API-price estimate of one period: for the whole period and for each group that has one. */
+/**
+ * The API-price estimates of one period: the whole period, and each group that was printed. A
+ * group with no estimate has no entry and shows a dash.
+ */
 export type SideEstimates = { total: ApiEstimate; byKey: Map<string, ApiEstimate> }
 
 /** One period's groups, with the names to show for them (session titles for tree groups). */
@@ -24,19 +27,28 @@ const LABELS: Array<Label> = [
 const API_METRIC = "apiUsd"
 const API_LABEL: Label = { id: API_METRIC, label: "API-price USD", kind: "usd" }
 
+/** A missing estimate is unknown (null, a dash), never $0. */
+const apiOf = (usd: number | undefined) => ({ [API_METRIC]: usd ?? null })
+
+const emptyOf = (metrics: Array<string>) =>
+  Object.fromEntries(metrics.map((metric) => [metric, metric === API_METRIC ? null : 0]))
+
 /**
- * The totals and the groups of `usage --by`. A group in one period only counts 0 in the other. With
- * `--api-pricing` each table also has the API-price estimate, where the grouping has one; an
- * estimate that could not be priced counts as 0 in the comparison.
+ * The totals and the groups of `usage --by`. A group in one period is absent from the other, so
+ * its counts are 0 there. With `--api-pricing` the totals carry the whole-period estimate. The
+ * groups carry a per-group estimate only for the groupings that have one (see
+ * `ESTIMATED_GROUPINGS`), so `--by project` has no API-price column.
  */
 export function usageSpecs(
   groupBy: UsageGroupBy,
   heading: string,
   withApi: boolean,
 ): Array<Spec<UsageSide>> {
-  const metrics = withApi ? [...METRICS, API_METRIC] : METRICS
-  const labels = withApi ? [...LABELS, API_LABEL] : LABELS
-  const apiOf = (value: number | undefined) => ({ [API_METRIC]: value ?? 0 })
+  const totalMetrics = withApi ? [...METRICS, API_METRIC] : METRICS
+  const totalLabels = withApi ? [...LABELS, API_LABEL] : LABELS
+  const perGroup = withApi && ESTIMATED_GROUPINGS.has(groupBy)
+  const groupMetrics = perGroup ? totalMetrics : METRICS
+  const groupLabels = perGroup ? totalLabels : LABELS
   return [
     {
       id: "totals",
@@ -44,9 +56,9 @@ export function usageSpecs(
       nameHead: "",
       layout: "measures",
       sortBy: "report",
-      metrics,
-      labels,
-      empty: zeros(metrics),
+      metrics: totalMetrics,
+      labels: totalLabels,
+      empty: emptyOf(totalMetrics),
       sources: ({ groups, estimates }) => [
         {
           key: "all",
@@ -66,9 +78,9 @@ export function usageSpecs(
       layout: "rows",
       // The store orders groups by tokens, largest first, then by key.
       sortBy: "tokens",
-      metrics,
-      labels,
-      empty: zeros(metrics),
+      metrics: groupMetrics,
+      labels: groupLabels,
+      empty: emptyOf(groupMetrics),
       sources: ({ groups, names, estimates }) =>
         groups.map((group) => ({
           key: group.key,
@@ -76,7 +88,7 @@ export function usageSpecs(
           values: {
             tokens: group.tokens,
             recordedUsd: group.cost,
-            ...(withApi ? apiOf(estimates?.byKey.get(group.key)?.usd) : {}),
+            ...(perGroup ? apiOf(estimates?.byKey.get(group.key)?.usd) : {}),
           },
         })),
     },

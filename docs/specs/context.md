@@ -108,7 +108,7 @@ estimated from characters at one ratio for prompt text, 0.41 tokens per characte
 - The rest is the measured start minus these parts: the base prompt and tool
   schemas.
 
-Method: 0.41 is the ratio `drivers` uses, and the only one measured on this store's data (a fit on tool-result growth). The usual 0.25 for English prose was never measured here, so it is not the default. One ratio is used
+Method: 0.41 is the ratio the `drivers` report uses, fitted on tool-result growth. The conventional 0.25 for English prose is not used. One ratio is used
 for all prompt parts. A rest that comes out negative means the estimates
 overshoot the measured prompt for that group, which is a sign to test `--ratio`.
 Skill shares are estimates, not exact figures.

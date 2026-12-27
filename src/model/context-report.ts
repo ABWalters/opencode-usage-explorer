@@ -44,7 +44,7 @@ export type SkillUse = { skill: string; invoked: boolean }
 
 /**
  * Tokens per character of prompt text, the same ratio `drivers` uses for tool results. It is the
- * one ratio measured on this store's data (a fit on tool-result growth, r = 0.97). The common
+ * one ratio, fitted on tool-result growth. The common
  * rule of thumb for English prose, 0.25, was never measured here, so it is not the default. The
  * ratio is about right for claude-agent prompts and high for OpenAI ones; `--ratio` tests another.
  */
