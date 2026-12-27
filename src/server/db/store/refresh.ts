@@ -133,18 +133,22 @@ function loadSession(store: Database, source: Database, session: SourceSession) 
       }
     } else if (row.notice !== null) {
       items.push({ kind: "notice", seq: row.seq, notice: row.notice as Notice })
-      store
-        .query(
-          "INSERT INTO events (session_id, seq, kind, created, cost, tokens) VALUES (?, ?, ?, ?, ?, ?)",
-        )
-        .run(
-          session.id,
-          row.seq,
-          row.notice,
-          row.created,
-          row.cost,
-          row.input + row.output + row.reasoning + row.cacheRead + row.cacheWrite,
-        )
+      // A fork's copies of its parent's notices are not its own events, as with its messages.
+      if (row.copied === 0) {
+        store
+          .query(
+            "INSERT INTO events (session_id, seq, kind, created, ended, cost, tokens) VALUES (?, ?, ?, ?, ?, ?, ?)",
+          )
+          .run(
+            session.id,
+            row.seq,
+            row.notice,
+            row.created,
+            Math.max(row.created, row.ended),
+            row.cost,
+            row.input + row.output + row.reasoning + row.cacheRead + row.cacheWrite,
+          )
+      }
     }
   }
   const judged = new Map<number, Judgment>(

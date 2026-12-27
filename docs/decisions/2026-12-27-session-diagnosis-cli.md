@@ -18,11 +18,14 @@
   a `compaction` block, outside the usage totals, as the usage spec already requires.
 - Tool run time leaves out subagent calls. Their run time is the child's own work, which
   the child's calls already count.
-- A command is named only by a SHA-256 prefix (12 hex characters) of its masked, clipped
+- A command is named only by a keyed HMAC-SHA256 prefix (12 hex characters) of its masked, clipped
   label. Only `shell` and `bash` calls are grouped as commands.
-- The store layout becomes version 3: requests keep their end time, and events keep the
-  cost and tokens of compactions. Existing stores rebuild once, as the store always does
-  when its layout changes.
+- The command-hash key is a random 32-byte file in the store folder (mode 0600), created on
+  first use and never printed. Without it, a shared report would let anyone test a guessed command
+  against the hashes.
+- The store layout becomes version 4: requests keep their end time, events keep their end time,
+  cost and tokens of compactions, and fork copies of a parent's notices are not stored as events.
+  Existing stores rebuild once, as the store always does when its layout changes.
 - Every JSON change is additive, and the version stays 1. In text, new columns go after the
   existing ones, so a script that reads the first columns still works.
 

@@ -10,7 +10,7 @@ import type {
 } from "../model/session-timeline.ts"
 import { localTimeAt } from "../model/zone.ts"
 import type { SessionToolCall } from "../server/db/readers/tool-time.ts"
-import type { MemberEvent, MemberRequest } from "../server/db/store/session-query.ts"
+import type { MemberEvent, MemberWork } from "../server/db/store/session-query.ts"
 import type { TreeView } from "./session-members.ts"
 import { syncedText } from "./sessions-command.ts"
 import { liveTitles } from "./store-read.ts"
@@ -23,12 +23,12 @@ const isTimelineKind = (kind: string): kind is TimelineEvent["kind"] =>
   kind === "user" || kind === "subagent" || kind === "compaction"
 
 /** Store and source rows as the timeline model reads them: times, names, tokens and costs only. */
-function timelineEntries(
-  requests: Array<MemberRequest>,
+function timelineInputs(
+  work: Array<MemberWork>,
   events: Array<MemberEvent>,
   calls: Array<SessionToolCall>,
-): Array<TimelineEntry> {
-  const timelineRequests: Array<TimelineRequest> = requests.map((r) => ({
+) {
+  const requests: Array<TimelineRequest> = work.map((r) => ({
     session: r.session_id,
     at: r.started,
     ended: r.ended,
@@ -44,29 +44,54 @@ function timelineEntries(
             session: e.session_id,
             kind: e.kind,
             at: e.created,
+            ended: e.ended,
             tokens: e.tokens,
             recordedUsd: e.cost,
           },
         ]
       : [],
   )
-  const timelineTools: Array<TimelineTool> = calls.map((c) => ({
+  const tools: Array<TimelineTool> = calls.map((c) => ({
     session: c.session,
     tool: c.tool,
     at: c.at,
-    ms: c.ms,
-    status: c.status,
+    ms: c.unfinished ? null : c.ms,
+    status: c.unfinished ? "unfinished" : c.status,
   }))
-  return timelineOf(timelineRequests, timelineEvents, timelineTools)
+  return { requests, events: timelineEvents, tools }
 }
 
-/** The text row of one entry: local clock time, session, kind, a short detail and a duration. */
+/** Entries for the tree, with a child session's turns left out (see the timeline model). */
+function timelineEntries(
+  view: Pick<TreeView, "members">,
+  work: Array<MemberWork>,
+  events: Array<MemberEvent>,
+  calls: Array<SessionToolCall>,
+): Array<TimelineEntry> {
+  const children = new Set(view.members.filter((m) => m.parentId !== null).map((m) => m.id))
+  const inputs = timelineInputs(work, events, calls)
+  return timelineOf(inputs.requests, inputs.events, inputs.tools, {
+    isChild: (session) => children.has(session),
+  })
+}
+
+/** The JSON form of one entry: the same fields, with its time as ISO text. */
+const entryJson = (entry: TimelineEntry) => ({
+  ...entry,
+  at: new Date(entry.at).toISOString(),
+})
+
+/** A run time as text, or a dash for a call that never finished. */
+const runText = (ms: number | null) => (ms === null ? "–" : fmtMs(ms))
+
+/** The text row of one entry: local date and time, session, kind, a short detail and a duration. */
 function rowOf(entry: TimelineEntry, timeZone: string): Array<string> {
-  const time = localTimeAt(entry.at, timeZone).time
+  const { date, time } = localTimeAt(entry.at, timeZone)
+  const when = `${date} ${time}`
   switch (entry.kind) {
     case "request":
       return [
-        time,
+        when,
         entry.session,
         "request",
         `${entry.model} · ${entry.agent} · ${entry.tokens.toLocaleString()} tokens · ${formatRecordedUsd(entry.recordedUsd)}${entry.unpriced ? " (unpriced)" : ""}`,
@@ -74,29 +99,37 @@ function rowOf(entry: TimelineEntry, timeZone: string): Array<string> {
       ]
     case "tool":
       return [
-        time,
+        when,
         entry.session,
         "tool",
         entry.status === "ok" ? entry.tool : `${entry.tool} (${entry.status})`,
-        fmtMs(entry.durationMs),
+        runText(entry.durationMs),
+      ]
+    case "question":
+      return [
+        when,
+        entry.session,
+        "question",
+        entry.status === "ok" ? "waiting for the user" : `waiting for the user (${entry.status})`,
+        runText(entry.durationMs),
       ]
     case "user":
       return [
-        time,
+        when,
         entry.session,
         "user",
         entry.waitMs > 0 ? `waited ${elapsed(entry.waitMs)} for the user` : "no wait",
         "",
       ]
     case "child":
-      return [time, entry.session, "child", "subagent result", ""]
+      return [when, entry.session, "child", "subagent result", ""]
     case "compaction":
       return [
-        time,
+        when,
         entry.session,
         "compaction",
-        `${entry.tokens.toLocaleString()} tokens · ${formatRecordedUsd(entry.recordedUsd)} recorded, outside totals`,
-        "",
+        `${entry.tokens.toLocaleString()} tokens · ${formatRecordedUsd(entry.recordedUsd)} recorded, outside the totals`,
+        fmtMs(entry.durationMs),
       ]
   }
 }
@@ -127,14 +160,18 @@ function timelineText(view: {
 }
 
 /**
- * `session --timeline`: the tree's requests, tool calls, user turns, child results and compactions
- * in time order, as text or as the version 1 JSON. `limit` keeps the first entries.
+ * `session --timeline`: the tree's requests, tool calls, questions, user turns, child results and
+ * compactions in time order, as text or as the version 1 JSON. `limit` keeps the first entries.
+ * The header and the JSON root name the root's title and project path; no message text, tool
+ * input or command text is printed.
  */
 export function timelineStdout(options: {
   id: string
   json: boolean
   limit: number
   view: TreeView
+  work: Array<MemberWork>
+  events: Array<MemberEvent>
   sourcePath: string
   calls: Array<SessionToolCall>
 }): { stdout: string; exitCode: number } {
@@ -144,7 +181,7 @@ export function timelineStdout(options: {
     options.sourcePath,
     view.members.map((member) => member.id),
   )
-  const entries = timelineEntries(view.requests, view.events, options.calls)
+  const entries = timelineEntries(view, options.work, options.events, options.calls)
   const shown = entries.slice(0, options.limit)
   const rootTitle = titles.get(view.root) || view.root
   const syncedAt = view.syncedAt === null ? null : new Date(view.syncedAt).toISOString()
@@ -160,19 +197,14 @@ export function timelineStdout(options: {
         kind: period.kind,
       },
       syncedAt,
-      entries: shown.map((entry) => ({ ...entry, at: new Date(entry.at).toISOString() })),
+      entries: shown.map(entryJson),
       truncated: entries.length > shown.length,
     }
     return { stdout: `${JSON.stringify(report)}\n`, exitCode: 0 }
   }
   const heading = `Timeline of session tree ${rootTitle} · ${period.fromDate} – ${period.toDate} · ${period.timeZone} · ${syncedText(syncedAt)}`
   return {
-    stdout: timelineText({
-      heading,
-      timeZone: period.timeZone,
-      entries,
-      limit: options.limit,
-    }),
+    stdout: timelineText({ heading, timeZone: period.timeZone, entries, limit: options.limit }),
     exitCode: 0,
   }
 }

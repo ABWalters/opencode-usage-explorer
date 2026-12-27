@@ -1,4 +1,5 @@
 import type { ToolStatus } from "../wire/tools.ts"
+import { QUESTION } from "./tools/types.ts"
 
 /**
  * The session timeline: every request, tool call, user turn, child result and compaction of a
@@ -14,6 +15,7 @@ export type TimelineRequest = {
   ended: number
   agent: string
   model: string
+  /** 0 for a request without a token count (it was interrupted, say). */
   tokens: number
   recordedUsd: number
 }
@@ -22,6 +24,7 @@ export type TimelineEvent = {
   session: string
   kind: "user" | "subagent" | "compaction"
   at: number
+  ended: number
   tokens: number
   recordedUsd: number
 }
@@ -30,8 +33,9 @@ export type TimelineTool = {
   session: string
   tool: string
   at: number
-  ms: number
-  status: ToolStatus
+  /** Run time, ms; null when the call never finished. */
+  ms: number | null
+  status: ToolStatus | "unfinished"
 }
 
 export type TimelineEntry =
@@ -52,10 +56,18 @@ export type TimelineEntry =
       at: number
       session: string
       tool: string
-      durationMs: number
-      status: ToolStatus
+      durationMs: number | null
+      status: ToolStatus | "unfinished"
     }
-  /** A user turn, and how long the session sat idle before it (no request or tool running). */
+  /** A question put to the user: its run time is a wait for the user, not tool work. */
+  | {
+      kind: "question"
+      at: number
+      session: string
+      durationMs: number | null
+      status: ToolStatus | "unfinished"
+    }
+  /** A user turn, and how long the tree sat idle before it. Zero while any work covers it. */
   | { kind: "user"; at: number; session: string; waitMs: number }
   /** A subagent's result returned to this session. */
   | { kind: "child"; at: number; session: string }
@@ -63,6 +75,7 @@ export type TimelineEntry =
       kind: "compaction"
       at: number
       session: string
+      durationMs: number
       tokens: number
       recordedUsd: number
     }
@@ -71,46 +84,62 @@ export type TimelineEntry =
 const ORDER: Record<TimelineEntry["kind"], number> = {
   request: 0,
   tool: 1,
-  user: 2,
-  child: 3,
-  compaction: 4,
+  question: 2,
+  user: 3,
+  child: 4,
+  compaction: 5,
 }
 
-/** The latest end, ms, of a session's requests and tool calls that finished by `at`; 0 if none. */
-function lastEndBefore(
-  at: number,
-  session: string,
-  requests: Array<TimelineRequest>,
-  tools: Array<TimelineTool>,
-): number {
-  let last = 0
-  for (const r of requests) {
-    if (r.session === session && r.ended <= at) {
-      last = Math.max(last, r.ended)
-    }
-  }
-  for (const t of tools) {
-    if (t.session === session && t.at + t.ms <= at) {
-      last = Math.max(last, t.at + t.ms)
-    }
-  }
-  return last
-}
-
-/** The unpriced flag: tokens were used and the recorded cost is 0. */
+/** Whether a request has a recorded cost of 0 while it used tokens. */
 const isUnpriced = (r: { tokens: number; recordedUsd: number }) =>
   r.recordedUsd === 0 && r.tokens > 0
 
+/** A span of work or a question: the interval it ran over, ms. */
+type Span = { start: number; end: number }
+
 /**
- * Builds the timeline in time order. A user turn's wait is the gap from the session's last finished
- * request or tool call to that turn; a turn that arrives while work still runs waits 0. The first
- * turn of a session waits 0, since nothing ran before it.
+ * The work that covers a moment: requests (usable or not), tool calls other than questions (a
+ * subagent call covers its child's run), and compactions. A call that never finished has no end
+ * and covers nothing. A question is not work; it only marks where a wait ended.
+ */
+function workSpans(
+  requests: Array<TimelineRequest>,
+  events: Array<TimelineEvent>,
+  tools: Array<TimelineTool>,
+): Array<Span> {
+  return [
+    ...requests.map((r) => ({ start: r.at, end: r.ended })),
+    ...events.flatMap((e) => (e.kind === "compaction" ? [{ start: e.at, end: e.ended }] : [])),
+    ...tools.flatMap((t) =>
+      t.tool !== QUESTION && t.ms !== null ? [{ start: t.at, end: t.at + t.ms }] : [],
+    ),
+  ]
+}
+
+/**
+ * Builds the timeline in time order. A user turn waits for nothing while any work covers its
+ * moment, and otherwise waits from the latest end of work or a question before it. The first turn
+ * of a tree waits 0, since nothing ran before it. Turns in child sessions are not waits: a child
+ * runs because its parent asked it to, so its turns are left out.
  */
 export function timelineOf(
   requests: Array<TimelineRequest>,
   events: Array<TimelineEvent>,
   tools: Array<TimelineTool>,
+  options: { isChild: (session: string) => boolean },
 ): Array<TimelineEntry> {
+  const spans = workSpans(requests, events, tools)
+  const anchors = [
+    ...spans.map((s) => s.end),
+    ...tools.flatMap((t) => (t.tool === QUESTION && t.ms !== null ? [t.at + t.ms] : [])),
+  ]
+  const waitBefore = (at: number): number => {
+    if (spans.some((s) => s.start <= at && at <= s.end)) {
+      return 0
+    }
+    const last = Math.max(0, ...anchors.filter((end) => end <= at))
+    return last === 0 ? 0 : at - last
+  }
   const entries: Array<TimelineEntry> = [
     ...requests.map((r): TimelineEntry => ({
       kind: "request",
@@ -123,34 +152,45 @@ export function timelineOf(
       recordedUsd: r.recordedUsd,
       unpriced: isUnpriced(r),
     })),
-    ...tools.map((t): TimelineEntry => ({
-      kind: "tool",
-      at: t.at,
-      session: t.session,
-      tool: t.tool,
-      durationMs: t.ms,
-      status: t.status,
-    })),
-    ...events.map((e): TimelineEntry => {
-      if (e.kind === "compaction") {
+    ...tools.map((t): TimelineEntry => {
+      if (t.tool === QUESTION) {
         return {
-          kind: "compaction",
-          at: e.at,
-          session: e.session,
-          tokens: e.tokens,
-          recordedUsd: e.recordedUsd,
+          kind: "question",
+          at: t.at,
+          session: t.session,
+          durationMs: t.ms,
+          status: t.status,
         }
       }
-      if (e.kind === "subagent") {
-        return { kind: "child", at: e.at, session: e.session }
-      }
-      const last = lastEndBefore(e.at, e.session, requests, tools)
       return {
-        kind: "user",
-        at: e.at,
-        session: e.session,
-        waitMs: last === 0 ? 0 : Math.max(0, e.at - last),
+        kind: "tool",
+        at: t.at,
+        session: t.session,
+        tool: t.tool,
+        durationMs: t.ms,
+        status: t.status,
       }
+    }),
+    ...events.flatMap((e): Array<TimelineEntry> => {
+      if (e.kind === "compaction") {
+        return [
+          {
+            kind: "compaction",
+            at: e.at,
+            session: e.session,
+            durationMs: Math.max(0, e.ended - e.at),
+            tokens: e.tokens,
+            recordedUsd: e.recordedUsd,
+          },
+        ]
+      }
+      if (e.kind === "subagent") {
+        return [{ kind: "child", at: e.at, session: e.session }]
+      }
+      if (options.isChild(e.session)) {
+        return []
+      }
+      return [{ kind: "user", at: e.at, session: e.session, waitMs: waitBefore(e.at) }]
     }),
   ]
   return entries.sort(

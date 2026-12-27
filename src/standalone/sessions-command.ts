@@ -119,7 +119,6 @@ export async function executeSessions(
   const lines = [
     `Session trees by ${parsed.sort} · ${period.fromDate} – ${period.toDate} · ${period.timeZone} · ${syncedText(syncedAt)}`,
     `Trees ${totals.trees.toLocaleString()} · Requests ${totals.requests.toLocaleString()} · Tokens ${totals.tokens.toLocaleString()} · Recorded USD: ${formatRecordedUsd(totals.recordedUsd)} · Re-sent ${totals.resentTokens.toLocaleString()} tokens`,
-    `Unpriced requests ${totals.unpriced.toLocaleString()} · Compactions ${snapshot.compaction.count.toLocaleString()}: ${formatRecordedUsd(snapshot.compaction.cost)} recorded, outside totals`,
     "",
     [
       "ID",
@@ -148,6 +147,11 @@ export async function executeSessions(
       ].join("\t"),
     ),
   ]
+  lines.push(
+    "",
+    `Unpriced requests ${totals.unpriced.toLocaleString()}`,
+    `Compactions ${snapshot.compaction.count.toLocaleString()}: ${formatRecordedUsd(snapshot.compaction.cost)} recorded, outside the totals`,
+  )
   if (trees.length === 0) {
     lines.push("", "Note: No requests in this period.")
   }

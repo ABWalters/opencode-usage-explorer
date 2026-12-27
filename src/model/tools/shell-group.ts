@@ -175,3 +175,20 @@ export function shellGroup(command: string): string {
   const group = classify(real) ?? GROUP.shell
   return group.length > 40 ? `${group.slice(0, 39)}…` : group
 }
+
+/**
+ * The first real binary of a shell command (`pnpm`, `git`, `rg`), with no subcommand and no
+ * arguments. For reports that name only the program, as `drivers` does.
+ */
+export function shellBinary(command: string): string {
+  const segs = pick(command)
+  const real = segs.find((s) => !isSetup(s)) ?? segs[0] ?? ""
+  const first = unwrap(words(real.replace(/^[({!\s]+/, "")))[0] ?? ""
+  if (!first) {
+    return GROUP.shell
+  }
+  if (LOOPS.has(first) || /^(\$\(|`|\[|test$)/.test(first)) {
+    return GROUP.script
+  }
+  return base(first) || GROUP.shell
+}

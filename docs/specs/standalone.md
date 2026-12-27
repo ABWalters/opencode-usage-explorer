@@ -251,8 +251,11 @@ Each row SHALL also give the session's `agent` (of its first request, or null),
 (the first request's start and the last request's end, ISO 8601 or null),
 `unpriced` (see `usage.cli-unpriced`), `toolMs` (run time of its tool calls,
 excluding subagent calls, whose time is the child's own work) and `compactions`
-(the count in the period). The totals SHALL add `unpriced` and `toolMs`, and the
-JSON SHALL add a top-level `compaction` block; both are additive to version 1.
+(the count in the period) and `questionMs` (run time of its questions to the user, a wait
+for the user and not tool time). The totals SHALL add `unpriced`, `toolMs` and `questionMs`, and
+the JSON SHALL add a top-level `compaction` block; all are additive to version 1. Each compaction
+is counted once, in that block, even when a fork inherited it. The JSON `root` names the root's
+`id`, `title` and `project` path; the text header names the root's title.
 
 #### Scenario: Naming a subagent
 
@@ -273,7 +276,11 @@ JSON SHALL add a top-level `compaction` block; both are additive to version 1.
 order: each request (its start, duration, model, agent, tokens and recorded USD),
 each tool call (its tool name, run time and status), each user turn (with the
 idle time before it, `waitMs`), each subagent result returned to a session, and
-each compaction (its tokens and recorded USD, outside the totals). It SHALL NOT
+each compaction (its tokens and recorded USD, outside the totals). A user turn waits 0 while
+any counted work covers its moment: a request (usable or not), a tool call other than a
+question, or a compaction. A question's run time is a wait for the user, so it does not cover
+a moment. Turns in a child session are not listed, since the child runs because its parent
+asked it to. It SHALL NOT
 print message text, tool input, command text, file paths or titles of messages.
 `--limit` keeps the first entries and notes the cut. `--json` writes version 1 with
 `schemaVersion`, `requested`, `root`, `period`, `syncedAt`, `entries` and `truncated`.
@@ -283,6 +290,12 @@ print message text, tool input, command text, file paths or titles of messages.
 - **GIVEN** a session whose last request ended 19 minutes before the next user turn
 - **WHEN** the user runs `session <id> --timeline`
 - **THEN** that turn's `waitMs` is 19 minutes
+
+#### Scenario: A user turn inside a long request
+
+- **GIVEN** a request that ran from 60 minutes ago to 20 minutes ago, and a user turn 40 minutes ago
+- **WHEN** the user runs `session <id> --timeline --json`
+- **THEN** that turn's `waitMs` is 0
 
 #### Scenario: No content in the timeline
 

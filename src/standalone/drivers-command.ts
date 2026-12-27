@@ -9,6 +9,7 @@ import { compareAgents } from "../model/drivers-report/agents.ts"
 import { readSessionToolCalls } from "../server/db/readers/tool-time.ts"
 import type { SessionToolCall } from "../server/db/readers/tool-time.ts"
 import { toolTimeOf } from "../model/tool-time.ts"
+import { commandHasher, loadCommandKey } from "./command-key.ts"
 import { toolTimeText } from "./tool-time-text.ts"
 import { databaseOption } from "./database-option.ts"
 import { resolvePeriod, UsageArgumentError } from "./period.ts"
@@ -96,6 +97,7 @@ function readPrices(path: string | undefined): Prices {
 export async function executeDrivers(
   args: Array<string>,
   now = Date.now(),
+  env: Record<string, string | undefined> = process.env,
 ): Promise<{ stdout: string; exitCode: number }> {
   const parsed = parseDriversArgs(args)
   const period = resolvePeriod(
@@ -143,8 +145,21 @@ export async function executeDrivers(
   } finally {
     db.close()
   }
+  // Tool time keeps the `--agent` scope: a call counts when its message's agent is that agent.
+  // An unfinished call has no run time; the model is told so, not given the reader's 0.
+  const scoped = calls
+    .filter((call) => parsed.agent === undefined || call.agent === parsed.agent)
+    .map((call) => ({
+      ...call,
+      ms: call.unfinished ? null : call.ms,
+      status: call.unfinished ? ("unfinished" as const) : call.status,
+    }))
   const toolTime = parsed.toolTime
-    ? toolTimeOf(calls, { slowest: parsed.limit, repeated: parsed.limit })
+    ? toolTimeOf(scoped, {
+        slowest: parsed.limit,
+        repeated: parsed.limit,
+        hash: commandHasher(loadCommandKey(env)),
+      })
     : undefined
   const reportFor = (side: DriversRead, from: number, to: number) =>
     buildDriversReport(side.sessions, { from, to, agent: parsed.agent, prices })

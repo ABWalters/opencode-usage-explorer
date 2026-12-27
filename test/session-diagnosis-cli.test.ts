@@ -1,16 +1,22 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import { join } from "node:path"
 import { addMessage, addNotice, addSession, createSourceDb, NOW } from "./cache-fixture.ts"
-import type { Database } from "bun:sqlite"
 import { at, json } from "./usage-store-kit.ts"
 import { withTempDir } from "./tmp-kit.ts"
 import { MINUTE, SECOND } from "../src/shared/time.ts"
-import { commandHash } from "../src/model/tool-time.ts"
 import { executeSession } from "../src/standalone/session-command.ts"
 import { executeSessions } from "../src/standalone/sessions-command.ts"
 import { executeUsage } from "../src/standalone/usage-command.ts"
 import { executeDrivers } from "../src/standalone/drivers-command.ts"
 import { UsageArgumentError } from "../src/standalone/period.ts"
+import {
+  assistant,
+  COMMAND,
+  hashWith,
+  shell,
+  subagentCall as subagent,
+  toolCall,
+} from "./session-tree-kit.ts"
 
 /**
  * A synthetic session tree, every number and time known by hand. `root` runs a shell command twice
@@ -18,60 +24,6 @@ import { UsageArgumentError } from "../src/standalone/period.ts"
  * one file), gets a child result, and has a user turn 19 minutes after its last work. Its second
  * request has no recorded cost, so it is unpriced. Titles, commands and paths are invented.
  */
-const COMMAND = "pnpm test"
-
-type Assistant = {
-  start: number
-  completed: number
-  input: number
-  output: number
-  cacheRead?: number
-  cacheWrite?: number
-  cost: number
-  agent?: string
-  provider?: string
-  model?: string
-  content?: Array<unknown>
-}
-
-function assistant(db: Database, session: string, seq: number, opts: Assistant) {
-  addMessage(db, session, seq, "assistant", opts.start, {
-    time: { created: opts.start, completed: opts.completed },
-    model: { providerID: opts.provider ?? "anthropic", id: opts.model ?? "opus" },
-    agent: opts.agent ?? "build",
-    finish: "stop",
-    cost: opts.cost,
-    tokens: {
-      input: opts.input,
-      output: opts.output,
-      reasoning: 0,
-      cache: { read: opts.cacheRead ?? 0, write: opts.cacheWrite ?? 0 },
-    },
-    content: opts.content ?? [],
-  })
-}
-
-/** A tool call as OpenCode stores it inline: its name, its input and its run time. */
-const toolCall = (name: string, input: Record<string, unknown>, created: number, ms: number) => ({
-  type: "tool",
-  name,
-  state: { status: "completed", input },
-  time: { created, ran: created, completed: created + ms },
-})
-
-const shell = (created: number, ms: number) => toolCall("shell", { command: COMMAND }, created, ms)
-
-const subagent = (created: number, ms: number) => ({
-  type: "tool",
-  name: "subagent",
-  state: {
-    status: "completed",
-    input: { agent: "explore", description: "Find the test setup" },
-    metadata: { sessionID: "child" },
-  },
-  time: { created, ran: created, completed: created + ms },
-})
-
 function fixture() {
   const temp = withTempDir("session-diagnosis-")
   const source = join(temp.dir, "opencode.db")
@@ -164,7 +116,6 @@ type Tree = {
     recordedUsd: number
     unpriced: number
     toolMs: number
-    compaction: { count: number; recordedUsd: number; tokens: number }
   }
   compaction: { count: number; recordedUsd: number; tokens: number }
   sessions: Array<Member>
@@ -233,7 +184,7 @@ describe("session shows who ran, when, and what it cost", () => {
     const { source, env } = made()
     const text = (await executeSession(["root", "--database", source], NOW, env)).stdout
     expect(text).toContain("Unpriced requests 1 · Tool time")
-    expect(text).toContain("Compactions 1: $0.20 recorded, outside totals")
+    expect(text).toContain("Compactions 1: $0.20 recorded, outside the totals")
   })
 })
 
@@ -270,10 +221,11 @@ describe("session --timeline lists the tree in time order, with no message text"
       timeline.entries.find((entry) => entry.kind === "request" && entry.unpriced),
     ).toBeDefined()
     expect(timeline.entries.some((entry) => entry.tool === "subagent")).toBe(true)
-    // The second turn arrives 10 minutes ago. The root's last work ended one minute after its
-    // request 30 minutes ago began, so the session sat idle for 20 minutes less that minute.
+    // The second turn arrives 10 minutes ago. The child's read call ended 1.5 seconds after the
+    // child started (25 minutes ago), which is later than the root's own last work. The tree sat
+    // idle from that moment until the turn.
     const turn = timeline.entries.filter((entry) => entry.kind === "user")[1]
-    expect(turn?.waitMs).toBe(19 * MINUTE)
+    expect(turn?.waitMs).toBe(at(10) - (at(25) + SECOND + 500))
     expect(timeline.entries[0]?.waitMs).toBe(0)
     expect(timeline.truncated).toBe(false)
   })
@@ -286,7 +238,7 @@ describe("session --timeline lists the tree in time order, with no message text"
     expect(text).not.toContain(COMMAND)
     expect(text).not.toContain("Find the test setup")
     expect(text).not.toContain("a/b.ts")
-    expect(text).toContain("waited 19m")
+    expect(text).toContain("waited 15m")
   })
 
   // covers: usage.cli-session-timeline
@@ -338,16 +290,22 @@ describe("usage and sessions count unpriced requests and compactions", () => {
 describe("drivers --tool-time: run time, slowest calls and repeated commands by hash", () => {
   // covers: drivers.cli-tool-time
   test("sums run time per tool, leaves subagent calls out, and hashes repeated commands", async () => {
-    const { source } = made()
+    const { source, env } = made()
     const report = json<{
       toolTime: {
         calls: number
         totalMs: number
         byTool: Array<{ tool: string; calls: number; totalMs: number; maxMs: number }>
-        slowest: Array<{ session: string; tool: string; ms: number }>
+        slowest: Array<{
+          session: string
+          tool: string
+          startedAt: string
+          runMs: number
+          status: string
+        }>
         repeated: Array<{ tool: string; hash: string; calls: number; totalMs: number }>
       }
-    }>((await executeDrivers(["--tool-time", "--json", "--database", source], NOW)).stdout)
+    }>((await executeDrivers(["--tool-time", "--json", "--database", source], NOW, env)).stdout)
     expect(report.toolTime.calls).toBe(3)
     expect(report.toolTime.totalMs).toBe(40 * SECOND + 500)
     expect(report.toolTime.byTool[0]).toMatchObject({
@@ -356,32 +314,38 @@ describe("drivers --tool-time: run time, slowest calls and repeated commands by 
       totalMs: 40 * SECOND,
       maxMs: 30 * SECOND,
     })
-    expect(report.toolTime.slowest[0]).toMatchObject({
+    expect(report.toolTime.slowest[0]).toEqual({
       session: "root",
       tool: "shell",
-      ms: 30 * SECOND,
+      startedAt: new Date(at(59) + 5 * SECOND).toISOString(),
+      runMs: 30 * SECOND,
+      status: "ok",
     })
     expect(report.toolTime.repeated).toEqual([
-      { tool: "shell", hash: commandHash(COMMAND), calls: 2, totalMs: 40 * SECOND },
+      { tool: "shell", hash: hashWith(env, COMMAND), calls: 2, totalMs: 40 * SECOND },
     ])
   })
 
   test("the text view never prints the command", async () => {
-    const { source } = made()
-    const text = (await executeDrivers(["--tool-time", "--database", source], NOW)).stdout
+    const { source, env } = made()
+    const text = (await executeDrivers(["--tool-time", "--database", source], NOW, env)).stdout
     const block = text.slice(text.indexOf("Tool time:"))
     expect(block).toContain("Tool time: 3 calls")
-    expect(block).toContain(commandHash(COMMAND))
+    expect(block).toContain(hashWith(env, COMMAND))
     expect(block).not.toContain(COMMAND)
   })
 
   test("--tool-time cannot be combined with a comparison or a split", async () => {
-    const { source } = made()
+    const { source, env } = made()
     await expect(
-      executeDrivers(["--tool-time", "--vs", "previous", "--database", source], NOW),
+      executeDrivers(["--tool-time", "--vs", "previous", "--database", source], NOW, env),
     ).rejects.toThrow(UsageArgumentError)
     await expect(
-      executeDrivers(["--tool-time", "--split", "2026-12-20T11:00", "--database", source], NOW),
+      executeDrivers(
+        ["--tool-time", "--split", "2026-12-20T11:00", "--database", source],
+        NOW,
+        env,
+      ),
     ).rejects.toThrow(UsageArgumentError)
   })
 })

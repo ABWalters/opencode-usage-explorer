@@ -1,7 +1,7 @@
 import type { Database } from "bun:sqlite"
 import type { Window } from "./query.ts"
 
-/** One usable request of a session, as the session report and timeline read it. */
+/** One usable request of a session, as the session report reads it for agents and models. */
 export type MemberRequest = {
   session_id: string
   started: number
@@ -13,11 +13,18 @@ export type MemberRequest = {
   cost: number
 }
 
+/**
+ * One counted request of a session, usable or not: an interrupted one still ran. Fork copies are
+ * not counted, so they never appear here. `tokens` is 0 for a request without a token count.
+ */
+export type MemberWork = MemberRequest & { usable: number }
+
 /** One notice that the session timeline shows: a user turn, a child's result, or a compaction. */
 export type MemberEvent = {
   session_id: string
   kind: string
   created: number
+  ended: number
   cost: number
   tokens: number
 }
@@ -47,6 +54,26 @@ export function memberRequests(
     .all(window.from, window.to, ...ids) as Array<MemberRequest>
 }
 
+/**
+ * The counted requests of the given sessions that were running at some point in the window: each
+ * one from its start to its end, usable or not. A request that began before the window and ended in
+ * it counts, so the window's first moments are covered by work that started earlier.
+ */
+export function memberWork(db: Database, ids: Array<string>, window: Window): Array<MemberWork> {
+  if (ids.length === 0) {
+    return []
+  }
+  return db
+    .query(
+      `SELECT r.session_id, r.started, r.ended, r.agent, r.provider, r.model, r.usable,
+        r.input + r.output + r.reasoning + r.cache_read + r.cache_write AS tokens, r.cost
+      FROM requests r
+      WHERE r.counted = 1 AND r.started <= ? AND r.ended >= ? AND r.session_id IN (${marksOf(ids)})
+      ORDER BY r.started, r.session_id, r.seq`,
+    )
+    .all(window.to, window.from, ...ids) as Array<MemberWork>
+}
+
 /** The shown events of the given sessions in the window, oldest first. */
 export function memberEvents(db: Database, ids: Array<string>, window: Window): Array<MemberEvent> {
   if (ids.length === 0) {
@@ -55,7 +82,7 @@ export function memberEvents(db: Database, ids: Array<string>, window: Window): 
   const kinds = SHOWN_KINDS.map(() => "?").join(",")
   return db
     .query(
-      `SELECT e.session_id, e.kind, e.created, e.cost, e.tokens
+      `SELECT e.session_id, e.kind, e.created, e.ended, e.cost, e.tokens
       FROM events e
       WHERE e.kind IN (${kinds}) AND e.created >= ? AND e.created <= ?
         AND e.session_id IN (${marksOf(ids)})

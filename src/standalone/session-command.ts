@@ -1,7 +1,7 @@
 import { readMeta } from "../server/db/store/schema.ts"
 import { firstCreated } from "../server/db/store/query.ts"
 import { sessionRows, sessionSums } from "../server/db/store/usage-query.ts"
-import { memberEvents, memberRequests } from "../server/db/store/session-query.ts"
+import { memberEvents, memberRequests, memberWork } from "../server/db/store/session-query.ts"
 import { sessionTree } from "../server/db/readers/tree.ts"
 import { elapsed } from "../model/duration.ts"
 import { localDate, rootOf } from "../model/usage-groups.ts"
@@ -19,7 +19,7 @@ import { parseSessionArgs } from "./usage-args.ts"
 import type { SessionArgs } from "./usage-args.ts"
 import { formatRecordedUsd } from "./usd.ts"
 import { isoOrNull, syncedText } from "./sessions-command.ts"
-import { membersTotals, memberDetails } from "./session-members.ts"
+import { compactionsOf, membersTotals, memberDetails } from "./session-members.ts"
 import type { Member, TreeView } from "./session-members.ts"
 import { timelineStdout } from "./session-timeline.ts"
 
@@ -82,6 +82,7 @@ function readTree(
       sum: sums.get(id),
     })),
     requests: memberRequests(store, ids, window),
+    work: memberWork(store, ids, window),
     events: memberEvents(store, ids, window),
     syncedAt,
   }
@@ -118,6 +119,8 @@ export async function executeSession(
       json: parsed.json,
       limit: parsed.limit,
       view,
+      work: view.work,
+      events: view.events,
       sourcePath: config.path,
       calls,
     })
@@ -125,14 +128,16 @@ export async function executeSession(
   const details = memberDetails(memberIds, view.requests, view.events, calls)
   const shown = keepMembers(view.members, parsed.limit, new Set([view.root, parsed.id]))
   const titles = liveTitles(config.path, memberIds)
-  const totals = membersTotals(view.members, details, view.events)
+  const totals = membersTotals(view.members, details)
+  const compaction = compactionsOf(view.events)
   const syncedAt = view.syncedAt === null ? null : new Date(view.syncedAt).toISOString()
   const truncated = view.members.length > shown.length
   const rootTitle = titles.get(view.root) || view.root
+  const render = { view, titles, details, shown, totals, compaction, syncedAt, truncated }
   if (parsed.json) {
-    return treeJson({ parsed, view, titles, details, shown, totals, syncedAt, truncated })
+    return treeJson({ ...render, parsed })
   }
-  return treeText({ view, titles, details, shown, totals, syncedAt, truncated, rootTitle })
+  return treeText({ ...render, rootTitle })
 }
 
 /** Formats a tool run time, or a dash when there is none. */
@@ -144,13 +149,17 @@ type TreeRender = {
   details: ReturnType<typeof memberDetails>
   shown: Array<Member>
   totals: ReturnType<typeof membersTotals>
+  compaction: ReturnType<typeof compactionsOf>
   syncedAt: string | null
   truncated: boolean
 }
 
-/** The `session --json` report: the version 1 fields, with the additive ones after them. */
+/**
+ * The `session --json` report: the version 1 fields, then the additive ones. Compactions are given
+ * once, in the top-level `compaction` block, outside the totals.
+ */
 function treeJson(r: TreeRender & { parsed: SessionArgs }): { stdout: string; exitCode: number } {
-  const { view, titles, details, shown, totals, syncedAt, truncated, parsed } = r
+  const { view, titles, details, shown, totals, compaction, syncedAt, truncated, parsed } = r
   const { period } = view
   const report = {
     schemaVersion: SCHEMA_VERSION,
@@ -164,8 +173,11 @@ function treeJson(r: TreeRender & { parsed: SessionArgs }): { stdout: string; ex
     },
     syncedAt,
     totals,
-    // Compactions are kept out of the totals above; their recorded cost is shown here.
-    compaction: totals.compaction,
+    compaction: {
+      count: compaction.count,
+      recordedUsd: compaction.recordedUsd,
+      tokens: compaction.tokens,
+    },
     sessions: shown.map((member) => {
       const detail = details.get(member.id)
       return {
@@ -184,6 +196,7 @@ function treeJson(r: TreeRender & { parsed: SessionArgs }): { stdout: string; ex
         end: isoOrNull(member.sum?.ended ?? 0),
         unpriced: member.sum?.unpriced ?? 0,
         toolMs: detail?.toolMs ?? 0,
+        questionMs: detail?.questionMs ?? 0,
         compactions: detail?.compactions ?? 0,
       }
     }),
@@ -192,14 +205,16 @@ function treeJson(r: TreeRender & { parsed: SessionArgs }): { stdout: string; ex
   return { stdout: `${JSON.stringify(report)}\n`, exitCode: 0 }
 }
 
-/** The text report: a header, the totals, one table row per session, and notes. */
+/**
+ * The text report: a header, one table row per session, then the totals that sit outside the
+ * usage figures, and notes. The added totals go below the table, as the usage reports do.
+ */
 function treeText(r: TreeRender & { rootTitle: string }): { stdout: string; exitCode: number } {
-  const { view, titles, details, shown, totals, syncedAt, truncated, rootTitle } = r
+  const { view, titles, details, shown, totals, compaction, syncedAt, truncated, rootTitle } = r
   const { period } = view
   const lines = [
     `Session tree ${rootTitle} · ${period.fromDate} – ${period.toDate} · ${period.timeZone} · ${syncedText(syncedAt)}`,
     `Sessions ${totals.sessions.toLocaleString()} · Requests ${totals.requests.toLocaleString()} · Tokens ${totals.tokens.toLocaleString()} · Recorded USD: ${formatRecordedUsd(totals.recordedUsd)} · Re-sent ${totals.resentTokens.toLocaleString()} tokens`,
-    `Unpriced requests ${totals.unpriced.toLocaleString()} · Tool time ${fmtTool(totals.toolMs)} · Compactions ${totals.compaction.count.toLocaleString()}: ${formatRecordedUsd(totals.compaction.recordedUsd)} recorded, outside totals`,
     "",
     [
       "ID",
@@ -217,6 +232,7 @@ function treeText(r: TreeRender & { rootTitle: string }): { stdout: string; exit
       "End",
       "Unpriced",
       "Tool time",
+      "Question wait",
       "Compactions",
     ].join("\t"),
     ...shown.map((member) => {
@@ -238,6 +254,7 @@ function treeText(r: TreeRender & { rootTitle: string }): { stdout: string; exit
         sum ? localDate(sum.ended, period.timeZone) : "",
         (sum?.unpriced ?? 0).toLocaleString(),
         fmtTool(detail?.toolMs ?? 0),
+        fmtTool(detail?.questionMs ?? 0),
         (detail?.compactions ?? 0).toLocaleString(),
       ].join("\t")
     }),
@@ -248,5 +265,10 @@ function treeText(r: TreeRender & { rootTitle: string }): { stdout: string; exit
       `Note: Showing ${shown.length} of ${view.members.length} sessions. Use --limit to see more.`,
     )
   }
+  lines.push(
+    "",
+    `Unpriced requests ${totals.unpriced.toLocaleString()} · Tool time ${fmtTool(totals.toolMs)} · Question wait ${fmtTool(totals.questionMs)}`,
+    `Compactions ${compaction.count.toLocaleString()}: ${formatRecordedUsd(compaction.recordedUsd)} recorded, outside the totals`,
+  )
   return { stdout: `${lines.join("\n")}\n`, exitCode: 0 }
 }

@@ -213,8 +213,7 @@ function textUsage(view: {
   const shown = rows.slice(0, view.limit)
   const lines = [
     `Usage by ${view.groupBy} · ${period.fromDate} – ${period.toDate} · ${period.timeZone} · ${synced}`,
-    `Tokens: ${totals.tokens.toLocaleString()} · Recorded USD: ${formatRecordedUsd(totals.recordedUsd)} · Unpriced requests: ${totals.unpriced.toLocaleString()}`,
-    `Compactions: ${view.compaction.count.toLocaleString()} · ${formatRecordedUsd(view.compaction.cost)} recorded, outside the totals`,
+    `Tokens: ${totals.tokens.toLocaleString()} · Recorded USD: ${formatRecordedUsd(totals.recordedUsd)}`,
     "",
     `${HEADINGS[view.groupBy]}\tTokens\tRecorded USD`,
     ...shown.map(
@@ -231,6 +230,11 @@ function textUsage(view: {
       `Coverage: ${estimate.coverage.priced} priced · ${estimate.coverage.unpriced} unpriced · ${estimate.coverage.unknownRoute} unknown route`,
     )
   }
+  lines.push(
+    "",
+    `Unpriced requests: ${totals.unpriced.toLocaleString()}`,
+    `Compactions: ${view.compaction.count.toLocaleString()} · ${formatRecordedUsd(view.compaction.cost)} recorded, outside the totals`,
+  )
   if (rows.length === 0) {
     lines.push("", "Note: No requests in this period.")
   }
