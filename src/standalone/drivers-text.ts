@@ -1,5 +1,8 @@
 import { meanPrompt } from "../model/drivers-report/sums.ts"
 import type { Sum } from "../model/drivers-report/sums.ts"
+import type { CompareHead } from "../model/compare.ts"
+import { compareLines } from "./compare-text.ts"
+import type { Part } from "./compare-text.ts"
 import type { DriversView } from "./drivers-command.ts"
 
 const n = (value: number) => Math.round(value).toLocaleString("en-US")
@@ -155,24 +158,53 @@ export function textDrivers(view: DriversView, limit: number): string {
       ]),
       limit,
     ),
-    ...(view.split
-      ? table(
-          `Before and after ${view.split.at}`,
-          [
-            "Side",
-            "Sessions",
-            "Turns",
-            "Requests",
-            "Requests/turn",
-            "Mean prompt",
-            "Median start",
-            "Est. USD",
-            "USD/turn",
-          ],
-          [headline(view.split, "before"), headline(view.split, "after")],
-          2,
-        )
-      : []),
+    ...splitTable(view.split),
   ]
   return `${lines.join("\n")}\n`
+}
+
+/** The before and after table for `--split`; nothing when the report has no split. */
+function splitTable(split: DriversView["split"]): Array<string> {
+  if (!split) {
+    return []
+  }
+  return table(
+    `Before and after ${split.at}`,
+    [
+      "Side",
+      "Sessions",
+      "Turns",
+      "Requests",
+      "Requests/turn",
+      "Mean prompt",
+      "Median start",
+      "Est. USD",
+      "USD/turn",
+    ],
+    [headline(split, "before"), headline(split, "after")],
+    2,
+  )
+}
+
+/**
+ * The text view of `drivers --vs`: the scope and the periods, then the tables side by side, then
+ * the `--split` table when it was asked for, then the two measurement notes.
+ */
+export function textDriversCompare(
+  view: Pick<DriversView, "scope" | "split">,
+  compare: { head: CompareHead; parts: Array<Part> },
+  limit: number,
+): string {
+  const lines = compareLines({
+    heading: [`Drivers · ${scopeName(view.scope)}`],
+    head: compare.head,
+    parts: compare.parts,
+    limit,
+    notes: [],
+  })
+  const notes = [
+    "Tokens are measured. USD is a list-price estimate from --prices, not a bill.",
+    "Splits of a prompt into sources are estimates, except the starting context.",
+  ]
+  return `${[...lines, ...splitTable(view.split), ...notes.map((note) => `Note: ${note}`)].join("\n")}\n`
 }

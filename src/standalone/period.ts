@@ -114,9 +114,10 @@ function startOfDate(date: string, zone: ReturnType<typeof zoneOf>): number {
   return first
 }
 
-function nextDate(date: string): string {
+/** The calendar date `days` after `date`, as YYYY-MM-DD; a negative count goes back. */
+export function shiftDate(date: string, days: number): string {
   const [year, month, day] = date.split("-").map(Number)
-  const next = new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, (day ?? 1) + 1))
+  const next = new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, (day ?? 1) + days))
   return [
     next.getUTCFullYear().toString().padStart(4, "0"),
     (next.getUTCMonth() + 1).toString().padStart(2, "0"),
@@ -127,7 +128,7 @@ function nextDate(date: string): string {
 function nextExistingDateStart(date: string, zone: ReturnType<typeof zoneOf>): number {
   let candidate = date
   for (let skipped = 0; skipped < 370; skipped++) {
-    candidate = nextDate(candidate)
+    candidate = shiftDate(candidate, 1)
     try {
       return startOfDate(candidate, zone)
     } catch (error) {

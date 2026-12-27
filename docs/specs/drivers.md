@@ -54,4 +54,6 @@ a shell command, the first tool an `execute` call makes, skill ids, models, agen
 
 ### Requirement: Split `drivers.cli-split`
 
-`--split <date and time>` SHALL also report the requests before and from that time.
+`--split <date and time>` SHALL also report the requests before and from that time. It compares two
+parts of one period. `--vs` (see [`compare.md`](compare.md)) compares two periods, and the two may
+be given together.

@@ -1,4 +1,6 @@
 import { UsageArgumentError } from "./period.ts"
+import { parseVs } from "./compare-period.ts"
+import type { Vs } from "./compare-period.ts"
 import type { PeriodInput } from "./store-read.ts"
 import { DEFAULT_LIMIT, definedOnly, scan, text, wholeNumber } from "./store-args.ts"
 import type { Flags } from "./store-args.ts"
@@ -24,7 +26,7 @@ const PERIOD_FLAGS = [
   "--limit",
 ] as const
 
-const USAGE_FLAGS: ReadonlySet<string> = new Set([...PERIOD_FLAGS, "--by", "--api-pricing"])
+const USAGE_FLAGS: ReadonlySet<string> = new Set([...PERIOD_FLAGS, "--by", "--api-pricing", "--vs"])
 const SESSIONS_FLAGS: ReadonlySet<string> = new Set([...PERIOD_FLAGS, "--sort"])
 const SESSION_FLAGS: ReadonlySet<string> = new Set(PERIOD_FLAGS)
 
@@ -75,6 +77,7 @@ type UsageArgs = ReportOptions & {
   groupBy: UsageGroupBy
   apiPricing: boolean
   limit: number
+  vs: Vs | undefined
 }
 
 /**
@@ -100,11 +103,18 @@ export function parseUsageArgs(args: Array<string>): UsageArgs {
       "--no-sync cannot be combined with --api-pricing: the estimate is always read live from OpenCode's database.",
     )
   }
+  const vs = parseVs(text(flags, "--vs"))
+  if (vs !== undefined && apiPricing) {
+    throw new UsageArgumentError(
+      "--vs cannot be combined with --api-pricing: the estimate is read live for one period only.",
+    )
+  }
   return {
     ...options,
     groupBy: by,
     apiPricing,
     limit: options.limit ?? DEFAULT_LIMIT,
+    vs,
   }
 }
 

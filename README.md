@@ -75,6 +75,7 @@ export PATH="/path/to/opencode-usage-explorer:$PATH"
 ./usage-explorer usage --by model
 ./usage-explorer usage --by agent --this-week --json
 ./usage-explorer usage --by month --all
+./usage-explorer usage --by model --last 7d --vs previous
 ./usage-explorer sessions --sort cost --last 30d
 ./usage-explorer session <id>
 ./usage-explorer cache --last 30d --by model
@@ -122,6 +123,14 @@ system temp directories are left out unless `--include-temp` is given, and the
 count is printed. Compacted sessions keep their measured start but are left out
 of the estimates. It reads OpenCode's database directly and keeps no store. See
 [the starting-context spec](docs/specs/context.md).
+
+`usage`, `drivers` and `context` accept `--vs` to compare the period with a second
+one. `--vs previous` uses the same number of days just before the period, and
+`--vs 2026-01-01..2026-01-07` uses the dates you name. Each table gives both
+periods, the change (first period minus second) and the percent of the second
+period, and marks rows that appear in one period only. Unequal lengths are
+stated. JSON adds one `compare` object and leaves the other fields as they were.
+See [the comparison spec](docs/specs/compare.md).
 
 `serve` binds only to `127.0.0.1` and serves the built dashboard and its
 read-only same-origin API from the checkout, independent of the current
