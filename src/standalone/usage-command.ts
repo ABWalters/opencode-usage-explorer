@@ -47,6 +47,7 @@ const HEADINGS: Record<UsageGroupBy, string> = {
 type Row = {
   key: string
   name: string
+  requests: number
   tokens: number
   recordedUsd: number
   unpriced: number
@@ -143,6 +144,7 @@ export async function executeUsage(
   const rows: Array<Row> = groups.map((group) => ({
     key: group.key,
     name: titles.get(group.key) || group.key,
+    requests: group.requests,
     tokens: group.tokens,
     recordedUsd: group.cost,
     unpriced: group.unpriced,
@@ -205,6 +207,7 @@ export async function executeUsage(
         )
       : undefined
   const totals = {
+    requests: rows.reduce((sum, row) => sum + row.requests, 0),
     tokens: rows.reduce((sum, row) => sum + row.tokens, 0),
     recordedUsd: rows.reduce((sum, row) => sum + row.recordedUsd, 0),
     unpriced: rows.reduce((sum, row) => sum + row.unpriced, 0),
@@ -222,11 +225,12 @@ export async function executeUsage(
         kind: period.kind,
       },
       totals,
-      groups: rows.map(({ key, name, tokens, recordedUsd, unpriced, types }) => {
+      groups: rows.map(({ key, name, requests, tokens, recordedUsd, unpriced, types }) => {
         const estimate = estimates?.byKey.get(key)
         return {
           key,
           name,
+          requests,
           tokens,
           tokenTypes: types,
           recordedUsd,
@@ -404,7 +408,7 @@ function textUsage(view: {
   groupBy: UsageGroupBy
   period: ResolvedPeriod
   syncedAt: string | null
-  totals: { tokens: number; recordedUsd: number; unpriced: number }
+  totals: { requests: number; tokens: number; recordedUsd: number; unpriced: number }
   rows: Array<Row>
   limit: number
   estimates?: SideEstimates
@@ -418,10 +422,11 @@ function textUsage(view: {
   const perGroup = estimates !== undefined && ESTIMATED_GROUPINGS.has(view.groupBy)
   const lines = [
     `Usage by ${view.groupBy} · ${period.fromDate} – ${period.toDate} · ${period.timeZone} · ${synced}`,
-    `Tokens: ${totals.tokens.toLocaleString()} · Recorded USD: ${formatRecordedOrDash(totals.recordedUsd, totals.unpriced)}`,
+    `Requests: ${totals.requests.toLocaleString()} · Tokens: ${totals.tokens.toLocaleString()} · Recorded USD: ${formatRecordedOrDash(totals.recordedUsd, totals.unpriced)}`,
     "",
     [
       `${HEADINGS[view.groupBy]}`,
+      "Requests",
       "Tokens",
       "Recorded USD",
       ...(perGroup ? ["API-price USD"] : []),
@@ -429,6 +434,7 @@ function textUsage(view: {
     ...shown.map((row) =>
       [
         row.name,
+        row.requests.toLocaleString(),
         row.tokens.toLocaleString(),
         formatRecordedOrDash(row.recordedUsd, row.unpriced),
         ...(perGroup ? [estimateText(estimates?.byKey.get(row.key))] : []),

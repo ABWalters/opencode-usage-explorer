@@ -61,7 +61,10 @@ describe("shellGroup", () => {
   })
   test("mise exec is unwrapped, other mise commands keep their subcommand", () => {
     expect(g("mise exec -- bun test")).toBe("bun test")
-    expect(g("mise run build")).toBe("mise run")
+    expect(g("mise run build")).toBe("mise run build")
+    expect(g("mise run specs:lint -- --fix")).toBe("mise run specs:lint")
+    expect(g("mise run -q")).toBe("mise run")
+    expect(g("mise run $TASK")).toBe("mise run")
   })
   test("only the first pipe stage counts; empty and long names are safe", () => {
     expect(g("ls -la | head")).toBe("ls")

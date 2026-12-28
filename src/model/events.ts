@@ -1,5 +1,5 @@
 import { UNKNOWN_AGENT } from "./agent-key.ts"
-import { checkKindOf } from "./check-kind.ts"
+import { checkOf } from "./check-kind.ts"
 import type { CheckKind } from "./check-kind.ts"
 import { modelKey } from "./model-key.ts"
 import { clipLabel } from "./tools/label.ts"
@@ -77,6 +77,10 @@ export type EventTool = {
   changedLines?: number
   /** The input's whole length in characters, before any cut. */
   inputChars?: number
+  /** The result text's length in characters; a shell result the model saw is its shown part. */
+  resultChars?: number
+  /** True when the result was a saved shell output (its header and tail were shown instead). */
+  spilled?: boolean
   error?: string
 }
 
@@ -342,12 +346,15 @@ function classifyTools(
       continue
     }
     const shell = SHELL_TOOLS.has(call.tool)
-    const checkKind: CheckKind | null = shell ? checkKindOf(call.label) : null
+    // A chained line is grouped by the segment that runs the check, not by its first segment.
+    const check = shell ? checkOf(call.label) : null
+    const checkKind: CheckKind | null = check?.kind ?? null
     const tree = rootOf(call.session)
     const editsNow = edits.get(tree) ?? 0
     let unchangedTree: boolean | null = null
-    if (checkKind !== null) {
-      const key = `${tree}\u0000${checkKind}`
+    if (check !== null) {
+      // The same check (program and arguments) in the same tree, with no edit between the runs.
+      const key = `${tree}\u0000${check.key}`
       const previous = checkedAt.get(key)
       unchangedTree = previous !== undefined && previous === editsNow
       checkedAt.set(key, editsNow)
@@ -361,10 +368,16 @@ function classifyTools(
     push("tool", call.session, call.at, agent, call.message, {
       ...base,
       tool: call.tool,
-      group: shell ? shellGroup(call.label) : call.tool === QUESTION ? QUESTION : call.tool,
+      group: shell
+        ? shellGroup(check?.segment ?? call.label)
+        : call.tool === QUESTION
+          ? QUESTION
+          : call.tool,
       checkKind,
       unchangedTree,
       repeat,
+      resultChars: call.resultChars ?? null,
+      spilled: call.spilled === true,
       ...(call.exit === undefined ? {} : { exit: call.exit }),
       ...textOf(call),
       ...(options.text === "off" || call.error === undefined

@@ -44,7 +44,14 @@ const typesOf = ({ input, output, reasoning, cacheRead, cacheWrite }: TypeColumn
 })
 
 /** A quarter hour's sums, as the time groupings bucket them. */
-type QuarterSum = { at: number; tokens: number; cost: number; unpriced: number; types: TokenTypes }
+type QuarterSum = {
+  at: number
+  requests: number
+  tokens: number
+  cost: number
+  unpriced: number
+  types: TokenTypes
+}
 
 /**
  * Requests with tokens but no recorded cost. Their $0 is not a free request, so they are counted
@@ -64,15 +71,16 @@ function sumsBy(db: Database, by: KeyedBy, window: Window): Array<UsageGroup> {
   const join = by === "project" ? "JOIN sessions s ON s.id = r.session_id" : ""
   const rows = db
     .query(
-      `SELECT ${KEY[by]} AS key, ${TOKENS} AS tokens, sum(r.cost) AS cost, ${UNPRICED} AS unpriced,
-        ${TOKEN_TYPES}
+      `SELECT ${KEY[by]} AS key, count(*) AS requests, ${TOKENS} AS tokens, sum(r.cost) AS cost,
+        ${UNPRICED} AS unpriced, ${TOKEN_TYPES}
       FROM requests r ${join}
       WHERE ${IN_WINDOW}${tempScope(window, "r.session_id")}
       GROUP BY key`,
     )
     .all(window.from, window.to) as Array<Omit<UsageGroup, "types"> & TypeColumns>
-  return rows.map(({ key, tokens, cost, unpriced, ...types }) => ({
+  return rows.map(({ key, requests, tokens, cost, unpriced, ...types }) => ({
     key,
+    requests,
     tokens,
     cost,
     unpriced,
@@ -85,15 +93,16 @@ function sumsByQuarter(db: Database, window: Window): Array<QuarterSum> {
   return (
     db
       .query(
-        `SELECT r.created / ${QUARTER} AS q, ${TOKENS} AS tokens, sum(r.cost) AS cost,
+        `SELECT r.created / ${QUARTER} AS q, count(*) AS requests, ${TOKENS} AS tokens, sum(r.cost) AS cost,
           ${UNPRICED} AS unpriced, ${TOKEN_TYPES}
         FROM requests r WHERE ${IN_WINDOW}${tempScope(window, "r.session_id")} GROUP BY q`,
       )
       .all(window.from, window.to) as Array<
-      { q: number; tokens: number; cost: number; unpriced: number } & TypeColumns
+      { q: number; requests: number; tokens: number; cost: number; unpriced: number } & TypeColumns
     >
-  ).map(({ q, tokens, cost, unpriced, ...types }) => ({
+  ).map(({ q, requests, tokens, cost, unpriced, ...types }) => ({
     at: q * QUARTER,
+    requests,
     tokens,
     cost,
     unpriced,

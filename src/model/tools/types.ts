@@ -34,6 +34,8 @@ export type ToolCallRow = {
   ms: number
   /** Characters of the result text; the estimate of tokens comes from them. */
   chars: number
+  /** True when a shell result was saved to a file and the model saw its header and tail. */
+  spilled?: boolean
   status: ToolStatus
   /** The shell exit code, when it is not 0. */
   exit?: number

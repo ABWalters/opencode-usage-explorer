@@ -1,3 +1,4 @@
+import { PROVIDER_ID } from "../shared/provider-id.ts"
 import { UsageArgumentError } from "./period.ts"
 import { parseVs } from "./compare-period.ts"
 import type { Vs } from "./compare-period.ts"
@@ -115,10 +116,10 @@ export function parsePriceAs(value: string | undefined): Array<string> {
         "--price-as takes provider/model=provider/model pairs, separated by commas.",
       )
     }
-    // Only OpenAI models have list rates in the catalogue, so only an OpenAI target can be priced.
-    if (!to.startsWith("openai/")) {
+    // The target's provider is read from models.dev, so it must be a provider ID.
+    if (!PROVIDER_ID.test(to.split("/")[0] ?? "")) {
       throw new UsageArgumentError(
-        `--price-as target ${to} is not an OpenAI model; list rates are known only for openai/… models.`,
+        `--price-as target ${to} names a provider that models.dev does not use; use its provider ID, such as anthropic or openai.`,
       )
     }
   }

@@ -138,7 +138,9 @@ slices. The version 1 fields keep their names and meaning. The report adds
 `syncedAt`, the ISO 8601 time of the last refresh or null, which is an additive
 field and does not change the version. Dates and names are strings, tokens are non-negative integers, and USD
 values are numbers. The report also adds `unpriced` to `totals` and to each group, and a top-level
-`compaction` block (see `usage.cli-compactions`); both are additive and keep the version.
+`compaction` block (see `usage.cli-compactions`); both are additive and keep the version. The
+report also adds `requests`, the usable requests of each group and of the totals, and the text
+table gains a Requests column. Both are additive and keep the version.
 
 #### Scenario: JSON contract and totals
 
@@ -193,11 +195,18 @@ route (`openai` or `claude-agent`). A matching route counts as priced, whatever 
 a route the estimate cannot price on its own (for example `claude-agent`) can get an estimate. The
 estimate is a **list-price equivalent**, not an invoice, and the output says so: the text prints a
 note, and the JSON names the pairs under `apiPricing.priceAs` as `{from, to}`. Both sides must be
-`provider/model`. The target SHALL be an `openai/…` model: the rate catalogue holds list rates for
-OpenAI models only, so any other target exits 2 before any read. A source route with no request in
-the period SHALL exit 2 too, since a silent no-op would hide a mistyped route. `--price-as` without
-`--api-pricing` SHALL exit 2 before any read. No mapping is built in: the repository ships no
-personal route.
+`provider/model`. The target's provider SHALL be a models.dev provider ID (lowercase letters,
+digits and hyphens, such as `anthropic` or `openai`); any other provider exits 2 before any read.
+Each target's list rates come from its provider's models.dev shard, read once a day, and a shard is
+read only when a target needs it. An Anthropic cache write has one rate per lifetime; OpenCode does
+not record a write's lifetime, so the 5-minute rate prices every write. A source route with no
+request in the period SHALL exit 2 too, since a silent no-op would hide a mistyped route.
+`--price-as` without `--api-pricing` SHALL exit 2 before any read. An OpenAI request whose message records no credential
+is an unknown route, as are the claude-agent requests when no pair names them; naming its model as
+its own target (`openai/M=openai/M`) prices those requests at that model's list rates. No mapping is
+built in: the
+repository ships no personal route. The database is OpenCode's own: `OPENCODE_DB` names it when
+`--database` is not given, and `--database` wins over it.
 
 #### Scenario: A claude-agent route
 

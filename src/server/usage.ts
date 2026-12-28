@@ -19,7 +19,9 @@ import { rankSessions } from "./sessions.ts"
 import { foldTotals } from "./totals.ts"
 import { catalogIdOf, priceBasisOf } from "../model/api-pricing.ts"
 import { createRateCatalog } from "./rate-catalog.ts"
+import { readApiRates } from "./api-rates.ts"
 import type { ApiPricingModel } from "./db/api-pricing-read.ts"
+import { priceAsProviders } from "./db/api-pricing-read.ts"
 import type { ApiPricingRequest, ApiPricingResult } from "../wire/api-pricing.ts"
 import { reportTotals, standaloneTotals } from "./report.ts"
 import type { ReportGroupBy } from "./report.ts"
@@ -58,7 +60,16 @@ export function createUsage(opts: UsageOptions) {
   const hostname = opts.hostname ?? osHostname
   const { path } = opts
   const client = createDbClient({ path: () => path })
-  const catalog = opts.rateCatalog ?? createRateCatalog()
+  // One catalog per provider, kept for the life of the server so each shard is read once a day.
+  const catalogs = new Map<string, ReturnType<typeof createRateCatalog>>()
+  const catalogFor = (provider: string) => {
+    if (opts.rateCatalog) {
+      return opts.rateCatalog
+    }
+    const known = catalogs.get(provider) ?? createRateCatalog({ provider })
+    catalogs.set(provider, known)
+    return known
+  }
   const read = <T>(name: string, input?: unknown): Promise<T> => {
     if (opts.configError) {
       return Promise.reject(opts.configError)
@@ -122,7 +133,7 @@ export function createUsage(opts: UsageOptions) {
           : {}),
       }
     }
-    const snapshot = await catalog.get([...new Set(discovered.map(catalogIdOf))])
+    const snapshot = await readApiRates(catalogFor, discovered, priceAsProviders(request.priceAs))
     if (!snapshot.available) {
       return {
         cost: 0,

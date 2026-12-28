@@ -35,6 +35,8 @@ const WRAP = new Set([
 ])
 const ASSIGN = /^[A-Za-z_][A-Za-z0-9_]*=/
 const WORD = /^[a-z][a-z0-9-]*$/
+/** A task name as `mise run` takes it: `test`, `specs:lint`, `check.fast`. */
+const TASK = /^[a-z][a-z0-9:._-]*$/
 
 /** Splits on `&&`, `||` and `;` outside quotes, stopping at the first pipe. */
 function segments(line: string): Array<string> {
@@ -146,6 +148,11 @@ function classify(seg: string): string | null {
   if (bin === "mise" && /^(exec|x)$/.test(rest[0] ?? "")) {
     const at = rest.indexOf("--")
     return at >= 0 ? classify(rest.slice(at + 1).join(" ")) : "mise exec"
+  }
+  if (bin === "mise" && /^(run|r)$/.test(rest[0] ?? "")) {
+    // The task names the check: `mise run specs:lint`, not just `mise run`.
+    const task = unquote(rest.slice(1).find((word) => !word.startsWith("-")) ?? "")
+    return TASK.test(task) ? `mise run ${task}` : "mise run"
   }
   return SUBCOMMAND.has(bin) ? [bin, ...sub(bin, rest)].join(" ") : bin
 }

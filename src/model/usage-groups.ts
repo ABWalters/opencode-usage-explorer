@@ -37,6 +37,8 @@ const addTokenTypes = (a: TokenTypes, b: TokenTypes): TokenTypes => ({
  */
 export type UsageGroup = {
   key: string
+  /** Usable requests in the group. */
+  requests: number
   tokens: number
   cost: number
   unpriced: number
@@ -131,7 +133,14 @@ function bucketOf(by: TimeBy, date: string): string {
  * midnight, so each row lands in exactly one bucket.
  */
 export function bucketQuarters(
-  rows: Array<{ at: number; tokens: number; cost: number; unpriced: number; types: TokenTypes }>,
+  rows: Array<{
+    at: number
+    requests: number
+    tokens: number
+    cost: number
+    unpriced: number
+    types: TokenTypes
+  }>,
   by: TimeBy,
   tz: string | undefined,
 ): Array<UsageGroup> {
@@ -140,11 +149,13 @@ export function bucketQuarters(
     const key = bucketOf(by, localDate(row.at, tz))
     const group = buckets.get(key) ?? {
       key,
+      requests: 0,
       tokens: 0,
       cost: 0,
       unpriced: 0,
       types: NO_TOKEN_TYPES,
     }
+    group.requests += row.requests
     group.tokens += row.tokens
     group.cost += row.cost
     group.unpriced += row.unpriced
@@ -209,6 +220,7 @@ export function treeGroups(trees: Array<TreeSum>): Array<UsageGroup> {
   return sortUsage(
     trees.map((tree) => ({
       key: tree.root,
+      requests: tree.requests,
       tokens: tree.tokens,
       cost: tree.cost,
       unpriced: tree.unpriced,

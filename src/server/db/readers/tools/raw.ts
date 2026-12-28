@@ -44,6 +44,7 @@ type Raw = {
   child: unknown
   sub: unknown
   chars: number
+  spilled: number | null
   label: unknown
   inputLen: number | null
   agent: unknown
@@ -55,6 +56,12 @@ type Raw = {
 /** A line count for a text value in SQL: 0 for null or empty, else one more than its newlines. */
 const lines = (expr: string) =>
   `CASE WHEN ${expr} IS NULL OR ${expr} = '' THEN 0 ELSE length(${expr}) - length(replace(${expr}, char(10), '')) + 1 END`
+
+/**
+ * The start of the header the tool-budget plugin puts on a shell result it saved to a file. The
+ * result the model saw is that header and the tail, so its `chars` are the tokens it cost.
+ */
+const SPILL_HEADER = "[output spilled:"
 
 const INPUT = (name: string) => `json_extract(t.value, '$.state.input.${name}')`
 
@@ -97,6 +104,8 @@ const SQL = `SELECT t.session AS session, t.agent AS agent,
   json_extract(t.value, '$.state.input.agent') AS sub,
   (SELECT coalesce(sum(length(json_extract(c.value, '$.text'))), 0)
     FROM json_each(t.value, '$.state.content') c) AS chars,
+  (SELECT coalesce(max(json_extract(c.value, '$.text') LIKE '${SPILL_HEADER}%'), 0)
+    FROM json_each(t.value, '$.state.content') c) AS spilled,
   __LABEL__ AS label,
   __INPUT_LEN__ AS inputLen
   FROM (__CALLS__) t
@@ -159,6 +168,7 @@ function rowOf(r: Raw, u: number, clip: number | null, detail: boolean): ToolCal
     at: r.at,
     ms,
     chars: Number(r.chars) || 0,
+    ...(r.spilled === 1 ? { spilled: true } : {}),
     status,
     ...(exit !== undefined ? { exit } : {}),
     ...(child !== undefined ? { child } : {}),

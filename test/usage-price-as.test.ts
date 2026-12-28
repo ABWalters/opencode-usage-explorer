@@ -123,8 +123,11 @@ describe("usage --price-as: a route priced as another model's list rates", () =>
   // covers: usage.price-as-flag
   test("--price-as needs --api-pricing, and a pair must be provider/model=provider/model", () => {
     expect(() => parsePriceAs("claude-agent/a=openai/b")).not.toThrow()
-    // Only an OpenAI target has list rates to price with.
-    expect(() => parsePriceAs("claude-agent/a=anthropic/b")).toThrow("is not an OpenAI model")
+    // Any models.dev provider can be a target; its list rates are read from its own shard.
+    expect(parsePriceAs("claude-agent/a=anthropic/claude-haiku-5-5")).toEqual([
+      "claude-agent/a=anthropic/claude-haiku-5-5",
+    ])
+    expect(() => parsePriceAs("claude-agent/a=Anthropic/b")).toThrow("names a provider")
     expect(parsePriceAs("claude-agent/a=openai/b,openai/c=openai/d")).toHaveLength(2)
     expect(() => parsePriceAs("claude-agent=openai/b")).toThrow("--price-as takes")
     expect(() => parsePriceAs("a/b=c/d=e/f")).toThrow("--price-as takes")

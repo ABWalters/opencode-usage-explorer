@@ -80,6 +80,20 @@ export function priceAsMap(pairs: Array<string> | undefined): Map<string, string
 }
 
 /**
+ * The provider of each `--price-as` target, keyed by the target's model ID as `priceAsMap` names
+ * it: `anthropic/claude-x` maps `claude-x` to `anthropic`. A pair without `=` is ignored.
+ */
+export function priceAsProviders(pairs: Array<string> | undefined): Map<string, string> {
+  return new Map(
+    (pairs ?? []).flatMap((pair) => {
+      const at = pair.indexOf("=")
+      const [provider, model, ...rest] = at > 0 ? pair.slice(at + 1).split("/") : []
+      return provider && model && rest.length === 0 ? [[model, provider]] : []
+    }),
+  )
+}
+
+/**
  * Price eligible OpenAI and claude-agent messages and return only quarter/model/agent aggregates.
  * A route named in `priceAs` is priced at its target's list rates, whatever its credential.
  */
