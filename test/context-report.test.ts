@@ -267,3 +267,20 @@ describe("starting context report", () => {
     expect(isUnderTempRoot("/work/project", ["/tmp", "/"])).toBe(false)
   })
 })
+
+describe("starting context never estimates more than the measured prompt", () => {
+  test("estimated parts larger than the measured prompt are scaled down to fit it", () => {
+    // Two skills render to about 260 characters, about 107 tokens at 0.41: more than 50 measured.
+    const over = session({ id: "over", measured: 50, skills: [skill("alpha"), skill("beta")] })
+    const all = buildContextReport([over], [], 0.41).groups[0]
+    expect(all?.coverage.scaled).toBe(1)
+    expect(all?.restTokens).toBeGreaterThanOrEqual(0)
+    const parts = (all?.skillTokens ?? 0) + (all?.instructionTokens ?? 0) + (all?.userTokens ?? 0)
+    expect(parts + (all?.restTokens ?? 0)).toBe(50)
+  })
+
+  test("a session whose estimated parts fit the measured prompt is not scaled", () => {
+    const fits = session({ id: "fits", measured: 100_000, skills: [skill("alpha")] })
+    expect(buildContextReport([fits], [], 0.41).groups[0]?.coverage.scaled).toBe(0)
+  })
+})

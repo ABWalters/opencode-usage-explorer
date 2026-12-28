@@ -28,9 +28,13 @@ const HELP = `Usage Explorer
                               provider/model=provider/model, comma-separated (an estimate, not an invoice)
     --include-temp            count sessions in system temp directories (left out by default)
     --vs previous|FROM..TO    compare with the same days just before, or with dates FROM..TO
-    tree is a session tree: a root and its subagents, named by the root's title
-  usage-explorer sessions [--sort cost|tokens|resent] [period] [options]
-    --sort                    largest first (default: tokens)
+    tree is a session tree: a root and its subagents, named by the root's title; --json keys each
+                              tree by its root session ID
+  usage-explorer sessions [--sort SORT] [period] [options]
+    --sort                    largest first (default: tokens): cost, tokens, resent, start, end
+                              (latest first), busy or tool (busy and tool run time, by the period)
+    --api-pricing             add an API-price estimate per tree; with --sort cost, rank by it
+    --price-as PAIRS          with --api-pricing: as for usage
     --limit N, --no-sync, --tz, --database, --json, --last, --this-week, --from/--to, --all
     --include-temp            count sessions in system temp directories (left out by default)
   usage-explorer session <id> [period] [options]
@@ -38,6 +42,8 @@ const HELP = `Usage Explorer
     member is listed; --limit keeps the root and <id>
     --timeline                the tree's requests, tool calls, user waits, child results and
                               compactions in time order (no message text or tool input)
+    --api-pricing             add the tree's API-price estimate; not with --timeline
+    --price-as PAIRS          with --api-pricing: as for usage
     --include-temp            count sessions in system temp directories (left out by default)
   usage-explorer events [period] [options]
     one JSON object per line, after a header line: requests, tool calls, edits, subagent calls,

@@ -7,7 +7,7 @@ import { elapsed } from "../model/duration.ts"
 import { localDate, rootOf } from "../model/usage-groups.ts"
 import type { SessionRow } from "../model/usage-groups.ts"
 import { StoreError } from "../server/db/store/sync.ts"
-import { questionSpans, wallSplit } from "../model/tree-wall.ts"
+import { clipSpan, questionSpans, wallSplit } from "../model/tree-wall.ts"
 import type { Span } from "../model/tree-wall.ts"
 import { agentModelRollup, delegationRollup } from "../model/session-rollup.ts"
 import type { AgentModelRow, DelegationRow } from "../model/session-rollup.ts"
@@ -21,12 +21,15 @@ import {
 } from "./store-read.ts"
 import { parseSessionArgs } from "./usage-args.ts"
 import type { SessionArgs } from "./usage-args.ts"
+import type { Config } from "../server/options.ts"
+import { coverageOf, estimateText, withEstimator } from "./api-estimates.ts"
+import type { ApiEstimate, EstimateDeps } from "./api-estimates.ts"
 import { compactionCostText, formatRecordedOrDash } from "./usd.ts"
 import { isoOrNull, syncedText } from "./sessions-command.ts"
 import { compactionsOf, membersTotals, memberDetails } from "./session-members.ts"
 import type { Member, TreeView } from "./session-members.ts"
 import { timelineEntries, timelineStdout } from "./session-timeline.ts"
-import { activityOf } from "./tree-activity.ts"
+import { activityOf, windowedTools } from "./tree-activity.ts"
 import type { SessionToolCall } from "../server/db/readers/tool-time.ts"
 
 /** The `session --json` schema, versioned from 1 with the other phase 2 reports. */
@@ -112,6 +115,7 @@ export async function executeSession(
   args: Array<string>,
   now = Date.now(),
   env: Record<string, string | undefined> = process.env,
+  deps: EstimateDeps = {},
 ): Promise<{ stdout: string; exitCode: number }> {
   const parsed = parseSessionArgs(args)
   const { config, store } = openCommandStore(parsed, now, env)
@@ -145,6 +149,7 @@ export async function executeSession(
       calls,
     })
   }
+  const estimate = parsed.apiPricing ? await treeEstimate(config, deps, view, parsed) : undefined
   const details = memberDetails(memberIds, view.requests, view.events, calls)
   const shown = keepMembers(view.members, parsed.limit, new Set([view.root, parsed.id]))
   const titles = liveTitles(config.path, memberIds)
@@ -176,11 +181,35 @@ export async function executeSession(
     truncated,
     wall,
     rollup,
+    estimate,
+    priceAs: parsed.priceAs,
   }
   if (parsed.json) {
     return treeJson({ ...render, parsed })
   }
   return treeText({ ...render, rootTitle })
+}
+
+/**
+ * The API-price estimate of the whole tree, as `sessions --api-pricing` prices a tree: the tree's
+ * requests in the period, on the credential routes, with `--price-as` applied to each request.
+ */
+function treeEstimate(
+  config: Config,
+  deps: EstimateDeps,
+  view: TreeView,
+  parsed: SessionArgs,
+): Promise<ApiEstimate> {
+  const priced = parsed.priceAs.length > 0 ? { priceAs: parsed.priceAs } : {}
+  return withEstimator(config, deps, (estimate) =>
+    estimate({
+      scope: "session",
+      rootId: view.root,
+      window: { from: view.period.from, to: view.period.to },
+      excludeTemp: !parsed.includeTemp,
+      ...priced,
+    }),
+  )
 }
 
 /** The wall-time split of a tree: its busy, tool, model, waiting and idle time, in ms. */
@@ -191,20 +220,18 @@ type WallBlock = ReturnType<typeof wallSplit>
  * timeline model works out from its entries. The window runs over all of them and all the work.
  */
 function wallOf(view: TreeView, calls: Array<SessionToolCall>): WallBlock {
-  const activity = activityOf(view.work, view.events, calls)
+  const window = { from: view.period.from, to: view.period.to }
+  const activity = activityOf(view.work, view.events, calls, window)
   const entries = timelineEntries(view, view.work, view.events, calls)
-  const tools = calls.map((call) => ({
-    tool: call.tool,
-    at: call.at,
-    ms: call.unfinished ? null : call.ms,
-  }))
   const waits: Array<Span> = [
-    ...questionSpans(tools),
-    ...entries.flatMap((entry) =>
-      entry.kind === "user" && entry.waitMs > 0
-        ? [{ start: entry.at - entry.waitMs, end: entry.at }]
-        : [],
-    ),
+    ...questionSpans(windowedTools(calls, window)),
+    ...entries.flatMap((entry) => {
+      if (entry.kind !== "user" || entry.waitMs <= 0) {
+        return []
+      }
+      const span = clipSpan({ start: entry.at - entry.waitMs, end: entry.at }, window)
+      return span === null ? [] : [span]
+    }),
   ]
   return wallSplit({ work: activity.work, tools: activity.tools, waits })
 }
@@ -223,6 +250,10 @@ type TreeRender = {
   truncated: boolean
   wall: WallBlock
   rollup: { agentModels: Array<AgentModelRow>; delegations: Array<DelegationRow> }
+  /** The tree's API-price estimate, when `--api-pricing` asked for one. */
+  estimate: ApiEstimate | undefined
+  /** The `--price-as` pairs the estimate used; empty when not given. */
+  priceAs: Array<string>
 }
 
 /**
@@ -242,6 +273,7 @@ function treeJson(r: TreeRender & { parsed: SessionArgs }): { stdout: string; ex
     parsed,
     wall,
     rollup,
+    estimate,
   } = r
   const { period } = view
   const report = {
@@ -258,6 +290,9 @@ function treeJson(r: TreeRender & { parsed: SessionArgs }): { stdout: string; ex
     },
     syncedAt,
     totals,
+    ...(estimate
+      ? { apiPricing: { usd: estimate.usd ?? null, coverage: coverageOf(estimate) } }
+      : {}),
     compaction: {
       count: compaction.count,
       recordedUsd: compaction.recordedUsd,
@@ -395,6 +430,12 @@ function treeText(r: TreeRender & { rootTitle: string }): { stdout: string; exit
     `Compactions ${compaction.count.toLocaleString()}: ${compactionCostText(compaction.recordedUsd, compaction.count)} recorded, outside the totals`,
     "",
     `Wall time ${elapsed(wall.wallMs)}: busy ${elapsed(wall.busyMs)} (model ${elapsed(wall.modelMs)}, tool ${elapsed(wall.toolBusyMs)}) · waiting on the user ${elapsed(wall.waitingUserMs)} · idle ${elapsed(wall.idleMs)}`,
+    ...(r.estimate ? [`API-price estimate for the tree: ${estimateText(r.estimate)}`] : []),
+    ...(r.estimate && r.priceAs.length > 0
+      ? [
+          `Note: ${r.priceAs.join(", ")} priced as list-price equivalents (--price-as), not invoices.`,
+        ]
+      : []),
     "",
     "Agent by model",
     ["Agent", "Model", "Requests", "Tokens", "Mean prompt", "Peak prompt"].join("\t"),

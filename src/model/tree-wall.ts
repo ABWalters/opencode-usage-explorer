@@ -1,3 +1,4 @@
+import { HOUR } from "../shared/time.ts"
 import { QUESTION, SUBAGENT } from "./tools/types.ts"
 
 /**
@@ -6,6 +7,40 @@ import { QUESTION, SUBAGENT } from "./tools/types.ts"
  */
 
 export type Span = { start: number; end: number }
+
+/**
+ * A request or tool call that runs longer than this and did not finish cleanly is stale: OpenCode
+ * left it open after an interruption, so its end says nothing about work. Long calls that finished
+ * (a sleep, a watch) stay work.
+ */
+const STALE_MS = 2 * HOUR
+
+/** A request is stale when it is over STALE_MS and either produced no tokens or ended in error. */
+export const isStaleRequest = (request: { ms: number; tokens: number; finish: string }): boolean =>
+  request.ms > STALE_MS && (request.tokens === 0 || request.finish === "error")
+
+/** A finished call is stale when it is over STALE_MS and its status is not ok. */
+export const isStaleCall = (call: { ms: number; status: string }): boolean =>
+  call.ms > STALE_MS && call.status !== "ok"
+
+/** The part of a span inside a window, or null when none of it is inside. */
+export function clipSpan(span: Span, window: { from: number; to: number }): Span | null {
+  const start = Math.max(span.start, window.from)
+  const end = Math.min(span.end, window.to)
+  return end > start ? { start, end } : null
+}
+
+/**
+ * Like `clipSpan`, but a span with no length (an instant such as a user turn, or a zero-length
+ * request) is kept when its time is inside the window. Null only when the span lies outside.
+ */
+export function clipInterval(span: Span, window: { from: number; to: number }): Span | null {
+  if (span.end < window.from || span.start > window.to) {
+    return null
+  }
+  const start = Math.max(span.start, window.from)
+  return { start, end: Math.max(start, Math.min(span.end, window.to)) }
+}
 
 /** The request fields the wall time reads: when it started and ended. */
 type WorkRequest = { at: number; ended: number }
