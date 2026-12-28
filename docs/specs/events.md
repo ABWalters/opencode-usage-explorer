@@ -38,8 +38,10 @@ assistant or user message it belongs to. A row's other fields depend on its type
   `cacheWrite`), `recordedUsd` and `finish`. A usable request only.
 - `tool`: `tool`, `group` (the shell group, such as `pnpm test`, or the tool name), `checkKind`
   (see `events.check-kind`), `status` (`ok`, `error`, `timeout` or `unfinished`), `exit` when
-  not zero, `durationMs` (null when unfinished), `repeat` and `unchangedTree`. A question call has
-  group `question`, which is a wait for the user, not work.
+  not zero, `durationMs` (null when unfinished), `repeat`, `unchangedTree`, `resultChars` (the
+  length of the result text, the same count `drivers` uses) and `spilled` (see
+  `events.tool-result-size`). A question call has group `question`, which is a wait for the user,
+  not work.
 - `edit`: `tool` (`edit`, `write` or `patch`), `kind` (`code` or `doc`), `changedLines` and
   `status`. `changedLines` is the added plus deleted lines of the metadata's `files` list (one entry
   per file, as OpenCode writes it for `edit` and `patch`);
@@ -68,21 +70,43 @@ assistant or user message it belongs to. A row's other fields depend on its type
 
 ### Requirement: Check kind, repeat and unchanged tree `events.check-kind`
 
-A shell call's `checkKind` SHALL come from the command that runs, not from any word on the line. A
-checker program run directly (`tsc`, `oxlint`, `prettier`, `vitest`) names its kind. A runner
-(`pnpm`, `npm`, `yarn`, `bun`, `bunx`, `npx`, `cargo`, `go`, `make`, `uv`, `poetry`, `just`) names
-the kind of the first later word that is a script or subcommand of that kind (`typecheck`, `lint`,
-`format`, `format:check`, `test`, `build`, `check`, or a checker). A word that is a flag or a path
-never counts, and `test -f x`, `grep test x` and `git status --check` have `checkKind` null. Words
-set before the program (`CI=1 pnpm test`) are skipped. A line joined by `&&`, `||`, `;` or `|` is
-judged part by part, and the first part that runs a check decides.
+A shell call's `checkKind` SHALL come from the commands that run, read as the shell reads them:
+quoted text is data (a newline or `&&` inside quotes names nothing), a backslash-newline joins two
+lines, and every heredoc body is data and names no check. A subshell `( … )` and a `$( … )`
+substitution are commands. A checker program run directly (`tsc`, `oxlint`, `prettier`, `vitest`,
+`playwright`) names its kind, whatever its path (`./node_modules/.bin/tsc` is `tsc`). A runner
+(`pnpm`, `npm`, `yarn`, `bun`, `bunx`, `npx`, `cargo`, `go`, `make`, `uv`, `poetry`, `just`, `mise`)
+names the kind of its first subcommand or script after its own flags. A flag's value is never a
+task: `mise -C test run build` is `build`, and `pnpm --filter test typecheck` is `typecheck`. `run`,
+`run-script`, `r`, `exec`, `x` and `dlx` take the next word as the script or program. A suffixed
+script names its check in either part (`lint:boards`, `specs:lint`, `check:owners`). A package
+command (`install`, `i`, `add`, `remove`, `rm`, `update`, `search`, `info`, `view`, and similar) is
+not a run: `pnpm add -D vitest` has `checkKind` null. A wrapper such as `timeout 600`, `timeout
+--signal KILL 600`, `nice`, `time`, `env` or `nohup` is skipped, so the program it runs is judged; a
+`command -v` probe is not a check. A word that is a flag or a path never counts, and `test -f x`,
+`grep test x`, `git status --check` and `which tsc` have `checkKind` null. Words set before the
+program (`CI=1 pnpm test`) are skipped. Each command is judged in order, and the first that runs a
+check decides. A check row's `group` names the command that runs it, so `sed -n 1p a && pnpm test`
+is grouped as `pnpm test`. A check's key is its program and arguments, prefixed `cd <dir> && ` when
+a `cd` in the same call set the directory, so the same check run from another directory is another
+check. The shell tool's `workdir` is the directory a call starts in, so it sets the key the same way:
+`pnpm test` with `workdir` `/w` has the key `cd /w && pnpm test`. The same command in two workdirs is
+two checks, and a `cd` in the command moves on from the workdir.
+
+Grouping and kinds read option values, not as commands. `timeout --signal KILL 600 pnpm test` is
+`pnpm test`, and `flock <lockfile> cargo build` is `cargo build`, since the lock file is a word of its
+own. `mise run -C sub test` is `mise run test`: `-C`, `--cd`, `-E`, `--env`, `-j`, `--jobs`, `-P` and
+`--profile` take their value. A `--` ends a runner's own words, so `npm run render -- lint` is not a
+lint: `lint` is an argument to `render`. `exec` and `x` are the exception, since their words after `--`
+are the program they run.
 
 Within a session, a shell call is a `repeat` when the same masked command ran earlier in that
-session. A check is `unchangedTree` when an earlier check of the same kind ran in the same tree and
-no successful `edit`, `write` or `patch` came from any session of that tree between the two. The
-first check of its kind is not unchanged. These are judged from the command text and the order of
-calls, not from the git tree, so a change made by a shell command (such as `git checkout`) is not
-seen. Those rows are marked with `null` where they do not apply.
+session. A check is `unchangedTree` when an earlier run of the same check (the same key,
+as `events.check-kind` keys it) ran in the same tree and no successful `edit`, `write` or
+`patch` came from any session of that tree between the two. The first run of a check is not
+unchanged. These are judged from the command text and the order of calls, not from the git tree, so
+a change made by a shell command (such as `git checkout`) is not seen. Those rows are marked with
+`null` where they do not apply.
 
 #### Scenario: A rerun with no edit between
 
@@ -101,6 +125,20 @@ seen. Those rows are marked with `null` where they do not apply.
 - **GIVEN** a shell call `test -f src/a.ts`
 - **WHEN** `events` runs
 - **THEN** its `checkKind` is null
+
+### Requirement: Tool result size and spilled results `events.tool-result-size`
+
+A tool row SHALL give `resultChars`, the characters of its result text, and `spilled`, true when
+the result starts with the header of a saved shell output (`[output spilled:`, written by the
+tool-budget plugin). A spilled result's `resultChars` is the header and the shown tail, which is
+what the model read. Result sizes are characters, not tokens: the token estimate is a ratio the
+reader chooses, so a comparison of two groups of results SHOULD use characters.
+
+#### Scenario: A saved shell output
+
+- **GIVEN** a shell call whose result begins with `[output spilled:`
+- **WHEN** `events` runs
+- **THEN** its row has `spilled` true and `resultChars` equal to the length of that result
 
 ### Requirement: Edits name their kind and size `events.edits`
 

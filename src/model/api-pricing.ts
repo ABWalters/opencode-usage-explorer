@@ -76,15 +76,22 @@ function ratesFor(side: unknown, cache: boolean, context: number, writesUsed: bo
         if (!isRecord(writes)) {
           return undefined
         }
-        const values = Object.values(writes).map(numeric)
-        if (values.some((value) => value === undefined)) {
-          return undefined
+        // Anthropic lists a write rate per cache lifetime (`5m`, `1h`). OpenCode does not record
+        // the lifetime of a write, so the 5-minute rate, the default, prices every write.
+        const fiveMinutes = numeric(writes["5m"])
+        if (fiveMinutes !== undefined) {
+          cacheWrite = fiveMinutes
+        } else {
+          const values = Object.values(writes).map(numeric)
+          if (values.some((value) => value === undefined)) {
+            return undefined
+          }
+          const unique = new Set(values)
+          if (unique.size > 1) {
+            return undefined
+          }
+          cacheWrite = values[0]
         }
-        const unique = new Set(values)
-        if (unique.size > 1) {
-          return undefined
-        }
-        cacheWrite = values[0]
       }
     }
   }

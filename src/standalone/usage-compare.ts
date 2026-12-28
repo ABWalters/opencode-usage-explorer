@@ -19,8 +19,9 @@ export type UsageSide = {
   estimates?: SideEstimates
 }
 
-const METRICS = ["tokens", "recordedUsd"]
+const METRICS = ["requests", "tokens", "recordedUsd"]
 const LABELS: Array<Label> = [
+  { id: "requests", label: "Requests", kind: "count" },
   { id: "tokens", label: "Tokens", kind: "count" },
   { id: "recordedUsd", label: "Recorded USD", kind: "usd" },
 ]
@@ -64,6 +65,7 @@ export function usageSpecs(
           key: "all",
           name: "All groups",
           values: {
+            requests: groups.reduce((sum, group) => sum + group.requests, 0),
             tokens: groups.reduce((sum, group) => sum + group.tokens, 0),
             recordedUsd: groups.reduce((sum, group) => sum + group.cost, 0),
             ...(withApi ? apiOf(estimates?.total.usd) : {}),
@@ -86,6 +88,7 @@ export function usageSpecs(
           key: group.key,
           name: names.get(group.key) || group.key,
           values: {
+            requests: group.requests,
             tokens: group.tokens,
             recordedUsd: group.cost,
             ...(perGroup ? apiOf(estimates?.byKey.get(group.key)?.usd) : {}),

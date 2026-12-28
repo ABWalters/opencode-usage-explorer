@@ -82,23 +82,36 @@ type Estimate = {
   userTokens: number
   restTokens: number
   listTokens: number
+  /** The estimated parts were scaled down to fit the measured prompt (see `estimateOf`). */
+  scaled: boolean
 }
 
-/** The estimated parts of one session, or null when its first epoch is not known. */
+/**
+ * The estimated parts of one session, or null when its first epoch is not known. The parts never
+ * add up to more than the measured prompt: when the ratio over-counts this text, they are scaled
+ * down to fit, and `scaled` is set. So the rest is never negative.
+ */
 function estimateOf(session: ContextSession, ratio: number): Estimate | null {
   if (session.compacted) {
     return null
   }
-  const listTokens = session.skills ? tokensOf(renderSkillList(session.skills).length, ratio) : 0
+  const list = session.skills ? tokensOf(renderSkillList(session.skills).length, ratio) : 0
   const instructionChars = Object.values(session.partChars).reduce((sum, chars) => sum + chars, 0)
-  const instructionTokens = tokensOf(instructionChars, ratio)
-  const userTokens = tokensOf(session.firstMessageChars, ratio)
+  const instruction = tokensOf(instructionChars, ratio)
+  const user = tokensOf(session.firstMessageChars, ratio)
+  const total = list + instruction + user
+  const fit = total > session.measured && total > 0 ? session.measured / total : 1
+  // Flooring keeps the scaled parts at or below the measured prompt, so the rest stays >= 0.
+  const listTokens = Math.floor(list * fit)
+  const instructionTokens = Math.floor(instruction * fit)
+  const userTokens = Math.floor(user * fit)
   return {
     skillTokens: listTokens,
     instructionTokens,
     userTokens,
     restTokens: session.measured - listTokens - instructionTokens - userTokens,
     listTokens,
+    scaled: fit < 1,
   }
 }
 
@@ -124,6 +137,8 @@ type Coverage = {
   noRecord: number
   /** Estimated sessions whose record has no skill list; their skill list counts as 0. */
   withoutSkillList: number
+  /** Estimated sessions whose estimated parts were scaled down to the measured prompt. */
+  scaled: number
 }
 
 /**
@@ -146,7 +161,7 @@ export type GroupSummary = {
   restTokens: number | null
 }
 
-function coverageOf(sessions: Array<ContextSession>): Coverage {
+function coverageOf(sessions: Array<ContextSession>, ratio: number): Coverage {
   const estimated = sessions.filter((s) => !s.compacted)
   return {
     sessions: sessions.length,
@@ -154,6 +169,7 @@ function coverageOf(sessions: Array<ContextSession>): Coverage {
     compacted: sessions.length - estimated.length,
     noRecord: sessions.filter((s) => !s.record).length,
     withoutSkillList: estimated.filter((s) => s.skills === null).length,
+    scaled: estimated.filter((s) => estimateOf(s, ratio)?.scaled === true).length,
   }
 }
 
@@ -167,11 +183,12 @@ function summaryOf(
     const estimate = estimateOf(s, ratio)
     return estimate ? [{ estimate, measured: s.measured }] : []
   })
-  const pick = (field: keyof Estimate) => median(estimates.map((e) => e.estimate[field]))
+  const pick = (field: Exclude<keyof Estimate, "scaled">) =>
+    median(estimates.map((e) => e.estimate[field]))
   return {
     scope,
     agent,
-    coverage: coverageOf(sessions),
+    coverage: coverageOf(sessions, ratio),
     measured: median(sessions.map((s) => s.measured)),
     skillTokens: pick("skillTokens"),
     skillShare: median(

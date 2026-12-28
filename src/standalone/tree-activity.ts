@@ -1,5 +1,13 @@
 import { QUESTION, SUBAGENT } from "../model/tools/types.ts"
-import { lengthOf, toolSpans, workSpans } from "../model/tree-wall.ts"
+import {
+  clipInterval,
+  clipSpan,
+  isStaleCall,
+  isStaleRequest,
+  lengthOf,
+  toolSpans,
+  workSpans,
+} from "../model/tree-wall.ts"
 import type { Span } from "../model/tree-wall.ts"
 import type { SessionToolCall } from "../server/db/readers/tool-time.ts"
 import { memberEvents, memberWork } from "../server/db/store/session-query.ts"
@@ -29,35 +37,71 @@ export function workRowsOf(
 
 /** What one tree did: its first and last request, busy time, tool run time and its spans. */
 export type Activity = {
-  /** The first counted request's start, ms; 0 when the tree has none in the period. */
+  /** The first counted request's start inside the period, ms; 0 when there is none. */
   startedAt: number
-  /** The last counted request's end, ms; 0 when the tree has none in the period. */
+  /** The last counted request's end inside the period, ms; 0 when there is none. */
   endedAt: number
-  /** Time any work covers, counting overlaps once. */
+  /** Time any work covers inside the period, counting overlaps once. */
   busyMs: number
   /**
-   * Run time of the finished tool calls, subagent and question calls left out. Calls that ran in
-   * parallel each add their own run time, so this can exceed busy time.
+   * Run time of the finished tool calls inside the period, subagent and question calls left out.
+   * Calls that ran in parallel each add their own run time, so this can exceed busy time.
    */
   toolRunMs: number
   work: Array<Span>
   tools: Array<Span>
 }
 
-/** The activity of one tree from its rows and calls. Its calls are the tree's own tool calls. */
+/** A tool call as the wall and tool time read it: clipped to the period, null when it covers no run time. */
+type WindowedTool = { tool: string; at: number; ms: number | null }
+
+/**
+ * The calls as the period counts them. Each run is clipped to the window, so time before or after
+ * the period is left out. A call that never finished, or is stale (see `isStaleCall`), has no run.
+ */
+export function windowedTools(
+  calls: Array<SessionToolCall>,
+  window: { from: number; to: number },
+): Array<WindowedTool> {
+  return calls.map((call) => {
+    if (call.unfinished || isStaleCall({ ms: call.ms, status: call.status, exit: call.exit })) {
+      return { tool: call.tool, at: call.at, ms: null }
+    }
+    const span = clipSpan({ start: call.at, end: call.at + call.ms }, window)
+    return span === null
+      ? { tool: call.tool, at: call.at, ms: 0 }
+      : { tool: call.tool, at: span.start, ms: span.end - span.start }
+  })
+}
+
+/**
+ * The activity of one tree from its rows and calls, inside the period. Stale requests (see
+ * `isStaleRequest`) count nothing: not busy time, not the first or last request. Their tokens and
+ * cost stay in the totals, which the store reads separately.
+ */
 export function activityOf(
   work: Array<MemberWork>,
   events: Array<MemberEvent>,
   calls: Array<SessionToolCall>,
+  window: { from: number; to: number },
 ): Activity {
-  const tools = calls.map((call) => ({
-    tool: call.tool,
-    at: call.at,
-    ms: call.unfinished ? null : call.ms,
-  }))
+  const requests = work.flatMap((row) => {
+    const stale = isStaleRequest({
+      ms: row.ended - row.started,
+      tokens: row.tokens,
+      finish: row.finish,
+    })
+    const span = stale ? null : clipInterval({ start: row.started, end: row.ended }, window)
+    return span === null ? [] : [span]
+  })
+  const notices = events.flatMap((event) => {
+    const span = clipInterval({ start: event.created, end: event.ended }, window)
+    return span === null ? [] : [{ kind: event.kind, at: span.start, ended: span.end }]
+  })
+  const tools = windowedTools(calls, window)
   const spans = workSpans(
-    work.map((row) => ({ at: row.started, ended: row.ended })),
-    events.map((event) => ({ kind: event.kind, at: event.created, ended: event.ended })),
+    requests.map((span) => ({ at: span.start, ended: span.end })),
+    notices,
     tools,
   )
   const toolRunMs = tools.reduce(
@@ -68,8 +112,8 @@ export function activityOf(
     0,
   )
   return {
-    startedAt: work.length === 0 ? 0 : Math.min(...work.map((row) => row.started)),
-    endedAt: work.length === 0 ? 0 : Math.max(...work.map((row) => row.ended)),
+    startedAt: requests.length === 0 ? 0 : Math.min(...requests.map((span) => span.start)),
+    endedAt: requests.length === 0 ? 0 : Math.max(...requests.map((span) => span.end)),
     busyMs: lengthOf(spans),
     toolRunMs,
     work: spans,

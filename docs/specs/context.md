@@ -108,10 +108,13 @@ estimated from characters at one ratio for prompt text, 0.41 tokens per characte
 - The rest is the measured start minus these parts: the base prompt and tool
   schemas.
 
-Method: 0.41 is the ratio the `drivers` report uses, fitted on tool-result growth. The conventional 0.25 for English prose is not used. One ratio is used
-for all prompt parts. A rest that comes out negative means the estimates
-overshoot the measured prompt for that group, which is a sign to test `--ratio`.
-Skill shares are estimates, not exact figures.
+Method: 0.41 is the ratio the `drivers` report uses, fitted on tool-result growth. The conventional
+0.25 for English prose is not used. One ratio is used for all prompt parts.
+
+If the estimated parts add up to more than the measured prompt, they are scaled down in proportion
+so that the rest is never negative. The report counts the sessions it scaled as `coverage.scaled`
+and says so in its text. Many scaled sessions mean the ratio overshoots for those prompts, which is
+a sign to test `--ratio`. Skill shares are estimates, not exact figures.
 
 #### Scenario: Estimates are labelled
 

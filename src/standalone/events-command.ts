@@ -130,6 +130,7 @@ function toolOf(call: SessionToolCall): EventTool {
     message: call.message ?? "",
     tool: call.tool,
     label: call.label,
+    ...(call.check === undefined ? {} : { check: call.check }),
     agent: call.agent ?? "",
     at: call.at,
     ms: unfinished ? null : call.ms,
@@ -140,6 +141,8 @@ function toolOf(call: SessionToolCall): EventTool {
     ...(call.path === undefined ? {} : { path: call.path }),
     ...(call.changedLines === undefined ? {} : { changedLines: call.changedLines }),
     ...(call.inputChars === undefined ? {} : { inputChars: call.inputChars }),
+    resultChars: call.chars,
+    ...(call.spilled === true ? { spilled: true } : {}),
     ...(call.error === undefined ? {} : { error: call.error }),
   }
 }

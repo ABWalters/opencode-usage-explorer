@@ -138,7 +138,9 @@ slices. The version 1 fields keep their names and meaning. The report adds
 `syncedAt`, the ISO 8601 time of the last refresh or null, which is an additive
 field and does not change the version. Dates and names are strings, tokens are non-negative integers, and USD
 values are numbers. The report also adds `unpriced` to `totals` and to each group, and a top-level
-`compaction` block (see `usage.cli-compactions`); both are additive and keep the version.
+`compaction` block (see `usage.cli-compactions`); both are additive and keep the version. The
+report also adds `requests`, the usable requests of each group and of the totals, and the text
+table gains a Requests column. Both are additive and keep the version.
 
 #### Scenario: JSON contract and totals
 
@@ -188,16 +190,37 @@ unchanged.
 ### Requirement: Price a route as another model `usage.cli-price-as`
 
 With `--api-pricing`, `usage --price-as provider/model=provider/model[,…]` SHALL price each named
-route at the list rates of the target model, where a route is `provider/model` on an eligible
-route (`openai` or `claude-agent`). A matching route counts as priced, whatever its credential, so
-a route the estimate cannot price on its own (for example `claude-agent`) can get an estimate. The
-estimate is a **list-price equivalent**, not an invoice, and the output says so: the text prints a
-note, and the JSON names the pairs under `apiPricing.priceAs` as `{from, to}`. Both sides must be
-`provider/model`. The target SHALL be an `openai/…` model: the rate catalogue holds list rates for
-OpenAI models only, so any other target exits 2 before any read. A source route with no request in
-the period SHALL exit 2 too, since a silent no-op would hide a mistyped route. `--price-as` without
-`--api-pricing` SHALL exit 2 before any read. No mapping is built in: the repository ships no
-personal route.
+route at the list rates of the target model. Both sides are `provider/model`, and every rate is keyed
+by its provider and model, so the same model name on two providers never shares a rate. A route is
+`provider/model` on an eligible route (`openai` or `claude-agent`), and a matching route counts as
+priced whatever its credential. The estimate is a **list-price equivalent**, not an invoice, and the
+output says so: the text prints a note, and the JSON names the pairs under `apiPricing.priceAs` as
+`{from, to}`. The text note also says that Anthropic cache writes use the 5-minute rate, when a
+target is Anthropic, because OpenCode does not record a write's lifetime.
+
+`sessions` and `session` take the same `--price-as` pairs, with the same checks and errors.
+
+Errors, each before any estimate is printed, all exit 2:
+
+- The target's provider is not a models.dev provider ID (lowercase letters, digits and hyphens); the
+  check runs before any read.
+- The target's provider is a models.dev 404 and has no cached rates. The message names the provider.
+  A target whose provider has cached rates is priced from the cache even when models.dev now returns 404. The cache is then marked stale.
+- A source route has no request in the period. A silent no-op would hide a mistyped route.
+- `--price-as` is given without `--api-pricing`.
+
+Without `--price-as`, a provider that models.dev lists no catalog for is never an error. Its routes
+are unpriced, as the estimate of any other unknown route is.
+
+A provider's catalog is read once a day from its own models.dev shard, and only when a route needs
+it. If a shard cannot be read now (a network error, or a shard that does not match its expected
+shape), only the routes that need that provider are unpriced. The other routes still get their
+estimate, and `apiPricing.status` stays `available` while any route is priced. The JSON carries
+`unavailable` only when no route could be priced for that reason. An OpenAI request whose message
+records no credential is an unknown route, as are the claude-agent requests when no pair names them;
+naming its model as its own target (`openai/M=openai/M`) prices those requests at that model's list
+rates. No mapping is built in: the repository ships no personal route. The database is OpenCode's
+own: `OPENCODE_DB` names it when `--database` is not given, and `--database` wins over it.
 
 #### Scenario: A claude-agent route
 
@@ -298,6 +321,12 @@ JSON and under the table in text. Other sorts never print it.
 could be priced) and for the whole period in the totals. Each tree also has `apiCoverage` (`priced`, `unpriced`, `unknownRoute` counts), and a figure that leaves out a request is marked partial in text. It follows the same rules as
 `usage.cli-pricing-json`.
 
+With `--api-pricing --sort cost`, the trees rank by recorded USD plus their API-price estimate, largest
+first. The two figures never count the same request: the estimate prices only requests whose recorded
+cost is zero, and a zero recorded cost adds nothing to the recorded USD. So the sum counts each request
+at most once. The sum is a ranking key, not a cost: the printed figures stay separate. The header names
+the basis as `recorded cost + API-price estimate`.
+
 A recorded cost of 0 on a request that used tokens is unknown, not free. Any group that holds
 one shows a dash in text, not `$0.00`. JSON keeps the number and the `unpriced` count.
 
@@ -352,6 +381,32 @@ first request to the last thing the tree did or waited for.
 writes, rounded) and `peakPrompt` (the largest prompt). `delegations` counts the subagent calls
 each agent made, and `resumes` counts those that ran a child session an earlier call had already
 run.
+
+### Requirement: Session time is real time `usage.cli-session-wall`
+
+Busy, tool and wall time, the start and end, and the timeline of a tree SHALL be clipped to the
+period. Time before the period's start, or after its end, is not counted, and a timeline entry outside
+the period is left out. A zero-length instant, such as a user turn or a zero-length request, stays
+inside the window. A clipped span with no length is dropped.
+
+A request is stale when it runs over two hours and has no tokens, or ends `error`. A call is stale
+when it runs over two hours, did not end `ok`, and reported no exit status. A call that reported an
+exit status is real time, however long it ran. Stale runs count no busy time and do not set the first
+or last request. Their tokens and cost stay in the totals.
+
+`session <id> --api-pricing` prices the whole tree: every request of the tree in the period, on the
+credential routes, with `--price-as` applied. Its JSON carries `apiPricing` and the `priceAs` pairs,
+as `usage` does. `--api-pricing` cannot be combined with `--timeline`, and that exits 2.
+
+#### Scenario: A failed long command
+
+- **GIVEN** a shell call that ran 42 hours, ended `error`, and reported exit status 1
+- **THEN** its 42 hours count as tool run time
+
+#### Scenario: A stale request
+
+- **GIVEN** a request that runs for three hours and has no tokens
+- **THEN** it counts no busy time, and its tokens and cost stay in the totals
 
 ### Requirement: CLI session timeline `usage.cli-session-timeline`
 

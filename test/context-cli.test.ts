@@ -29,6 +29,7 @@ type ContextJson = {
       compacted: number
       noRecord: number
       withoutSkillList: number
+      scaled: number
     }
     measured: number | null
   }>
@@ -173,6 +174,7 @@ describe("starting-context command", () => {
       compacted: 1,
       noRecord: 1,
       withoutSkillList: 1,
+      scaled: 0,
     })
     // Measured starts of 33,000, 4,500, 20,000 and 10,000: the median is the mean of the middle two.
     expect(all?.measured).toBe(15_000)

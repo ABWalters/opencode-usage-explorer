@@ -1,3 +1,4 @@
+import { PROVIDER_ID } from "../shared/provider-id.ts"
 import { UsageArgumentError } from "./period.ts"
 import { parseVs } from "./compare-period.ts"
 import type { Vs } from "./compare-period.ts"
@@ -37,8 +38,18 @@ const USAGE_FLAGS: ReadonlySet<string> = new Set([
   "--price-as",
   "--vs",
 ])
-const SESSIONS_FLAGS: ReadonlySet<string> = new Set([...PERIOD_FLAGS, "--sort", "--api-pricing"])
-const SESSION_FLAGS: ReadonlySet<string> = new Set([...PERIOD_FLAGS, "--timeline"])
+const SESSIONS_FLAGS: ReadonlySet<string> = new Set([
+  ...PERIOD_FLAGS,
+  "--sort",
+  "--api-pricing",
+  "--price-as",
+])
+const SESSION_FLAGS: ReadonlySet<string> = new Set([
+  ...PERIOD_FLAGS,
+  "--timeline",
+  "--api-pricing",
+  "--price-as",
+])
 
 const isGrouping = (value: string): value is UsageGroupBy =>
   USAGE_GROUPINGS.some((name) => name === value)
@@ -115,14 +126,35 @@ export function parsePriceAs(value: string | undefined): Array<string> {
         "--price-as takes provider/model=provider/model pairs, separated by commas.",
       )
     }
-    // Only OpenAI models have list rates in the catalogue, so only an OpenAI target can be priced.
-    if (!to.startsWith("openai/")) {
+    // The target's provider is read from models.dev, so it must be a provider ID.
+    if (!PROVIDER_ID.test(to.split("/")[0] ?? "")) {
       throw new UsageArgumentError(
-        `--price-as target ${to} is not an OpenAI model; list rates are known only for openai/… models.`,
+        `--price-as target ${to} names a provider that models.dev does not use; use its provider ID, such as anthropic or openai.`,
       )
     }
   }
   return pairs
+}
+
+/**
+ * The API-price options every report shares: the estimate is a live read, so it cannot run with
+ * `--no-sync`, and `--price-as` changes only the estimate, so it needs `--api-pricing`.
+ */
+function apiPricingOf(
+  flags: Flags,
+  options: ReportOptions,
+): { apiPricing: boolean; priceAs: Array<string> } {
+  const apiPricing = flags.has("--api-pricing")
+  if (options.noSync && apiPricing) {
+    throw new UsageArgumentError(
+      "--no-sync cannot be combined with --api-pricing: the estimate is always read live from OpenCode's database.",
+    )
+  }
+  const priceAs = parsePriceAs(text(flags, "--price-as"))
+  if (priceAs.length > 0 && !apiPricing) {
+    throw new UsageArgumentError("--price-as needs --api-pricing: it only changes the estimate.")
+  }
+  return { apiPricing, priceAs }
 }
 
 /**
@@ -142,16 +174,7 @@ export function parseUsageArgs(args: Array<string>): UsageArgs {
       "--limit applies to text output. JSON always lists every group, so drop --limit or --json.",
     )
   }
-  const apiPricing = flags.has("--api-pricing")
-  if (options.noSync && apiPricing) {
-    throw new UsageArgumentError(
-      "--no-sync cannot be combined with --api-pricing: the estimate is always read live from OpenCode's database.",
-    )
-  }
-  const priceAs = parsePriceAs(text(flags, "--price-as"))
-  if (priceAs.length > 0 && !apiPricing) {
-    throw new UsageArgumentError("--price-as needs --api-pricing: it only changes the estimate.")
-  }
+  const { apiPricing, priceAs } = apiPricingOf(flags, options)
   const vs = parseVs(text(flags, "--vs"))
   if (vs !== undefined && TIME_GROUPINGS.some((name) => name === by)) {
     throw new UsageArgumentError(
@@ -168,7 +191,13 @@ export function parseUsageArgs(args: Array<string>): UsageArgs {
   }
 }
 
-type SessionsArgs = ReportOptions & { sort: SessionSort; limit: number; apiPricing: boolean }
+type SessionsArgs = ReportOptions & {
+  sort: SessionSort
+  limit: number
+  apiPricing: boolean
+  /** The `--price-as` pairs, as `usage` takes them; empty when not given. */
+  priceAs: Array<string>
+}
 
 export function parseSessionsArgs(args: Array<string>): SessionsArgs {
   const flags = scan(args, SESSIONS_FLAGS)
@@ -177,16 +206,18 @@ export function parseSessionsArgs(args: Array<string>): SessionsArgs {
     throw new UsageArgumentError(`--sort must be one of ${SESSION_SORTS.join(", ")}.`)
   }
   const options = reportOptions(flags, false)
-  const apiPricing = flags.has("--api-pricing")
-  if (options.noSync && apiPricing) {
-    throw new UsageArgumentError(
-      "--no-sync cannot be combined with --api-pricing: the estimate is always read live from OpenCode's database.",
-    )
-  }
-  return { ...options, sort, apiPricing, limit: options.limit ?? DEFAULT_LIMIT }
+  const { apiPricing, priceAs } = apiPricingOf(flags, options)
+  return { ...options, sort, apiPricing, priceAs, limit: options.limit ?? DEFAULT_LIMIT }
 }
 
-export type SessionArgs = ReportOptions & { id: string; limit: number; timeline: boolean }
+export type SessionArgs = ReportOptions & {
+  id: string
+  limit: number
+  timeline: boolean
+  apiPricing: boolean
+  /** The `--price-as` pairs, as `usage` takes them; empty when not given. */
+  priceAs: Array<string>
+}
 
 /**
  * `session <id>` takes one session ID first. Its period defaults to the whole history, and it
@@ -201,10 +232,17 @@ export function parseSessionArgs(args: Array<string>): SessionArgs {
   }
   const flags = scan(rest, SESSION_FLAGS)
   const options = reportOptions(flags, true)
+  const { apiPricing, priceAs } = apiPricingOf(flags, options)
+  const timeline = flags.has("--timeline")
+  if (timeline && apiPricing) {
+    throw new UsageArgumentError("--api-pricing applies to the tree report, not to --timeline.")
+  }
   return {
     ...options,
     id,
     limit: options.limit ?? Number.POSITIVE_INFINITY,
-    timeline: flags.has("--timeline"),
+    timeline,
+    apiPricing,
+    priceAs,
   }
 }

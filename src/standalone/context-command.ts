@@ -208,6 +208,11 @@ function notesFor(view: View): Array<string> {
       `${all.withoutSkillList.toLocaleString()} estimated sessions have no skill list (including those with no record); it counts as 0.`,
     )
   }
+  if (all.scaled > 0) {
+    notes.push(
+      `${all.scaled.toLocaleString()} estimated sessions had estimated parts larger than the measured prompt at ${report.ratio} tokens per character; those parts are scaled down to fit it, so the ratio is too high for their text.`,
+    )
+  }
   return notes
 }
 

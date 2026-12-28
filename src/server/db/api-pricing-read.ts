@@ -6,7 +6,10 @@ import { QUARTER } from "../../shared/time.ts"
 import { COUNTED_FROM, COUNTED_WHERE, tokenCount } from "./usage-sql.ts"
 import type { Range } from "./usage-sql.ts"
 
-/** A recorded model id, its rates, and the factor a Fast mode variant applies to them. */
+/**
+ * A provider-qualified model id (`provider/model`), its rates, and the factor a Fast mode variant
+ * applies to them.
+ */
 export type ApiPricingModel = { id: string; pricing?: PricingObject | null; multiplier?: number }
 export type ApiPricingScope =
   | { range: Range; focus?: ApiPricingFocus; excludeTemp?: boolean }
@@ -48,6 +51,8 @@ type UsageRow = {
 }
 
 const marksOf = (values: Array<unknown>) => values.map(() => "?").join(",")
+/** A model's rate key: its provider and model ID, so two providers' models never share one. */
+export const qualified = (provider: string, model: string) => `${provider}/${model}`
 const tokensOf = (row: UsageRow) => ({
   input: row.input,
   output: row.output,
@@ -57,24 +62,16 @@ const tokensOf = (row: UsageRow) => ({
 })
 
 /**
- * The `provider/model=target` pairs of a request as a map from each source route to the model ID
- * whose list rates price it. A pair without `=` is ignored.
+ * The `provider/model=provider/model` pairs of a request as a map from each source route, as
+ * `provider/model`, to its target, as `provider/model`, whose list rates price it. Every id is
+ * provider-qualified, so two providers' models with the same name never share a rate. A pair
+ * without `=` is ignored.
  */
 export function priceAsMap(pairs: Array<string> | undefined): Map<string, string> {
   return new Map(
     (pairs ?? []).flatMap((pair) => {
       const at = pair.indexOf("=")
-      return at > 0
-        ? [
-            [
-              pair.slice(0, at),
-              pair
-                .slice(at + 1)
-                .split("/")
-                .pop() ?? "",
-            ],
-          ]
-        : []
+      return at > 0 ? [[pair.slice(0, at), pair.slice(at + 1)]] : []
     }),
   )
 }
@@ -92,7 +89,7 @@ export function readApiPricing(
   const byId = new Map(models.map((model) => [model.id, model]))
   const grouped = new Map<string, ApiPricingGroup>()
   readRows(db, scope, (source) => {
-    const target = priceAs.get(`${source.provider}/${source.model}`)
+    const target = priceAs.get(qualified(source.provider, source.model))
     const row: UsageRow = target === undefined ? source : { ...source, route: "subscription" }
     const key = `${Math.floor(row.time / QUARTER)}\u0000${row.provider}\u0000${row.model}\u0000${row.agent}`
     let group = grouped.get(key)
@@ -113,7 +110,7 @@ export function readApiPricing(
     if (row.route === "unknown") {
       group.unknownRoute++
     } else if (row.route === "subscription") {
-      const model = byId.get(target ?? row.model)
+      const model = byId.get(target ?? qualified(row.provider, row.model))
       const amount = estimateApiCost(tokensOf(row), model?.pricing, model?.multiplier)
       if (amount === undefined) {
         group.unpriced++

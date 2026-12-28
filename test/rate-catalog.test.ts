@@ -266,6 +266,33 @@ describe("OpenAI provider rate cache", () => {
     expect(calls).toBe(2)
   })
 
+  test("a 404 from models.dev keeps cached rates; only an uncached provider is missing", async () => {
+    const cacheDir = join(dir, "delisted")
+    let time = T0
+    let listed = true
+    const catalog = createRateCatalog({
+      cacheDir,
+      now: () => time,
+      fetch: (async () =>
+        listed
+          ? reply({ id: "openai", models: { present: { id: "present", cost: rate(5) } } })
+          : reply(undefined, 404)) as unknown as typeof fetch,
+    })
+    await catalog.get(["present"])
+    listed = false
+    time = T0 + 30 * 24 * 60 * 60 * 1000
+    const cached = await catalog.get(["present"])
+    expect(cached).toMatchObject({ available: true, models: { present: rate(5) } })
+    expect(cached.missing).toBeUndefined()
+
+    const uncached = createRateCatalog({
+      cacheDir: join(dir, "delisted-empty"),
+      now: () => T0,
+      fetch: (async () => reply(undefined, 404)) as unknown as typeof fetch,
+    })
+    expect(await uncached.get(["present"])).toMatchObject({ available: false, missing: true })
+  })
+
   test("persists warm positive and negative additions for reopen", async () => {
     const cacheDir = join(dir, "warm-reopen")
     let calls = 0

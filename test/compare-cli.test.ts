@@ -365,3 +365,25 @@ describe("the comparison rule", () => {
     expect(section.rows[2]?.metrics.n).toEqual({ a: 0, b: 4, change: -4, percent: -100 })
   })
 })
+
+describe("usage --vs: requests", () => {
+  // covers: compare.rows
+  test("requests are compared alongside tokens in the totals and the groups", async () => {
+    const { env, source } = usageFixture()
+    const out = await executeUsage(
+      ["--by", "model", ...ENV_ARGS, "--vs", OLD_DAY, "--json", "--database", source],
+      NOW,
+      env,
+    )
+    const report = json<WithCompare>(out.stdout)
+    const totals = sectionOf(report, "totals").rows[0]?.metrics.requests
+    expect(totals?.a).toBeGreaterThan(0)
+    expect(typeof totals?.b).toBe("number")
+    const text = await executeUsage(
+      ["--by", "model", ...ENV_ARGS, "--vs", OLD_DAY, "--database", source],
+      NOW,
+      env,
+    )
+    expect(text.stdout).toContain("Requests")
+  })
+})

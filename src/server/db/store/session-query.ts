@@ -20,7 +20,7 @@ export type MemberRequest = {
  * One counted request of a session, usable or not: an interrupted one still ran. Fork copies are
  * not counted, so they never appear here. `tokens` is 0 for a request without a token count.
  */
-export type MemberWork = MemberRequest & { usable: number }
+export type MemberWork = MemberRequest & { usable: number; finish: string }
 
 /** One notice that the session timeline shows: a user turn, a child's result, or a compaction. */
 export type MemberEvent = {
@@ -69,7 +69,7 @@ export function memberWork(db: Database, ids: Array<string>, window: Window): Ar
   }
   return db
     .query(
-      `SELECT r.session_id, r.started, r.ended, r.agent, r.provider, r.model, r.usable,
+      `SELECT r.session_id, r.started, r.ended, r.agent, r.provider, r.model, r.usable, r.finish,
         r.input + r.output + r.reasoning + r.cache_read + r.cache_write AS tokens,
         r.input + r.cache_read + r.cache_write AS prompt, r.cost
       FROM requests r

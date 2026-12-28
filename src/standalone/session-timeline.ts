@@ -2,6 +2,7 @@ import { UNKNOWN_AGENT } from "../model/agent-key.ts"
 import { elapsed, fmtMs } from "../model/duration.ts"
 import { modelKey } from "../model/model-key.ts"
 import { timelineOf } from "../model/session-timeline.ts"
+import { clipInterval, isStaleRequest } from "../model/tree-wall.ts"
 import type {
   TimelineEntry,
   TimelineEvent,
@@ -13,6 +14,7 @@ import type { SessionToolCall } from "../server/db/readers/tool-time.ts"
 import type { MemberEvent, MemberWork } from "../server/db/store/session-query.ts"
 import type { TreeView } from "./session-members.ts"
 import { syncedText } from "./sessions-command.ts"
+import { windowedTools } from "./tree-activity.ts"
 import { liveTitles } from "./store-read.ts"
 import { compactionCostText, formatRecordedOrDash } from "./usd.ts"
 
@@ -22,54 +24,78 @@ const TIMELINE_SCHEMA_VERSION = 1
 const isTimelineKind = (kind: string): kind is TimelineEvent["kind"] =>
   kind === "user" || kind === "subagent" || kind === "compaction"
 
-/** Store and source rows as the timeline model reads them: times, names, tokens and costs only. */
+/**
+ * Store and source rows as the timeline model reads them, clipped to the period: times, names,
+ * tokens and costs only. A stale request is left out, and a call that did not finish cleanly has
+ * no run time, so it shows as unfinished.
+ */
 function timelineInputs(
   work: Array<MemberWork>,
   events: Array<MemberEvent>,
   calls: Array<SessionToolCall>,
+  window: { from: number; to: number },
 ) {
-  const requests: Array<TimelineRequest> = work.map((r) => ({
-    session: r.session_id,
-    at: r.started,
-    ended: r.ended,
-    agent: r.agent === "" ? UNKNOWN_AGENT : r.agent,
-    model: modelKey(r.provider ?? "", r.model ?? ""),
-    tokens: r.tokens,
-    recordedUsd: r.cost,
-  }))
-  const timelineEvents: Array<TimelineEvent> = events.flatMap((e) =>
-    isTimelineKind(e.kind)
-      ? [
+  const requests: Array<TimelineRequest> = work.flatMap((r) => {
+    const stale = isStaleRequest({ ms: r.ended - r.started, tokens: r.tokens, finish: r.finish })
+    const span = stale ? null : clipInterval({ start: r.started, end: r.ended }, window)
+    return span === null
+      ? []
+      : [
+          {
+            session: r.session_id,
+            at: span.start,
+            ended: span.end,
+            agent: r.agent === "" ? UNKNOWN_AGENT : r.agent,
+            model: modelKey(r.provider ?? "", r.model ?? ""),
+            tokens: r.tokens,
+            recordedUsd: r.cost,
+          },
+        ]
+  })
+  const timelineEvents: Array<TimelineEvent> = events.flatMap((e) => {
+    if (!isTimelineKind(e.kind)) {
+      return []
+    }
+    const span = clipInterval({ start: e.created, end: e.ended }, window)
+    return span === null
+      ? []
+      : [
           {
             session: e.session_id,
             kind: e.kind,
-            at: e.created,
-            ended: e.ended,
+            at: span.start,
+            ended: span.end,
             tokens: e.tokens,
             recordedUsd: e.cost,
           },
         ]
-      : [],
-  )
-  const tools: Array<TimelineTool> = calls.map((c) => ({
-    session: c.session,
-    tool: c.tool,
-    at: c.at,
-    ms: c.unfinished ? null : c.ms,
-    status: c.unfinished ? "unfinished" : c.status,
-  }))
+  })
+  const windowed = windowedTools(calls, window)
+  const tools: Array<TimelineTool> = calls.map((c, k) => {
+    const run = windowed[k]
+    return {
+      session: c.session,
+      tool: c.tool,
+      at: run?.at ?? c.at,
+      ms: run?.ms ?? null,
+      status: run?.ms === null ? "unfinished" : c.status,
+    }
+  })
   return { requests, events: timelineEvents, tools }
 }
 
-/** Entries for the tree, with a child session's turns left out (see the timeline model). */
+/**
+ * Entries for the tree, with a child session's turns left out (see the timeline model). Times are
+ * clipped to the tree's period.
+ */
 export function timelineEntries(
-  view: Pick<TreeView, "members">,
+  view: Pick<TreeView, "members" | "period">,
   work: Array<MemberWork>,
   events: Array<MemberEvent>,
   calls: Array<SessionToolCall>,
 ): Array<TimelineEntry> {
   const children = new Set(view.members.filter((m) => m.parentId !== null).map((m) => m.id))
-  const inputs = timelineInputs(work, events, calls)
+  const inputs = timelineInputs(work, events, calls, { from: view.period.from, to: view.period.to })
   return timelineOf(inputs.requests, inputs.events, inputs.tools, {
     isChild: (session) => children.has(session),
   })

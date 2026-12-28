@@ -1,5 +1,15 @@
 import { describe, expect, test } from "bun:test"
-import { lengthOf, questionSpans, toolSpans, wallSplit, workSpans } from "../src/model/tree-wall.ts"
+import {
+  isStaleCall,
+  isStaleRequest,
+  lengthOf,
+  questionSpans,
+  toolSpans,
+  wallSplit,
+  workSpans,
+} from "../src/model/tree-wall.ts"
+
+const HOUR_MS = 60 * 60 * 1000
 
 describe("wall time: spans of a session tree", () => {
   // covers: session.wall-split
@@ -82,5 +92,22 @@ describe("wall time: spans of a session tree", () => {
     ]
     expect(workSpans([], [], tools)).toEqual([{ start: 10, end: 60 }])
     expect(toolSpans(tools)).toEqual([])
+  })
+})
+
+describe("stale runs: a run over two hours that never finished is not real time", () => {
+  // covers: session.wall-split
+  test("a request is stale only when it has no tokens or ended in error", () => {
+    expect(isStaleRequest({ ms: 3 * HOUR_MS, tokens: 0, finish: "stop" })).toBe(true)
+    expect(isStaleRequest({ ms: 3 * HOUR_MS, tokens: 10, finish: "error" })).toBe(true)
+    expect(isStaleRequest({ ms: 3 * HOUR_MS, tokens: 10, finish: "stop" })).toBe(false)
+    expect(isStaleRequest({ ms: HOUR_MS, tokens: 0, finish: "error" })).toBe(false)
+  })
+
+  // covers: session.wall-split
+  test("a long call that reported an exit status is real time, not stale", () => {
+    expect(isStaleCall({ ms: 42 * HOUR_MS, status: "error", exit: 1 })).toBe(false)
+    expect(isStaleCall({ ms: 42 * HOUR_MS, status: "error" })).toBe(true)
+    expect(isStaleCall({ ms: 42 * HOUR_MS, status: "ok" })).toBe(false)
   })
 })

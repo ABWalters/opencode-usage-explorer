@@ -30,10 +30,11 @@ type Report = {
   schemaVersion: number
   groupBy: string
   period: { from: string; to: string; timeZone: string; kind: string }
-  totals: { tokens: number; recordedUsd: number; unpriced: number }
+  totals: { requests: number; tokens: number; recordedUsd: number; unpriced: number }
   groups: Array<{
     key: string
     name: string
+    requests: number
     tokens: number
     tokenTypes: {
       input: number
@@ -76,6 +77,7 @@ describe("usage answers from the store", () => {
     expect(report.groups[0]).toEqual({
       key: "openai/gpt",
       name: "openai/gpt",
+      requests: 2,
       tokens: 9420,
       tokenTypes: { input: 9400, output: 20, reasoning: 0, cacheRead: 0, cacheWrite: 0 },
       recordedUsd: expect.any(Number),
@@ -84,14 +86,41 @@ describe("usage answers from the store", () => {
     expect(report.syncedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/)
   })
 
+  // covers: usage.cli-command
+  test("OPENCODE_DB names the database when --database is not given; --database wins", async () => {
+    // The CLI reads OPENCODE_DB from the process environment, so the test sets and restores it.
+    const { env, source } = fixture()
+    const before = process.env.OPENCODE_DB
+    try {
+      process.env.OPENCODE_DB = source
+      const byEnv = json<Report>((await run(["--by", "agent", "--json"], env)).stdout)
+      const byFlag = json<Report>(
+        (await run(["--by", "agent", "--json", "--database", source], env)).stdout,
+      )
+      expect(byEnv.totals).toEqual(byFlag.totals)
+      expect(byEnv.groups).toEqual(byFlag.groups)
+      process.env.OPENCODE_DB = "/no/such/opencode.db"
+      const flagWins = json<Report>(
+        (await run(["--by", "agent", "--json", "--database", source], env)).stdout,
+      )
+      expect(flagWins.totals).toEqual(byFlag.totals)
+    } finally {
+      if (before === undefined) {
+        delete process.env.OPENCODE_DB
+      } else {
+        process.env.OPENCODE_DB = before
+      }
+    }
+  })
+
   // covers: usage.cli-report-text
   test("text names the grouping, the period and zone, and the totals", async () => {
     const { env, source } = fixture()
     const { stdout } = await run(["--by", "agent", "--database", source], env)
     expect(stdout).toContain("Usage by agent · 2026-12-13 – 2026-12-20 · ")
     expect(stdout).toContain("Tokens: 13,880 · Recorded USD: $0.885")
-    expect(stdout).toContain("build\t13,460")
-    expect(stdout).toContain("explore\t420")
+    expect(stdout).toContain("build\t4\t13,460")
+    expect(stdout).toContain("explore\t1\t420")
   })
 
   // covers: usage.cli-report-text
@@ -109,7 +138,7 @@ describe("usage answers from the store", () => {
     })
     db.close()
     const { stdout } = await run(["--by", "model", "--database", source], env)
-    expect(stdout).toContain("openai/mini\t1\t$1e-9")
+    expect(stdout).toContain("openai/mini\t1\t1\t$1e-9")
   })
 
   // covers: usage.cli-period, usage.cli-any-range
@@ -150,6 +179,7 @@ describe("usage answers from the store", () => {
       {
         key: "2026-12-19",
         name: "2026-12-19",
+        requests: 5,
         tokens: 13_880,
         tokenTypes: { input: 11_210, output: 170, reasoning: 0, cacheRead: 2000, cacheWrite: 500 },
         recordedUsd: expect.any(Number),
@@ -210,7 +240,7 @@ describe("usage answers from the store", () => {
     const { env, source } = fixture()
     const text = (await run(["--by", "tree", "--limit", "1", "--database", source], env)).stdout
     expect(text).toContain("Note: Showing 1 of 3 groups. Use --limit to see more.")
-    expect(text).toContain("title of beta\t9,000")
+    expect(text).toContain("title of beta\t1\t9,000")
     expect(text).not.toContain("title of root")
     const report = json<Report>(
       (await run(["--by", "tree", "--json", "--database", source], env)).stdout,
@@ -223,7 +253,7 @@ describe("usage answers from the store", () => {
     const report = json<Report>(
       (await run(["--last", "1d", "--json", "--database", source], env, NOW + 400 * DAY)).stdout,
     )
-    expect(report.totals).toEqual({ tokens: 0, recordedUsd: 0, unpriced: 0 })
+    expect(report.totals).toEqual({ requests: 0, tokens: 0, recordedUsd: 0, unpriced: 0 })
     expect(report.groups).toEqual([])
     const text = (await run(["--last", "1d", "--database", source], env, NOW + 400 * DAY)).stdout
     expect(text).toContain("Note: No requests in this period.")

@@ -11,6 +11,7 @@ import type { CompactionSum, TreeSum } from "../model/usage-groups.ts"
 import { elapsed } from "../model/duration.ts"
 import { localTimeAt } from "../model/zone.ts"
 import type { ResolvedPeriod } from "./period.ts"
+import { assertPriceAsMatched, priceAsJson, priceAsNote, unmatchedPriceAs } from "./price-as.ts"
 import {
   inSnapshot,
   liveTitles,
@@ -109,6 +110,7 @@ export async function executeSessions(
     work: Array<MemberWork>
     events: Array<MemberEvent>
     excludedTemp: number
+    unmatchedPriceAs: Array<string>
   }
   try {
     snapshot = inSnapshot(store, () => {
@@ -137,27 +139,40 @@ export async function executeSessions(
         excludedTemp: parsed.includeTemp
           ? 0
           : excludedTempSessions(store, { from: period.from, to: period.to }),
+        unmatchedPriceAs: unmatchedPriceAs(store, parsed.priceAs, period),
       }
     })
   } finally {
     store.close()
   }
+  assertPriceAsMatched(snapshot.unmatchedPriceAs)
   const { period } = snapshot
   const range = { from: period.from, to: period.to }
   const calls = liveToolCalls(config.path, [...snapshot.rootBySession.keys()], range)
-  const rows = treeRows(snapshot, calls)
-  const trees = sortTrees(rows, parsed.sort)
+  const rows = treeRows(snapshot, calls, range)
+  // A cost sort with `--api-pricing` ranks by recorded cost plus the estimate, so every tree is
+  // priced first. Other sorts only need the printed rows.
+  const byEstimate = parsed.apiPricing && parsed.sort === "cost"
+  const ranked = byEstimate ? rows : sortTrees(rows, parsed.sort)
+  const estimates = parsed.apiPricing
+    ? await estimateTrees(
+        config,
+        deps,
+        byEstimate ? rows : ranked.slice(0, parsed.limit),
+        range,
+        !parsed.includeTemp,
+        parsed.priceAs,
+      )
+    : undefined
+  const trees = byEstimate && estimates ? sortByEstimate(rows, estimates.byRoot) : ranked
   const shown = trees.slice(0, parsed.limit)
   const titles = liveTitles(
     config.path,
     shown.map((tree) => tree.root),
   )
   const totals = totalsOfTrees(trees)
-  const estimates = parsed.apiPricing
-    ? await estimateTrees(config, deps, shown, range, !parsed.includeTemp)
-    : undefined
-  // Only a cost sort is judged by recorded cost, so only it can be meaningless.
-  const notes = [parsed.sort === "cost" ? costSortWarning(trees) : undefined].filter(
+  // Only a cost sort by recorded cost is judged by it, so only that sort can be meaningless.
+  const notes = [parsed.sort === "cost" && !byEstimate ? costSortWarning(trees) : undefined].filter(
     (note): note is string => note !== undefined,
   )
   const syncedAt = snapshot.syncedAt === null ? null : new Date(snapshot.syncedAt).toISOString()
@@ -200,13 +215,14 @@ export async function executeSessions(
         toolMs: tree.toolRunMs,
         ...(estimates ? treeEstimateJson(estimates.byRoot.get(tree.root)) : {}),
       })),
+      ...(parsed.priceAs.length > 0 ? { priceAs: priceAsJson(parsed.priceAs) } : {}),
       notes,
       truncated,
     }
     return { stdout: `${JSON.stringify(report)}\n`, exitCode: 0 }
   }
   const lines = [
-    `Session trees by ${parsed.sort} · ${period.fromDate} – ${period.toDate} · ${period.timeZone} · ${syncedText(syncedAt)}`,
+    `Session trees by ${byEstimate ? "recorded cost + API-price estimate" : parsed.sort} · ${period.fromDate} – ${period.toDate} · ${period.timeZone} · ${syncedText(syncedAt)}`,
     `Trees ${totals.trees.toLocaleString()} · Requests ${totals.requests.toLocaleString()} · Tokens ${totals.tokens.toLocaleString()} · Recorded USD: ${formatRecordedOrDash(totals.recordedUsd, totals.unpriced)} · Re-sent ${totals.resentTokens.toLocaleString()} tokens`,
     "",
     [
@@ -254,6 +270,10 @@ export async function executeSessions(
   if (estimates) {
     lines.push(`API-price estimate: ${estimateText(estimates.total)} for the whole period`)
   }
+  const note = estimates ? priceAsNote(parsed.priceAs) : undefined
+  if (note !== undefined) {
+    lines.push(note)
+  }
   if (snapshot.excludedTemp > 0) {
     lines.push(
       "",
@@ -278,7 +298,22 @@ export async function executeSessions(
   return { stdout: `${lines.join("\n")}\n`, exitCode: 0 }
 }
 
-/** The trees with their activity: each tree's rows and calls, grouped by its root. */
+/**
+ * The trees ranked by recorded cost plus their API-price estimate, largest first. The estimate
+ * prices only requests with a zero recorded cost, so the two figures never count one request twice.
+ * Ties go to tokens, then to the root ID.
+ */
+function sortByEstimate(trees: Array<TreeRow>, byRoot: Map<string, ApiEstimate>): Array<TreeRow> {
+  const total = (tree: TreeRow) => tree.cost + (byRoot.get(tree.root)?.usd ?? 0)
+  return [...trees].sort(
+    (a, b) =>
+      total(b) - total(a) ||
+      b.tokens - a.tokens ||
+      (a.root < b.root ? -1 : a.root > b.root ? 1 : 0),
+  )
+}
+
+/** The trees with their activity: each tree's rows and calls, grouped by its root, inside the period. */
 function treeRows(
   snapshot: {
     trees: Array<TreeSum>
@@ -287,6 +322,7 @@ function treeRows(
     events: Array<MemberEvent>
   },
   calls: Array<SessionToolCall>,
+  window: { from: number; to: number },
 ): Array<TreeRow> {
   const bucket = new Map<
     string,
@@ -308,30 +344,38 @@ function treeRows(
   }
   return snapshot.trees.map((tree) => {
     const own = bucket.get(tree.root)
-    return { ...tree, ...activityOf(own?.work ?? [], own?.events ?? [], own?.calls ?? []) }
+    return {
+      ...tree,
+      ...activityOf(own?.work ?? [], own?.events ?? [], own?.calls ?? [], window),
+    }
   })
 }
 
 /**
- * Estimates for the printed trees, and for the whole period, read in one reader. The config's own
- * pricing switch is on for these reads (see `withEstimator`).
+ * Estimates for the given trees, and for the whole period, read in one reader. The config's own
+ * pricing switch is on for these reads (see `withEstimator`). `--price-as` rides on each request.
  */
 async function estimateTrees(
   config: Config,
   deps: EstimateDeps,
-  shown: Array<TreeRow>,
+  trees: Array<TreeRow>,
   window: { from: number; to: number },
   excludeTemp: boolean,
+  priceAs: Array<string>,
 ): Promise<{ byRoot: Map<string, ApiEstimate>; total: ApiEstimate }> {
+  const priced = priceAs.length > 0 ? { priceAs } : {}
   return withEstimator(config, deps, async (estimate) => {
     const byRoot = new Map<string, ApiEstimate>()
-    for (const tree of shown) {
+    for (const tree of trees) {
       byRoot.set(
         tree.root,
-        await estimate({ scope: "session", rootId: tree.root, window, excludeTemp }),
+        await estimate({ scope: "session", rootId: tree.root, window, excludeTemp, ...priced }),
       )
     }
-    return { byRoot, total: await estimate({ scope: "range", window, excludeTemp }) }
+    return {
+      byRoot,
+      total: await estimate({ scope: "range", window, excludeTemp, ...priced }),
+    }
   })
 }
 

@@ -1,7 +1,8 @@
 import type { Database } from "bun:sqlite"
 import { clipLabel } from "../../../../model/tools/label.ts"
 import { redactSecrets } from "../../../../model/tools/redact.ts"
-import { SUBAGENT } from "../../../../model/tools/types.ts"
+import { checkOf } from "../../../../model/check-kind.ts"
+import { SHELL_TOOLS, SUBAGENT } from "../../../../model/tools/types.ts"
 import type { ToolStatus } from "../../../../wire/tools.ts"
 import type { ToolCallRow } from "../../../../model/tools/types.ts"
 import { toolCallsSql } from "../../usage-sql.ts"
@@ -44,7 +45,10 @@ type Raw = {
   child: unknown
   sub: unknown
   chars: number
+  spilled: number | null
   label: unknown
+  command: unknown
+  workdir: unknown
   inputLen: number | null
   agent: unknown
   path: unknown
@@ -55,6 +59,12 @@ type Raw = {
 /** A line count for a text value in SQL: 0 for null or empty, else one more than its newlines. */
 const lines = (expr: string) =>
   `CASE WHEN ${expr} IS NULL OR ${expr} = '' THEN 0 ELSE length(${expr}) - length(replace(${expr}, char(10), '')) + 1 END`
+
+/**
+ * The start of the header the tool-budget plugin puts on a shell result it saved to a file. The
+ * result the model saw is that header and the tail, so its `chars` are the tokens it cost.
+ */
+const SPILL_HEADER = "[output spilled:"
 
 const INPUT = (name: string) => `json_extract(t.value, '$.state.input.${name}')`
 
@@ -97,7 +107,11 @@ const SQL = `SELECT t.session AS session, t.agent AS agent,
   json_extract(t.value, '$.state.input.agent') AS sub,
   (SELECT coalesce(sum(length(json_extract(c.value, '$.text'))), 0)
     FROM json_each(t.value, '$.state.content') c) AS chars,
+  (SELECT coalesce(max(json_extract(c.value, '$.text') LIKE '${SPILL_HEADER}%'), 0)
+    FROM json_each(t.value, '$.state.content') c) AS spilled,
   __LABEL__ AS label,
+  json_extract(t.value, '$.state.input.command') AS command,
+  json_extract(t.value, '$.state.input.workdir') AS workdir,
   __INPUT_LEN__ AS inputLen
   FROM (__CALLS__) t
   WHERE json_extract(t.value, '$.type') = 'tool'
@@ -147,6 +161,13 @@ function rowOf(r: Raw, u: number, clip: number | null, detail: boolean): ToolCal
   const sub = name === SUBAGENT && typeof r.sub === "string" ? r.sub : undefined
   const child = name === SUBAGENT && typeof r.child === "string" && r.child ? r.child : undefined
   const label = clipLabel(redactSecrets(String(r.label ?? "")), clipTo(clip))
+  // The check is read from the whole command, not the label, which the SQL may have cut.
+  const check = SHELL_TOOLS.has(name)
+    ? checkOf(
+        redactSecrets(typeof r.command === "string" ? r.command : label),
+        typeof r.workdir === "string" ? r.workdir : undefined,
+      )
+    : undefined
   const ms =
     typeof r.completed === "number" && typeof r.ran === "number" && r.completed > r.ran
       ? r.completed - r.ran
@@ -159,8 +180,10 @@ function rowOf(r: Raw, u: number, clip: number | null, detail: boolean): ToolCal
     at: r.at,
     ms,
     chars: Number(r.chars) || 0,
+    ...(r.spilled === 1 ? { spilled: true } : {}),
     status,
     ...(exit !== undefined ? { exit } : {}),
+    ...(check !== undefined ? { check } : {}),
     ...(child !== undefined ? { child } : {}),
     ...(typeof r.agent === "string" ? { agent: r.agent } : {}),
     ...(typeof r.completed === "number" ? {} : { unfinished: true }),

@@ -11,7 +11,6 @@ import { resolveComparison } from "./compare-period.ts"
 import type { Comparison } from "./compare-period.ts"
 import { compareLines } from "./compare-text.ts"
 import { compareView } from "./compare-view.ts"
-import { UsageArgumentError } from "./period.ts"
 import type { ResolvedPeriod } from "./period.ts"
 import { inSnapshot, liveTitles, openForRead, storePeriod } from "./store-read.ts"
 import { parseUsageArgs } from "./usage-args.ts"
@@ -27,6 +26,7 @@ import {
   withEstimator,
 } from "./api-estimates.ts"
 import type { ApiEstimate, EstimateDeps } from "./api-estimates.ts"
+import { assertPriceAsMatched, priceAsJson, priceAsNote, unmatchedPriceAs } from "./price-as.ts"
 
 /** Compare periods have no 30-day limit: the store answers any range, as `usage` always does. */
 const ANY_RANGE = Number.POSITIVE_INFINITY
@@ -47,6 +47,7 @@ const HEADINGS: Record<UsageGroupBy, string> = {
 type Row = {
   key: string
   name: string
+  requests: number
   tokens: number
   recordedUsd: number
   unpriced: number
@@ -118,19 +119,13 @@ export async function executeUsage(
         compaction: compactionTotals(store, scoped(period)),
         excludedTemp: parsed.includeTemp ? 0 : excludedTempSessions(store, scoped(period)),
         syncedAt: readMeta(store)?.syncedAt ?? null,
-        unmatchedPriceAs: parsed.priceAs
-          .map((pair) => pair.split("=")[0] ?? "")
-          .filter((route) => !hasRequestOnRoute(store, route, period)),
+        unmatchedPriceAs: unmatchedPriceAs(store, parsed.priceAs, period),
       }
     })
   } finally {
     store.close()
   }
-  if (snapshot.unmatchedPriceAs.length > 0) {
-    throw new UsageArgumentError(
-      `--price-as ${snapshot.unmatchedPriceAs.join(", ")} matches no request in the period; check the provider/model names.`,
-    )
-  }
+  assertPriceAsMatched(snapshot.unmatchedPriceAs)
   const { period, comparison, groups, comparedGroups } = snapshot
   const titleKeys = [...groups, ...(comparedGroups ?? [])]
   const titles =
@@ -143,6 +138,7 @@ export async function executeUsage(
   const rows: Array<Row> = groups.map((group) => ({
     key: group.key,
     name: titles.get(group.key) || group.key,
+    requests: group.requests,
     tokens: group.tokens,
     recordedUsd: group.cost,
     unpriced: group.unpriced,
@@ -205,6 +201,7 @@ export async function executeUsage(
         )
       : undefined
   const totals = {
+    requests: rows.reduce((sum, row) => sum + row.requests, 0),
     tokens: rows.reduce((sum, row) => sum + row.tokens, 0),
     recordedUsd: rows.reduce((sum, row) => sum + row.recordedUsd, 0),
     unpriced: rows.reduce((sum, row) => sum + row.unpriced, 0),
@@ -222,11 +219,12 @@ export async function executeUsage(
         kind: period.kind,
       },
       totals,
-      groups: rows.map(({ key, name, tokens, recordedUsd, unpriced, types }) => {
+      groups: rows.map(({ key, name, requests, tokens, recordedUsd, unpriced, types }) => {
         const estimate = estimates?.byKey.get(key)
         return {
           key,
           name,
+          requests,
           tokens,
           tokenTypes: types,
           recordedUsd,
@@ -337,30 +335,6 @@ async function readEstimates(
   })
 }
 
-/** Whether the store has a request on `provider/model` in the period. */
-function hasRequestOnRoute(
-  store: ReturnType<typeof openForRead>,
-  route: string,
-  period: { from: number; to: number },
-): boolean {
-  const [provider = "", ...model] = route.split("/")
-  const row = store
-    .query(
-      `SELECT 1 AS found FROM requests WHERE provider = ? AND model = ?
-        AND created >= ? AND created <= ? LIMIT 1`,
-    )
-    .get(provider, model.join("/"), period.from, period.to)
-  return row !== null && row !== undefined
-}
-
-/** The `--price-as` pairs as the JSON names them: the source route and the target model. */
-function priceAsJson(pairs: Array<string>) {
-  return pairs.map((pair) => {
-    const [from, to] = pair.split("=")
-    return { from: from ?? "", to: to ?? "" }
-  })
-}
-
 /**
  * The whole-period estimate as the JSON reports it. With `--price-as`, the pairs are named, since
  * their routes are list-price equivalents and not what was paid.
@@ -404,7 +378,7 @@ function textUsage(view: {
   groupBy: UsageGroupBy
   period: ResolvedPeriod
   syncedAt: string | null
-  totals: { tokens: number; recordedUsd: number; unpriced: number }
+  totals: { requests: number; tokens: number; recordedUsd: number; unpriced: number }
   rows: Array<Row>
   limit: number
   estimates?: SideEstimates
@@ -418,10 +392,11 @@ function textUsage(view: {
   const perGroup = estimates !== undefined && ESTIMATED_GROUPINGS.has(view.groupBy)
   const lines = [
     `Usage by ${view.groupBy} · ${period.fromDate} – ${period.toDate} · ${period.timeZone} · ${synced}`,
-    `Tokens: ${totals.tokens.toLocaleString()} · Recorded USD: ${formatRecordedOrDash(totals.recordedUsd, totals.unpriced)}`,
+    `Requests: ${totals.requests.toLocaleString()} · Tokens: ${totals.tokens.toLocaleString()} · Recorded USD: ${formatRecordedOrDash(totals.recordedUsd, totals.unpriced)}`,
     "",
     [
       `${HEADINGS[view.groupBy]}`,
+      "Requests",
       "Tokens",
       "Recorded USD",
       ...(perGroup ? ["API-price USD"] : []),
@@ -429,6 +404,7 @@ function textUsage(view: {
     ...shown.map((row) =>
       [
         row.name,
+        row.requests.toLocaleString(),
         row.tokens.toLocaleString(),
         formatRecordedOrDash(row.recordedUsd, row.unpriced),
         ...(perGroup ? [estimateText(estimates?.byKey.get(row.key))] : []),
@@ -454,11 +430,9 @@ function textUsage(view: {
       `Excluded: ${view.excludedTemp.toLocaleString()} ${view.excludedTemp === 1 ? "session" : "sessions"} in system temp directories (--include-temp counts them)`,
     )
   }
-  if (view.priceAs.length > 0) {
-    lines.push(
-      "",
-      `Note: ${view.priceAs.join(", ")} priced as list-price equivalents (--price-as), not invoices`,
-    )
+  const note = priceAsNote(view.priceAs)
+  if (note !== undefined) {
+    lines.push("", note)
   }
   if (rows.length === 0) {
     lines.push("", "Note: No requests in this period.")

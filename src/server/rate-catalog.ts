@@ -3,15 +3,21 @@ import { join } from "node:path"
 import { mkdir, open, rename, unlink, writeFile } from "node:fs/promises"
 import { readBodyCapped } from "../shared/bytes.ts"
 import { isRecord } from "../shared/record.ts"
+import { PROVIDER_ID } from "../shared/provider-id.ts"
 
-const SOURCE = "https://models.dev/experimental/v2.0/providers/openai.json"
 const FRESH_FOR_MS = 24 * 60 * 60 * 1000
 const RETRY_AFTER_MS = 60 * 1000
 const TIMEOUT_MS = 8 * 1000
 const MAX_BYTES = 1024 * 1024
 const MAX_RETAINED_IDS = 256
-const CACHE_FILE = "openai-v3.json"
 const CACHE_VERSION = 3
+/** The provider a catalog reads when none is named: OpenAI, which OpenCode's own estimate uses. */
+const DEFAULT_PROVIDER = "openai"
+
+/** The models.dev shard of one provider; each provider is one file there. */
+const sourceOf = (provider: string) =>
+  `https://models.dev/experimental/v2.0/providers/${provider}.json`
+const cacheFileOf = (provider: string) => `${provider}-v3.json`
 
 type JsonValue = null | boolean | number | string | Array<JsonValue> | { [key: string]: JsonValue }
 type Pricing = { [key: string]: JsonValue }
@@ -29,8 +35,12 @@ type RateSnapshot = {
   checkedAt?: number
   stale: boolean
   available: boolean
+  /** Set when models.dev has no shard for this provider: the provider ID names no provider. */
+  missing?: boolean
 }
 type Dependencies = {
+  /** The models.dev provider whose rates this catalog reads. Defaults to OpenAI. */
+  provider?: string
   cacheDir?: string
   fetch?: (...args: Parameters<typeof fetch>) => ReturnType<typeof fetch>
   now?: () => number
@@ -41,6 +51,7 @@ type Generation = CacheData & {
 }
 type Acquisition =
   | { status: "updated"; models: Record<string, Pricing | null> }
+  | { status: "missing" }
   | { status: "unchanged" | "failed" }
 
 function isJson(value: unknown): value is JsonValue {
@@ -110,11 +121,11 @@ function emptyModels(): Record<string, Pricing | null> {
   return models
 }
 
-function validData(value: unknown, now: number): CacheData | undefined {
+function validData(value: unknown, now: number, provider: string): CacheData | undefined {
   if (
     !isRecord(value) ||
     value.version !== CACHE_VERSION ||
-    value.providerId !== "openai" ||
+    value.providerId !== provider ||
     !isPlainRecord(value.models)
   ) {
     return undefined
@@ -192,7 +203,17 @@ function fresh(data: CacheData, time: number) {
   )
 }
 
+/** The answer for a catalog that cannot read its provider: nothing is priced and nothing is fetched. */
+function unavailable(selection: Array<string>): RateSnapshot {
+  return { selection: [...selection].sort(), models: emptyModels(), stale: false, available: false }
+}
+
 export function createRateCatalog(deps: Dependencies = {}) {
+  const provider = deps.provider ?? DEFAULT_PROVIDER
+  if (!PROVIDER_ID.test(provider)) {
+    return { get: async (selection: Array<string>) => unavailable(selection) }
+  }
+  const source = sourceOf(provider)
   const cacheDir =
     deps.cacheDir ??
     join(
@@ -200,7 +221,7 @@ export function createRateCatalog(deps: Dependencies = {}) {
       "opencode-usage-explorer",
       "models-dev",
     )
-  const cachePath = join(cacheDir, CACHE_FILE)
+  const cachePath = join(cacheDir, cacheFileOf(provider))
   const fetcher = deps.fetch ?? fetch
   const now = deps.now ?? Date.now
   let generation: Generation | undefined
@@ -225,7 +246,7 @@ export function createRateCatalog(deps: Dependencies = {}) {
         await file.close()
       }
       const time = now()
-      const data = validData(JSON.parse(bytes.toString("utf8")), time)
+      const data = validData(JSON.parse(bytes.toString("utf8")), time, provider)
       if (data?.retryAfter !== undefined) {
         retryStarted = time
       }
@@ -252,7 +273,7 @@ export function createRateCatalog(deps: Dependencies = {}) {
       const serialize = () =>
         JSON.stringify({
           version: CACHE_VERSION,
-          providerId: "openai",
+          providerId: provider,
           models,
           etag: data.etag,
           fetchedAt: data.fetchedAt,
@@ -314,7 +335,7 @@ export function createRateCatalog(deps: Dependencies = {}) {
         if (conditional && before?.etag) {
           headers.set("if-none-match", before.etag)
         }
-        const response = await fetcher(SOURCE, {
+        const response = await fetcher(source, {
           method: "GET",
           headers,
           credentials: "omit",
@@ -334,6 +355,9 @@ export function createRateCatalog(deps: Dependencies = {}) {
           retryStarted = 0
           return { status: "unchanged" }
         }
+        if (response.status === 404) {
+          return { status: "missing" }
+        }
         if (!response.ok || response.status !== 200 || response.redirected) {
           throw new Error("Unusable provider response")
         }
@@ -341,7 +365,7 @@ export function createRateCatalog(deps: Dependencies = {}) {
           throw new Error("Unexpected provider response origin")
         }
         const body = await boundedJson(response)
-        if (!isRecord(body) || body.id !== "openai" || !isRecord(body.models)) {
+        if (!isRecord(body) || body.id !== provider || !isRecord(body.models)) {
           throw new Error("Provider shard identity mismatch")
         }
         const projected = emptyModels()
@@ -420,7 +444,7 @@ export function createRateCatalog(deps: Dependencies = {}) {
     if (outcome.status === "unchanged" && data && !(data.complete || covered(data, selection))) {
       outcome = await fetchProvider(false, selection)
     }
-    return outcome.status === "updated" ? outcome : undefined
+    return outcome.status === "unchanged" || outcome.status === "failed" ? undefined : outcome
   }
 
   async function addSelection(selection: Array<string>, projected: Record<string, Pricing | null>) {
@@ -441,7 +465,7 @@ export function createRateCatalog(deps: Dependencies = {}) {
   return {
     async get(selection: Array<string>): Promise<RateSnapshot> {
       if (selection.some((id) => !id) || new Set(selection).size !== selection.length) {
-        throw new Error("OpenAI model selection must contain unique non-empty IDs")
+        throw new Error("Model selection must contain unique non-empty IDs")
       }
       const sorted = [...selection].sort()
       if (sorted.length === 0) {
@@ -451,7 +475,11 @@ export function createRateCatalog(deps: Dependencies = {}) {
       const data = generation
       if (acquisition?.status === "updated" && generation?.models === acquisition.models) {
         await addSelection(sorted, acquisition.models)
-      } else if (data?.complete && sorted.some((id) => !Object.hasOwn(data.diskModels, id))) {
+      } else if (
+        acquisition?.status !== "missing" &&
+        data?.complete &&
+        sorted.some((id) => !Object.hasOwn(data.diskModels, id))
+      ) {
         await addSelection(sorted, data.models)
       }
       const models = emptyModels()
@@ -466,7 +494,15 @@ export function createRateCatalog(deps: Dependencies = {}) {
         }
       }
       if (!data || coveredCount === 0) {
-        return { selection: sorted, models, stale: false, available: false }
+        // A 404 with no cached rates means models.dev has no catalog for the provider. Cached rates
+        // for a 404 are used above, so only an uncached provider is reported as missing.
+        return {
+          selection: sorted,
+          models,
+          stale: false,
+          available: false,
+          ...(acquisition?.status === "missing" ? { missing: true } : {}),
+        }
       }
       const checkedAt = data.checkedAt
       const time = now()

@@ -2,6 +2,7 @@ import type { Config } from "../server/options.ts"
 import { createUsage } from "../server/usage.ts"
 import type { ApiPricingRequest } from "../wire/api-pricing.ts"
 import type { UsageGroupBy } from "./usage-args.ts"
+import { missingProviderAsUsage } from "./price-as.ts"
 import { PARTIAL, formatRecordedUsd } from "./usd.ts"
 
 /**
@@ -50,16 +51,17 @@ export async function withEstimator<T>(
     listModels: async () => [],
     ...(deps.rateCatalog === undefined ? {} : { rateCatalog: deps.rateCatalog }),
   })
+  const estimate: Estimator = async (request) => {
+    const result = await usage.apiPricing(request)
+    return {
+      usd: result.priced > 0 ? result.cost : undefined,
+      priced: result.priced,
+      unpriced: result.unpriced,
+      unknownRoute: result.unknownRoute,
+    }
+  }
   try {
-    return await run(async (request) => {
-      const result = await usage.apiPricing(request)
-      return {
-        usd: result.priced > 0 ? result.cost : undefined,
-        priced: result.priced,
-        unpriced: result.unpriced,
-        unknownRoute: result.unknownRoute,
-      }
-    })
+    return await run(estimate).catch(missingProviderAsUsage)
   } finally {
     usage.close()
   }
