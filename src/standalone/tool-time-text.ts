@@ -7,7 +7,8 @@ const run = (ms: number | null) => (ms === null ? "–" : fmtMs(ms))
 
 /**
  * The tool-time block of `drivers --tool-time`: run time per tool, the slowest calls, and repeated
- * shell commands by keyed hash. Command text, paths and session titles are never printed.
+ * shell commands by keyed hash. A command shows only its program and subcommand; arguments, paths,
+ * values and session titles are never printed.
  */
 export function toolTimeText(tool: ToolTime, timeZone: string, limit: number): string {
   const cut = (rows: Array<unknown>) =>
@@ -33,23 +34,28 @@ export function toolTimeText(tool: ToolTime, timeZone: string, limit: number): s
     ...cut(tool.byTool),
     "",
     "Slowest calls",
-    ["Session", "Started", "Tool", "Run time", "Status"].join("\t"),
+    ["Session", "Started", "Tool", "Command", "Run time", "Status"].join("\t"),
     ...tool.slowest.map((call) =>
       [
         call.session,
         `${localTimeAt(Date.parse(call.startedAt), timeZone).date} ${localTimeAt(Date.parse(call.startedAt), timeZone).time}`,
         call.tool,
+        call.command ?? "–",
         run(call.runMs),
         call.status,
       ].join("\t"),
     ),
     "",
-    "Repeated shell commands (command text is not printed; the hash is a keyed SHA-256 prefix)",
-    ["Tool", "Hash", "Calls", "Run time"].join("\t"),
+    "Repeated shell commands (only the program and subcommand are shown; the hash is a keyed SHA-256 prefix that groups identical commands)",
+    ["Tool", "Command", "Hash", "Calls", "Run time"].join("\t"),
     ...tool.repeated.map((repeat) =>
-      [repeat.tool, repeat.hash, repeat.calls.toLocaleString("en-US"), fmtMs(repeat.totalMs)].join(
-        "\t",
-      ),
+      [
+        repeat.tool,
+        repeat.command ?? "–",
+        repeat.hash,
+        repeat.calls.toLocaleString("en-US"),
+        fmtMs(repeat.totalMs),
+      ].join("\t"),
     ),
   ]
   if (tool.repeated.length === 0) {
