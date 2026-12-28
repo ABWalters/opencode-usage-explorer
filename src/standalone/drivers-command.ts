@@ -6,6 +6,11 @@ import { PriceFile } from "../model/drivers-report/prices.ts"
 import type { Prices } from "../model/drivers-report/prices.ts"
 import { buildDriversReport } from "../model/drivers-report/report.ts"
 import { compareAgents } from "../model/drivers-report/agents.ts"
+import { readSessionToolCalls } from "../server/db/readers/tool-time.ts"
+import type { SessionToolCall } from "../server/db/readers/tool-time.ts"
+import { toolTimeOf } from "../model/tool-time.ts"
+import { commandHasher, loadCommandKey } from "./command-key.ts"
+import { toolTimeText } from "./tool-time-text.ts"
 import { databaseOption } from "./database-option.ts"
 import { resolvePeriod, UsageArgumentError } from "./period.ts"
 import { definedOnly, scan, text, wholeNumber } from "./store-args.ts"
@@ -25,6 +30,7 @@ const FLAGS: ReadonlySet<string> = new Set([
   "--exclude-directory",
   "--prices",
   "--split",
+  "--tool-time",
   "--last",
   "--this-week",
   "--from",
@@ -43,9 +49,17 @@ function parseDriversArgs(args: Array<string>) {
   if (Number.isNaN(split)) {
     throw new UsageArgumentError("--split needs a date and time, for example 2026-01-31T18:00.")
   }
+  const vs = parseVs(text(flags, "--vs"))
+  const toolTime = flags.has("--tool-time")
+  if (toolTime && (vs !== undefined || split !== undefined)) {
+    throw new UsageArgumentError(
+      "--tool-time covers one period, so it cannot be combined with --vs or --split.",
+    )
+  }
   return {
     split,
-    vs: parseVs(text(flags, "--vs")),
+    vs,
+    toolTime,
     roots: flags.has("--roots"),
     thisWeek: flags.has("--this-week"),
     json: flags.has("--json"),
@@ -83,6 +97,7 @@ function readPrices(path: string | undefined): Prices {
 export async function executeDrivers(
   args: Array<string>,
   now = Date.now(),
+  env: Record<string, string | undefined> = process.env,
 ): Promise<{ stdout: string; exitCode: number }> {
   const parsed = parseDriversArgs(args)
   const period = resolvePeriod(
@@ -114,14 +129,38 @@ export async function executeDrivers(
   })
   let sideA: DriversRead
   let sideB: DriversRead | undefined
+  let calls: Array<SessionToolCall> = []
   try {
     db.run("BEGIN")
     sideA = readSide(range.from, range.to)
     sideB = comparison === undefined ? undefined : readSide(comparison.b.from, comparison.b.to)
+    if (parsed.toolTime) {
+      calls = readSessionToolCalls(
+        db,
+        sideA.sessions.map((session) => session.id),
+        range,
+      )
+    }
     db.run("COMMIT")
   } finally {
     db.close()
   }
+  // Tool time keeps the `--agent` scope: a call counts when its message's agent is that agent.
+  // An unfinished call has no run time; the model is told so, not given the reader's 0.
+  const scoped = calls
+    .filter((call) => parsed.agent === undefined || call.agent === parsed.agent)
+    .map((call) => ({
+      ...call,
+      ms: call.unfinished ? null : call.ms,
+      status: call.unfinished ? ("unfinished" as const) : call.status,
+    }))
+  const toolTime = parsed.toolTime
+    ? toolTimeOf(scoped, {
+        slowest: parsed.limit,
+        repeated: parsed.limit,
+        hash: commandHasher(loadCommandKey(env)),
+      })
+    : undefined
   const reportFor = (side: DriversRead, from: number, to: number) =>
     buildDriversReport(side.sessions, { from, to, agent: parsed.agent, prices })
   const reportA = reportFor(sideA, range.from, range.to)
@@ -150,6 +189,8 @@ export async function executeDrivers(
             before: reportFor(sideA, range.from, Math.min(range.to, parsed.split - 1)),
             after: reportFor(sideA, Math.max(range.from, parsed.split), range.to),
           },
+    // Added only with --tool-time: run time of the tool calls in the period, from the live source.
+    ...(toolTime === undefined ? {} : { toolTime }),
   }
   // Compare output is added only with --vs. It sets period A's report beside period B's sections.
   const sideAView: DriversSide = { report: reportA, agents: agentsA }
@@ -172,7 +213,9 @@ export async function executeDrivers(
   if (parsed.json) {
     return { stdout: `${JSON.stringify(view)}\n`, exitCode: 0 }
   }
-  return { stdout: textDrivers(view, parsed.limit), exitCode: 0 }
+  const toolText =
+    toolTime === undefined ? "" : toolTimeText(toolTime, period.timeZone, parsed.limit)
+  return { stdout: `${textDrivers(view, parsed.limit)}${toolText}`, exitCode: 0 }
 }
 
 /** What one period reads from the database: its sessions and agent totals. */

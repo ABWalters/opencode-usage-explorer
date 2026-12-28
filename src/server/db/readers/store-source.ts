@@ -50,6 +50,8 @@ export type SourceRow = {
   type: string
   created: number
   started: number
+  /** When the message completed, or its creation time when it never recorded a completion. */
+  ended: number
   provider: string | null
   model: string | null
   variant: string
@@ -63,6 +65,8 @@ export type SourceRow = {
   cacheWrite: number
   cost: number
   counted: number
+  /** 1 when the message is a copy a fork wrote from its parent (dated before the fork began). */
+  copied: number
   notice: string | null
 }
 
@@ -86,6 +90,7 @@ export function readSessionRows(db: Database, sessionId: string): Array<SourceRo
     .query(
       `SELECT m.seq AS seq, m.id AS messageId, m.type AS type, m.time_created AS created,
         coalesce(json_extract(m.data, '$.time.created'), m.time_created) AS started,
+        coalesce(json_extract(m.data, '$.time.completed'), m.time_created) AS ended,
         json_extract(m.data, '$.model.providerID') AS provider,
         json_extract(m.data, '$.model.id') AS model,
         coalesce(json_extract(m.data, '$.model.variant'), '') AS variant,
@@ -99,6 +104,7 @@ export function readSessionRows(db: Database, sessionId: string): Array<SourceRo
         ${tokenCount("$.tokens.cache.write")} AS cacheWrite,
         coalesce(json_extract(m.data, '$.cost'), 0) AS cost,
         (${COUNTED_WHERE}) AS counted,
+        coalesce(sv.fork_session_id IS NOT NULL AND m.time_created < sv.time_created, 0) AS copied,
         ${NOTICE} AS notice
       FROM ${COUNTED_FROM}
       WHERE m.session_id = ?

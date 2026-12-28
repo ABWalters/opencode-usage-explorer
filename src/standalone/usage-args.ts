@@ -31,7 +31,7 @@ const PERIOD_FLAGS = [
 
 const USAGE_FLAGS: ReadonlySet<string> = new Set([...PERIOD_FLAGS, "--by", "--api-pricing", "--vs"])
 const SESSIONS_FLAGS: ReadonlySet<string> = new Set([...PERIOD_FLAGS, "--sort"])
-const SESSION_FLAGS: ReadonlySet<string> = new Set(PERIOD_FLAGS)
+const SESSION_FLAGS: ReadonlySet<string> = new Set([...PERIOD_FLAGS, "--timeline"])
 
 const isGrouping = (value: string): value is UsageGroupBy =>
   USAGE_GROUPINGS.some((name) => name === value)
@@ -138,18 +138,25 @@ export function parseSessionsArgs(args: Array<string>): SessionsArgs {
   return { ...options, sort, limit: options.limit ?? DEFAULT_LIMIT }
 }
 
-type SessionArgs = ReportOptions & { id: string; limit: number }
+export type SessionArgs = ReportOptions & { id: string; limit: number; timeline: boolean }
 
 /**
  * `session <id>` takes one session ID first. Its period defaults to the whole history, and it
  * lists the whole tree unless `--limit` is given. A limit still keeps the root and the requested
- * session.
+ * session. With `--timeline` it lists the tree's entries in time order instead, and `--limit`
+ * keeps the first entries.
  */
 export function parseSessionArgs(args: Array<string>): SessionArgs {
   const [id, ...rest] = args
   if (id === undefined || id === "" || id.startsWith("--")) {
     throw new UsageArgumentError("session needs a session ID, for example: session <id>.")
   }
-  const options = reportOptions(scan(rest, SESSION_FLAGS), true)
-  return { ...options, id, limit: options.limit ?? Number.POSITIVE_INFINITY }
+  const flags = scan(rest, SESSION_FLAGS)
+  const options = reportOptions(flags, true)
+  return {
+    ...options,
+    id,
+    limit: options.limit ?? Number.POSITIVE_INFINITY,
+    timeline: flags.has("--timeline"),
+  }
 }

@@ -1,6 +1,6 @@
 import type { Database } from "bun:sqlite"
 import type { Notice } from "../../../model/cache-rule.ts"
-import { shellGroup } from "../../../model/tools/shell-group.ts"
+import { shellBinary } from "../../../model/tools/shell-group.ts"
 import { isRecord } from "../../../shared/record.ts"
 import { count, list, record, text } from "./fields.ts"
 import type {
@@ -49,7 +49,7 @@ const NESTED_TOOL = /tools(?:\.|\[["'])([\w$-]+)(?:["']\])?(?:(?:\.|\[["'])([\w$
 
 function toolName(name: string, input: Record<string, unknown>): string {
   if (name === "shell" || name === "bash") {
-    return `shell: ${shellGroup(text(input.command))}`
+    return `shell: ${shellBinary(text(input.command))}`
   }
   if (name === "execute") {
     const nested = NESTED_TOOL.exec(text(input.code))

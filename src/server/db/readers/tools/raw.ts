@@ -22,10 +22,11 @@ type Raw = {
   sub: unknown
   chars: number
   label: unknown
+  agent: unknown
 }
 
 /** One row per tool call of the tree's assistant messages, oldest first. */
-const SQL = `SELECT t.session AS session,
+const SQL = `SELECT t.session AS session, t.agent AS agent,
   json_extract(t.value, '$.name') AS name,
   json_extract(t.value, '$.state.status') AS status,
   coalesce(json_extract(t.value, '$.time.created'), t.created) AS at,
@@ -90,6 +91,8 @@ function rowOf(r: Raw, u: number): ToolCallRow {
     status,
     ...(exit !== undefined ? { exit } : {}),
     ...(child !== undefined ? { child } : {}),
+    ...(typeof r.agent === "string" ? { agent: r.agent } : {}),
+    ...(typeof r.completed === "number" ? {} : { unfinished: true }),
   }
 }
 

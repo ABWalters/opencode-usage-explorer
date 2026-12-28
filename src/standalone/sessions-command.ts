@@ -1,8 +1,8 @@
 import { readMeta } from "../server/db/store/schema.ts"
 import { firstCreated } from "../server/db/store/query.ts"
-import { treesIn } from "../server/db/store/usage-query.ts"
-import { localDate } from "../model/usage-groups.ts"
-import type { TreeSum } from "../model/usage-groups.ts"
+import { compactionTotals, treesIn } from "../server/db/store/usage-query.ts"
+import { compactionJson, localDate } from "../model/usage-groups.ts"
+import type { CompactionSum, TreeSum } from "../model/usage-groups.ts"
 import type { ResolvedPeriod } from "./period.ts"
 import { inSnapshot, liveTitles, openCommandStore, storePeriod } from "./store-read.ts"
 import { parseSessionsArgs } from "./usage-args.ts"
@@ -36,8 +36,9 @@ function totalsOfTrees(trees: Array<TreeSum>) {
       recordedUsd: total.recordedUsd + tree.cost,
       resentTokens: total.resentTokens + tree.resent,
       misses: total.misses + tree.misses,
+      unpriced: total.unpriced + tree.unpriced,
     }),
-    { trees: 0, requests: 0, tokens: 0, recordedUsd: 0, resentTokens: 0, misses: 0 },
+    { trees: 0, requests: 0, tokens: 0, recordedUsd: 0, resentTokens: 0, misses: 0, unpriced: 0 },
   )
 }
 
@@ -55,13 +56,20 @@ export async function executeSessions(
 ): Promise<{ stdout: string; exitCode: number }> {
   const parsed = parseSessionsArgs(args)
   const { config, store } = openCommandStore(parsed, now, env)
-  let snapshot: { period: ResolvedPeriod; trees: Array<TreeSum>; syncedAt: number | null }
+  let snapshot: {
+    period: ResolvedPeriod
+    trees: Array<TreeSum>
+    compaction: CompactionSum
+    syncedAt: number | null
+  }
   try {
     snapshot = inSnapshot(store, () => {
       const period = storePeriod(parsed.period, firstCreated(store), now)
+      const window = { from: period.from, to: period.to }
       return {
         period,
-        trees: treesIn(store, { from: period.from, to: period.to }),
+        trees: treesIn(store, window),
+        compaction: compactionTotals(store, window),
         syncedAt: readMeta(store)?.syncedAt ?? null,
       }
     })
@@ -90,6 +98,8 @@ export async function executeSessions(
       },
       syncedAt,
       totals,
+      // Compactions are outside the totals: their recorded cost is shown apart.
+      compaction: compactionJson(snapshot.compaction),
       sessions: shown.map((tree) => ({
         id: tree.root,
         title: titles.get(tree.root) || null,
@@ -100,6 +110,7 @@ export async function executeSessions(
         resentTokens: tree.resent,
         misses: tree.misses,
         lastActive: isoOrNull(tree.last),
+        unpriced: tree.unpriced,
       })),
       truncated,
     }
@@ -119,6 +130,7 @@ export async function executeSessions(
       "Re-sent tokens",
       "Misses",
       "Last active",
+      "Unpriced",
     ].join("\t"),
     ...shown.map((tree) =>
       [
@@ -131,9 +143,15 @@ export async function executeSessions(
         tree.resent.toLocaleString(),
         tree.misses.toLocaleString(),
         tree.last === 0 ? "" : localDate(tree.last, period.timeZone),
+        tree.unpriced.toLocaleString(),
       ].join("\t"),
     ),
   ]
+  lines.push(
+    "",
+    `Unpriced requests ${totals.unpriced.toLocaleString()}`,
+    `Compactions ${snapshot.compaction.count.toLocaleString()}: ${formatRecordedUsd(snapshot.compaction.cost)} recorded, outside the totals`,
+  )
   if (trees.length === 0) {
     lines.push("", "Note: No requests in this period.")
   }

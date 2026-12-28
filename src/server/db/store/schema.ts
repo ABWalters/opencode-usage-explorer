@@ -5,7 +5,7 @@ import { CACHE_RULES_VERSION } from "../../../model/cache-rule.ts"
  * The store's tables. The store is disposable: any change of layout or rules drops every table
  * and the next refresh loads them again. The tables are private; agents query through the CLI.
  */
-const LAYOUT_VERSION = 2
+const LAYOUT_VERSION = 4
 
 const TABLES = ["meta", "sessions", "requests", "events"]
 
@@ -29,6 +29,7 @@ CREATE TABLE requests (
   message_id TEXT NOT NULL,
   created INTEGER NOT NULL,
   started INTEGER NOT NULL,
+  ended INTEGER NOT NULL,
   provider TEXT,
   model TEXT,
   variant TEXT NOT NULL,
@@ -54,6 +55,9 @@ CREATE TABLE events (
   seq INTEGER NOT NULL,
   kind TEXT NOT NULL,
   created INTEGER NOT NULL,
+  ended INTEGER NOT NULL,
+  cost REAL NOT NULL,
+  tokens INTEGER NOT NULL,
   PRIMARY KEY (session_id, seq)
 );
 `

@@ -35,6 +35,8 @@ const SWITCHES: ReadonlySet<string> = new Set([
   "--roots",
   "--api-pricing",
   "--include-temp",
+  "--timeline",
+  "--tool-time",
 ])
 
 const CACHE_FLAGS: ReadonlySet<string> = new Set([

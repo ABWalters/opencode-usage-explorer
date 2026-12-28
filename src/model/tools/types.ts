@@ -3,6 +3,8 @@ import type { Call, ToolStatus } from "../../wire/tools.ts"
 export type ToolMetric = "calls" | "time" | "tokens"
 
 export const SUBAGENT = "subagent"
+/** The tool that asks the user a question: its run time is a wait for the user, not work. */
+export const QUESTION = "question"
 export const isSub = (c: Pick<Call, "tool">) => c.tool === SUBAGENT
 /** The tools that run a shell command. */
 export const SHELL_TOOLS: ReadonlySet<string> = new Set(["shell", "bash"])
@@ -37,6 +39,10 @@ export type ToolCallRow = {
   exit?: number
   /** For a subagent call: the child session's id, whose usage is exact. */
   child?: string
+  /** The agent of the assistant message that made the call. */
+  agent?: string
+  /** The call never finished (no completion time); `ms` is then 0 and means nothing. */
+  unfinished?: true
 }
 
 /** The raw calls of a session tree; server side only. */

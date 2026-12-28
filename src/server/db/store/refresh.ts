@@ -133,19 +133,32 @@ function loadSession(store: Database, source: Database, session: SourceSession) 
       }
     } else if (row.notice !== null) {
       items.push({ kind: "notice", seq: row.seq, notice: row.notice as Notice })
-      store
-        .query("INSERT INTO events (session_id, seq, kind, created) VALUES (?, ?, ?, ?)")
-        .run(session.id, row.seq, row.notice, row.created)
+      // A fork's copies of its parent's notices are not its own events, as with its messages.
+      if (row.copied === 0) {
+        store
+          .query(
+            "INSERT INTO events (session_id, seq, kind, created, ended, cost, tokens) VALUES (?, ?, ?, ?, ?, ?, ?)",
+          )
+          .run(
+            session.id,
+            row.seq,
+            row.notice,
+            row.created,
+            Math.max(row.created, row.ended),
+            row.cost,
+            row.input + row.output + row.reasoning + row.cacheRead + row.cacheWrite,
+          )
+      }
     }
   }
   const judged = new Map<number, Judgment>(
     judgeSession(items, session.parentId !== null).map((j) => [j.seq, j]),
   )
   const insert = store.query(
-    `INSERT INTO requests (session_id, seq, message_id, created, started, provider, model,
+    `INSERT INTO requests (session_id, seq, message_id, created, started, ended, provider, model,
         variant, agent, finish, input, output, reasoning, cache_read, cache_write, cost, counted,
         usable, miss, reason, trigger, resent)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
   for (const row of rows) {
     if (row.type !== "assistant") {
@@ -159,6 +172,7 @@ function loadSession(store: Database, source: Database, session: SourceSession) 
       row.messageId,
       row.created,
       row.started,
+      Math.max(row.started, row.ended),
       row.provider,
       row.model,
       row.variant,

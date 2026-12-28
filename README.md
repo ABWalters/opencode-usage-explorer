@@ -78,9 +78,11 @@ export PATH="/path/to/opencode-usage-explorer:$PATH"
 ./usage-explorer usage --by model --last 7d --vs previous
 ./usage-explorer sessions --sort cost --last 30d
 ./usage-explorer session <id>
+./usage-explorer session <id> --timeline
 ./usage-explorer cache --last 30d --by model
 ./usage-explorer context --last 30d
 ./usage-explorer drivers --agent orchestrator --roots --prices prices.json
+./usage-explorer drivers --tool-time --last 7d
 ./usage-explorer sync --check
 ./usage-explorer serve
 ```
@@ -98,7 +100,17 @@ live and are always separate from recorded USD.
 
 `sessions` lists session trees, largest first by `--sort cost`, `tokens` (the
 default) or `resent` (re-sent tokens). `session <id>` shows the tree that holds
-one session, over its whole history unless you give a period.
+one session, over its whole history unless you give a period. Each row says which
+agent and models ran, when it started and ended, its tool run time and its
+compactions. `session <id> --timeline` lists the tree's requests, tool calls, user
+waits, subagent results and compactions in time order. It prints no message text,
+tool input or command text.
+
+Two counts sit beside recorded USD, so a $0 is not read as free. An unpriced request
+has tokens but a recorded cost of 0; `usage`, `sessions` and `session` count them.
+Compactions are reported on their own, with their recorded cost, outside the totals.
+`drivers --tool-time` adds tool run time: per tool, the slowest calls, and repeated
+shell commands, which are identified by a hash and never printed.
 
 `cache` reports where a session lost its prompt cache, over any period (`--all`
 for the whole history). Each row gives the hit rate, the misses, the re-sent

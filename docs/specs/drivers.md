@@ -52,6 +52,38 @@ A turn SHALL start at each user or synthetic message and be named by its `metada
 Output SHALL hold no message text, titles, paths or tool input. It names tools, the first binary of
 a shell command, the first tool an `execute` call makes, skill ids, models, agents and session ids.
 
+### Requirement: Tool time `drivers.cli-tool-time`
+
+With `--tool-time`, the command SHALL add the run time of the period's tool calls, for the
+same sessions as the rest of the report (the same scope flags apply). It SHALL show, in
+text and under `toolTime` in JSON: the calls and their total run time; run time and longest
+call per tool, largest first; the slowest calls, each with its session ID, start time,
+tool, run time and status; and repeated shell commands (two or more calls with the same
+label). A command SHALL be identified only by a prefix of an HMAC-SHA256 of its label, keyed
+with a random key the CLI keeps in the store folder (created on first use, mode 0600), and its
+text SHALL NOT appear in the output. Subagent calls are left out, since their run time is the
+child's own work. A question call's run time is reported as `questionMs` (a wait for the user),
+not as tool time. An unfinished call has no completion time: it is counted with status
+`unfinished` and a null run time, and it adds to `unfinished`. `--agent` keeps only the calls
+whose message's agent is that agent. A request's duration already includes its tool time, and
+parallel calls each add their own run time, so tool run time can exceed the wall-clock time of
+the period. The flag reads OpenCode's database live, as the rest of the command does.
+It cannot be combined with `--vs` or `--split`, which compare periods, and it exits 2 when
+given with either.
+
+#### Scenario: A fork's inherited call
+
+- **GIVEN** a forked session whose copy of its parent's shell call is dated before the fork began
+- **WHEN** `drivers --tool-time` runs
+- **THEN** that copy is not counted
+
+#### Scenario: A command repeated
+
+- **GIVEN** the same shell command ran twice in the period
+- **WHEN** `drivers --tool-time` runs
+- **THEN** the repeated list has one row for it, with its call count, total run time and
+  hash, and the command text is not printed
+
 ### Requirement: Split `drivers.cli-split`
 
 `--split <date and time>` SHALL also report the requests before and from that time. It compares two
