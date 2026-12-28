@@ -11,6 +11,12 @@ const CASES: Array<[string, string, string]> = [
   ["spaced assignment", 'client_secret = "s3cr3t-value"', "client_secret = ***"],
   ["env assignment", "GITHUB_TOKEN=abc123 pnpm test", "GITHUB_TOKEN=*** pnpm test"],
   ["curl basic auth", "curl -u alice:Passw0rd! https://x.test", "curl -u *** https://x.test"],
+  [
+    "curl user after a quote",
+    'bash -c "curl -u alice:Passw0rd https://x"',
+    'bash -c "curl -u *** https://x"',
+  ],
+  ["curl quoted user", 'curl -u "alice:Passw0rd" https://x', "curl -u *** https://x"],
   ["curl user with no colon", "curl -u alice https://x.test", "curl -u alice https://x.test"],
   ["sshpass", "sshpass -p hunter2 ssh box", "sshpass -p *** ssh box"],
   ["mysql glued -p", "mysql -pSecretPw db", "mysql -p*** db"],

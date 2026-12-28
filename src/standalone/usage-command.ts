@@ -11,6 +11,7 @@ import { resolveComparison } from "./compare-period.ts"
 import type { Comparison } from "./compare-period.ts"
 import { compareLines } from "./compare-text.ts"
 import { compareView } from "./compare-view.ts"
+import { UsageArgumentError } from "./period.ts"
 import type { ResolvedPeriod } from "./period.ts"
 import { inSnapshot, liveTitles, openForRead, storePeriod } from "./store-read.ts"
 import { parseUsageArgs } from "./usage-args.ts"
@@ -93,6 +94,8 @@ export async function executeUsage(
     /** Sessions in temp directories with usage in the period, left out unless `--include-temp`. */
     excludedTemp: number
     syncedAt: number | null
+    /** The `--price-as` sources with no request in the period. */
+    unmatchedPriceAs: Array<string>
   }
   try {
     // Both periods are read in one snapshot, so a refresh cannot split the two figures.
@@ -115,10 +118,18 @@ export async function executeUsage(
         compaction: compactionTotals(store, scoped(period)),
         excludedTemp: parsed.includeTemp ? 0 : excludedTempSessions(store, scoped(period)),
         syncedAt: readMeta(store)?.syncedAt ?? null,
+        unmatchedPriceAs: parsed.priceAs
+          .map((pair) => pair.split("=")[0] ?? "")
+          .filter((route) => !hasRequestOnRoute(store, route, period)),
       }
     })
   } finally {
     store.close()
+  }
+  if (snapshot.unmatchedPriceAs.length > 0) {
+    throw new UsageArgumentError(
+      `--price-as ${snapshot.unmatchedPriceAs.join(", ")} matches no request in the period; check the provider/model names.`,
+    )
   }
   const { period, comparison, groups, comparedGroups } = snapshot
   const titleKeys = [...groups, ...(comparedGroups ?? [])]
@@ -324,6 +335,22 @@ async function readEstimates(
     }
     return { total: await estimate({ scope: "range", window: range, ...priced }), byKey }
   })
+}
+
+/** Whether the store has a request on `provider/model` in the period. */
+function hasRequestOnRoute(
+  store: ReturnType<typeof openForRead>,
+  route: string,
+  period: { from: number; to: number },
+): boolean {
+  const [provider = "", ...model] = route.split("/")
+  const row = store
+    .query(
+      `SELECT 1 AS found FROM requests WHERE provider = ? AND model = ?
+        AND created >= ? AND created <= ? LIMIT 1`,
+    )
+    .get(provider, model.join("/"), period.from, period.to)
+  return row !== null && row !== undefined
 }
 
 /** The `--price-as` pairs as the JSON names them: the source route and the target model. */

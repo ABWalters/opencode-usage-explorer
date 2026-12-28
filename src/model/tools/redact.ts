@@ -25,8 +25,12 @@ const PATTERNS: Array<[RegExp, string]> = [
   [/(\b[a-z][a-z0-9+.-]*:\/\/[^/\s:@]+:)[^/\s@]+@/gi, `$1${MASK}@`],
   [/(\b[a-z][a-z0-9+.-]*:\/\/)(?![^/\s@]*:)[^/\s:@]+@/gi, `$1${MASK}@`],
   [/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/g, `$1 ${MASK}`],
-  // curl -u user:password and --user user:password: the whole value, when it holds a colon.
-  [/(\s(?:-u|--user)(?:\s+|=))(?=[^\s"'=]*:)("[^"]*"|'[^']*'|[^\s"']+)/g, `$1${MASK}`],
+  // curl -u user:password and --user user:password: the whole value, when it holds a colon. The
+  // flag may follow a quote (inside `bash -c "…"`), and the value may be quoted itself.
+  [
+    /((?<![\w-])(?:-u|--user)(?:\s+|=))(?=("[^"]*:|'[^']*:|[^\s"'=]*:))("[^"]*"|'[^']*'|[^\s"']+)/g,
+    `$1${MASK}`,
+  ],
   // sshpass -p secret: the password follows -p after the command name.
   [/(\bsshpass\b[^\n;&|]*?\s-p\s*)(?!\s)("[^"]*"|'[^']*'|[^\s"';&|]+)/g, `$1${MASK}`],
   // mysql and mariadb take the password glued to -p: -pSecret, -p'Secret'.

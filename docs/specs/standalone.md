@@ -193,8 +193,11 @@ route (`openai` or `claude-agent`). A matching route counts as priced, whatever 
 a route the estimate cannot price on its own (for example `claude-agent`) can get an estimate. The
 estimate is a **list-price equivalent**, not an invoice, and the output says so: the text prints a
 note, and the JSON names the pairs under `apiPricing.priceAs` as `{from, to}`. Both sides must be
-`provider/model`. `--price-as` without `--api-pricing` SHALL exit 2 before any read. No mapping is
-built in: the repository ships no personal route.
+`provider/model`. The target SHALL be an `openai/…` model: the rate catalogue holds list rates for
+OpenAI models only, so any other target exits 2 before any read. A source route with no request in
+the period SHALL exit 2 too, since a silent no-op would hide a mistyped route. `--price-as` without
+`--api-pricing` SHALL exit 2 before any read. No mapping is built in: the repository ships no
+personal route.
 
 #### Scenario: A claude-agent route
 

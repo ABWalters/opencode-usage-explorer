@@ -122,7 +122,7 @@ type Base = {
   requestId: string
 }
 
-type EventRow = Base & Record<string, unknown>
+export type EventRow = Base & Record<string, unknown>
 
 /** Where each session sits in its tree: its root, its parent, and how deep it is. */
 function placementOf(sessions: Array<EventSession>) {

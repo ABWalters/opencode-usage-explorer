@@ -115,6 +115,12 @@ export function parsePriceAs(value: string | undefined): Array<string> {
         "--price-as takes provider/model=provider/model pairs, separated by commas.",
       )
     }
+    // Only OpenAI models have list rates in the catalogue, so only an OpenAI target can be priced.
+    if (!to.startsWith("openai/")) {
+      throw new UsageArgumentError(
+        `--price-as target ${to} is not an OpenAI model; list rates are known only for openai/… models.`,
+      )
+    }
   }
   return pairs
 }

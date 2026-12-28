@@ -41,7 +41,8 @@ assistant or user message it belongs to. A row's other fields depend on its type
   not zero, `durationMs` (null when unfinished), `repeat` and `unchangedTree`. A question call has
   group `question`, which is a wait for the user, not work.
 - `edit`: `tool` (`edit`, `write` or `patch`), `kind` (`code` or `doc`), `changedLines` and
-  `status`. `changedLines` is the added plus deleted lines OpenCode reports in the call's metadata;
+  `status`. `changedLines` is the added plus deleted lines of the metadata's `files` list (one entry
+  per file, as OpenCode writes it for `edit` and `patch`);
   without that metadata it is the lines in the input (old plus new for `edit`, the content for
   `write`). A `patch` names its first file, and `kind` follows that file.
 - `subagent`: `targetAgent`, `childId`, `resume`, `durationMs` and `status`.
@@ -158,7 +159,8 @@ partly.
 `edit`, `subagent`, `compaction`, `user` and `assistant`; an unknown name exits 2. `--agent NAME`
 SHALL keep only rows of that agent. The period flags are those of the store reports (`--last`,
 `--this-week`, `--from` with `--to`, `--all`, `--tz`), and `--no-sync` reads the store as it is.
-Rows are in time order, oldest first.
+Rows are in time order within each batch of trees, oldest first. Batches of ten trees are printed in
+the order the trees were found, so the whole output is not one time-ordered list.
 
 #### Scenario: One tree, two types
 
@@ -189,10 +191,12 @@ Tool calls and text SHALL be read from OpenCode's database when the command runs
 SHALL NOT hold them. Figures (requests, compactions, sessions, temp status) come from the store
 after the usual refresh, unless `--no-sync` is given.
 
-### Requirement: Output is built before it prints `events.streaming`
+### Requirement: Rows print as they are built `events.streaming`
 
-The command reads everything it needs first, then prints. It does not write rows one at a time, so a
-read error prints no partial output.
+The header is printed first, then each batch of ten session trees as it is built. A run holds one
+batch in memory, not the whole period. A refused request (an unknown `--session`, a bad flag) prints
+nothing. A read error after the header leaves a partial stream and exits 1, so a reader must check
+the exit code before it trusts the rows.
 
 ## Limits
 

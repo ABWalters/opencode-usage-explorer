@@ -57,28 +57,29 @@ const lines = (expr: string) =>
   `CASE WHEN ${expr} IS NULL OR ${expr} = '' THEN 0 ELSE length(${expr}) - length(replace(${expr}, char(10), '')) + 1 END`
 
 const INPUT = (name: string) => `json_extract(t.value, '$.state.input.${name}')`
-const META = (name: string) => `json_extract(t.value, '$.state.metadata.${name}')`
-
-/** Added plus deleted lines, as OpenCode's edit metadata reports them; null when it reports none. */
-const META_CHANGED = `(${META("additions")} + ${META("deletions")})`
-
-/** Added plus deleted lines of every file a patch touched. */
-const PATCH_CHANGED = `(SELECT sum(json_extract(f.value, '$.additions') + json_extract(f.value, '$.deletions'))
-  FROM json_each(t.value, '$.state.metadata.files') f)`
-
-/** The file a patch names first; a patch that touches several files reports the first. */
-const PATCH_FILE = `json_extract(t.value, '$.state.metadata.files[0].file')`
 
 /**
- * The detail columns: what an edit changed, where, and why a call failed. The changed count is the
- * metadata's added plus deleted lines when OpenCode reports them, else the lines in the input.
+ * Added plus deleted lines of every file an edit or patch touched, from the metadata's `files`
+ * list (one entry per file, each with `additions` and `deletions`). Null when there is no list.
+ */
+const FILES_CHANGED = `(SELECT sum(json_extract(f.value, '$.additions') + json_extract(f.value, '$.deletions'))
+  FROM json_each(t.value, '$.state.metadata.files') f)`
+
+/** The file an edit or patch names first in its metadata; a call that touches several reports the first. */
+const FILES_FILE = `json_extract(t.value, '$.state.metadata.files[0].file')`
+
+/**
+ * The detail columns: what an edit changed, where, and why a call failed. An edit's and a patch's
+ * changed count is the added plus deleted lines of their metadata files. A write has no file list
+ * in OpenCode's data, so its count is the lines it wrote; an edit without a file list falls back to
+ * the lines in its input.
  */
 const DETAIL_COLUMNS = `t.message AS message,
-  coalesce(${INPUT("filePath")}, ${INPUT("path")}, ${PATCH_FILE}) AS path,
+  coalesce(${INPUT("filePath")}, ${INPUT("path")}, ${FILES_FILE}) AS path,
   CASE json_extract(t.value, '$.name')
-    WHEN 'edit' THEN coalesce(${META_CHANGED}, ${lines(INPUT("oldString"))} + ${lines(INPUT("newString"))})
-    WHEN 'write' THEN coalesce(${META_CHANGED}, ${lines(INPUT("content"))})
-    WHEN 'patch' THEN coalesce(${PATCH_CHANGED}, 0)
+    WHEN 'edit' THEN coalesce(${FILES_CHANGED}, ${lines(INPUT("oldString"))} + ${lines(INPUT("newString"))})
+    WHEN 'write' THEN ${lines(INPUT("content"))}
+    WHEN 'patch' THEN coalesce(${FILES_CHANGED}, 0)
     ELSE NULL END AS changed,
   coalesce(json_extract(t.value, '$.state.error.message'), json_extract(t.value, '$.state.error')) AS error,`
 

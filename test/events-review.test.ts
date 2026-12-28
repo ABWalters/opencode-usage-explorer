@@ -153,6 +153,28 @@ function fixture() {
     content: [{ type: "text", text: "fork reply" }],
   })
 
+  // An edit as OpenCode writes it: the path in the input, and the added and deleted lines per file
+  // in the metadata's `files` list.
+  assistant(db, "root", 10, {
+    start: clock(400),
+    completed: clock(399),
+    input: 10,
+    output: 5,
+    cost: 0,
+    content: [
+      {
+        type: "tool",
+        name: "edit",
+        state: {
+          status: "completed",
+          input: { path: "docs/b.md", oldString: "a", newString: "b" },
+          metadata: { files: [{ file: "docs/b.md", additions: 4, deletions: 1 }] },
+        },
+        time: { created: clock(400), ran: clock(400), completed: clock(400) + SECOND },
+      },
+    ],
+  })
+
   addMessage(db, "scratch", 1, "user", clock(296), {
     time: { created: clock(296) },
     text: "scratch ask",
@@ -305,6 +327,16 @@ describe("events: edits, checks and their tree", () => {
   })
 })
 
+describe("events: edit metadata", () => {
+  // covers: events.edit-metadata
+  test("an edit counts the added and deleted lines of its metadata files, and names its path", async () => {
+    const { source, env } = made()
+    const { rows } = await run(["--database", source, "--text", "--type", "edit"], env)
+    const edit = ofType(rows, "edit").find((row) => row.path === "docs/b.md")
+    expect(edit).toMatchObject({ tool: "edit", kind: "doc", changedLines: 5 })
+  })
+})
+
 describe("events: forks and named temp sessions", () => {
   // covers: events.fork-copies
   test("a fork's copied messages are not its own user or assistant rows", async () => {
@@ -323,6 +355,31 @@ describe("events: forks and named temp sessions", () => {
     const named = await run(["--database", source, "--session", "scratch", "--type", "user"], env)
     expect(named.rows.some((row) => row.session === "scratch")).toBe(true)
     expect(named.header.excluded).toEqual({ temporaryDirectory: 0 })
+  })
+})
+
+describe("events: rows are printed as they are built", () => {
+  // covers: events.stream
+  test("the header is the first chunk, and the chunks join to the collected output", async () => {
+    const { source, env } = made()
+    const chunks: Array<string> = []
+    await executeEvents(["--database", source, "--text"], NOW, env, (chunk) => chunks.push(chunk))
+    const collected = await run(["--database", source, "--text"], env)
+    expect(chunks.length).toBeGreaterThan(1)
+    expect(JSON.parse(chunks[0] ?? "")).toMatchObject({ type: "header" })
+    expect(chunks.join("")).toBe(collected.stdout)
+  })
+
+  // covers: events.stream-refusal
+  test("a refused request prints nothing, not even the header", async () => {
+    const { source, env } = made()
+    const chunks: Array<string> = []
+    await expect(
+      executeEvents(["--database", source, "--session", "nope"], NOW, env, (chunk) =>
+        chunks.push(chunk),
+      ),
+    ).rejects.toThrow("No session")
+    expect(chunks).toEqual([])
   })
 })
 

@@ -86,7 +86,7 @@ describe("usage --price-as: a route priced as another model's list rates", () =>
           [
             "--api-pricing",
             "--price-as",
-            "claude-agent/claude-x=anthropic/gpt-priced",
+            "claude-agent/claude-x=openai/gpt-priced",
             "--json",
             "--database",
             f.source,
@@ -101,14 +101,14 @@ describe("usage --price-as: a route priced as another model's list rates", () =>
       status: "available",
       estimateUsd: 2,
       coverage: { priced: 1, unknownRoute: 0 },
-      priceAs: [{ from: "claude-agent/claude-x", to: "anthropic/gpt-priced" }],
+      priceAs: [{ from: "claude-agent/claude-x", to: "openai/gpt-priced" }],
     })
     const text = (
       await executeUsage(
         [
           "--api-pricing",
           "--price-as",
-          "claude-agent/claude-x=anthropic/gpt-priced",
+          "claude-agent/claude-x=openai/gpt-priced",
           "--database",
           f.source,
         ],
@@ -122,19 +122,41 @@ describe("usage --price-as: a route priced as another model's list rates", () =>
 
   // covers: usage.price-as-flag
   test("--price-as needs --api-pricing, and a pair must be provider/model=provider/model", () => {
-    expect(() => parsePriceAs("claude-agent/a=anthropic/b")).not.toThrow()
-    expect(parsePriceAs("claude-agent/a=anthropic/b,openai/c=anthropic/d")).toHaveLength(2)
-    expect(() => parsePriceAs("claude-agent=anthropic/b")).toThrow("--price-as takes")
+    expect(() => parsePriceAs("claude-agent/a=openai/b")).not.toThrow()
+    // Only an OpenAI target has list rates to price with.
+    expect(() => parsePriceAs("claude-agent/a=anthropic/b")).toThrow("is not an OpenAI model")
+    expect(parsePriceAs("claude-agent/a=openai/b,openai/c=openai/d")).toHaveLength(2)
+    expect(() => parsePriceAs("claude-agent=openai/b")).toThrow("--price-as takes")
     expect(() => parsePriceAs("a/b=c/d=e/f")).toThrow("--price-as takes")
     expect(() => parsePriceAs("a/b c=d/e")).toThrow("--price-as takes")
     expect(() => parsePriceAs(undefined)).not.toThrow()
   })
 
   test("the reader maps only well-formed pairs", () => {
-    const map = priceAsMap(["claude-agent/a=anthropic/b", "no-equals", "=x/y"])
+    const map = priceAsMap(["claude-agent/a=openai/b", "no-equals", "=x/y"])
     expect(map.get("claude-agent/a")).toBe("b")
     expect(map.has("no-equals")).toBe(false)
     expect(map.size).toBe(1)
+  })
+
+  // covers: usage.price-as-unmatched
+  test("a --price-as source with no request in the period is an error, not a silent no-op", async () => {
+    const f = fixture()
+    cleanups.push(f.cleanup)
+    await expect(
+      executeUsage(
+        [
+          "--api-pricing",
+          "--price-as",
+          "claude-agent/missing=openai/gpt-priced",
+          "--database",
+          f.source,
+        ],
+        NOW,
+        f.env,
+        { rateCatalog: catalog },
+      ),
+    ).rejects.toThrow("matches no request in the period")
   })
 
   test("--price-as without --api-pricing is refused before anything is read", async () => {
@@ -143,11 +165,7 @@ describe("usage --price-as: a route priced as another model's list rates", () =>
     const db = new Database(f.source)
     db.close()
     await expect(
-      executeUsage(
-        ["--price-as", "claude-agent/a=anthropic/b", "--database", f.source],
-        NOW,
-        f.env,
-      ),
+      executeUsage(["--price-as", "claude-agent/a=openai/b", "--database", f.source], NOW, f.env),
     ).rejects.toThrow("--price-as needs --api-pricing")
   })
 })

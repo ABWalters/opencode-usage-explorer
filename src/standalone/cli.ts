@@ -173,7 +173,11 @@ const STORE_COMMANDS: ReadonlySet<string> = new Set([
 ])
 
 /** Runs one store command. The reports refresh the store first unless `--no-sync` is given. */
-function storeCommand(command: string, args: Array<string>) {
+function storeCommand(
+  command: string,
+  args: Array<string>,
+  output: { stdout: (text: string) => void },
+) {
   switch (command) {
     case "usage":
       return executeUsage(args)
@@ -184,7 +188,8 @@ function storeCommand(command: string, args: Array<string>) {
     case "session":
       return executeSession(args)
     case "events":
-      return executeEvents(args)
+      // Rows are printed as each batch of trees is built, not after the whole period.
+      return executeEvents(args, Date.now(), process.env, (chunk) => output.stdout(chunk))
     case "drivers":
       return executeDrivers(args)
     default:
@@ -285,7 +290,7 @@ export async function runCli(
         output.stdout(`${HELP}\n`)
         return 0
       }
-      const report = await storeCommand(command, rest)
+      const report = await storeCommand(command, rest, output)
       output.stdout(report.stdout)
       return report.exitCode
     } catch (error) {

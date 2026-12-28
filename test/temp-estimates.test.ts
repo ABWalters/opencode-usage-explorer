@@ -63,7 +63,7 @@ describe("usage --api-pricing: the estimate covers the same sessions as the tota
     const args = [
       "--api-pricing",
       "--price-as",
-      "claude-agent/claude-x=anthropic/gpt-priced",
+      "claude-agent/claude-x=openai/gpt-priced",
       "--json",
       "--database",
       f.source,
@@ -83,7 +83,7 @@ describe("usage --api-pricing: the estimate covers the same sessions as the tota
     const args = [
       "--api-pricing",
       "--price-as",
-      "claude-agent/claude-x=anthropic/gpt-priced",
+      "claude-agent/claude-x=openai/gpt-priced",
       "--include-temp",
       "--json",
       "--database",

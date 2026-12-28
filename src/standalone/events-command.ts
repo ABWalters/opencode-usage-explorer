@@ -1,5 +1,5 @@
 import { buildEvents } from "../model/events.ts"
-import type { EventSession, EventTool, EventType, TextMode } from "../model/events.ts"
+import type { EventRow, EventSession, EventTool, EventType, TextMode } from "../model/events.ts"
 import { rootOf } from "../model/usage-groups.ts"
 import { sessionTree } from "../server/db/readers/tree.ts"
 import type { SessionToolCall } from "../server/db/readers/tool-time.ts"
@@ -26,7 +26,7 @@ import {
 import type { ResolvedPeriod } from "./period.ts"
 
 /**
- * The version 1 header of `events --json`, the first line. Rows follow, one JSON object per line.
+ * The version 1 header of `events`, the first line. Rows follow, one JSON object per line.
  * Every row has `type`, `session`, `root`, `parent`, `depth`, `agent`, `at` and `requestId`; the
  * other fields depend on the type. The header names the period, what the text mode is, and how
  * many temp-directory sessions were left out.
@@ -46,15 +46,21 @@ const READ_LABEL_MIN = 700
 /** Text rows keep this many characters unless `--full-text` is given. */
 const CLIP_TEXT_MAX = 300
 
-/** Store state the command needs, read in one snapshot. */
-type Snapshot = {
+/**
+ * Session trees read and printed together. The rows of a batch are built in memory, so a batch
+ * bounds the memory a run holds; batches are printed in tree order as they finish.
+ */
+const TREES_PER_BATCH = 10
+
+/** What the command plans before it reads any event: the period, the trees, and the header facts. */
+type Plan = {
   period: ResolvedPeriod
   syncedAt: number | null
-  members: Array<string>
-  sessions: Array<EventSession>
-  requests: ReturnType<typeof eventRequests>
-  compactions: ReturnType<typeof eventCompactions>
   excludedTemp: number
+  /** Each tree's member session IDs, in the order the trees were found. */
+  trees: Array<Array<string>>
+  /** The sessions of the planned trees, by ID. */
+  sessions: Map<string, EventSession>
 }
 
 /** The sessions of the trees the period touches, or of the one tree that holds `--session`. */
@@ -78,11 +84,12 @@ function membersOf(
   return { members, rows }
 }
 
-function readSnapshot(
+/** Reads the store for the plan: which trees, which sessions, and the header facts. */
+function planEvents(
   store: Parameters<typeof sessionRows>[0],
   args: EventsArgs,
   period: ResolvedPeriod,
-): Snapshot {
+): Plan {
   const window: Window = { from: period.from, to: period.to, excludeTemp: !args.includeTemp }
   const { members: all, rows } = membersOf(store, args, window)
   // Sessions in temp directories are left out unless asked for, as every count report leaves them out.
@@ -90,16 +97,27 @@ function readSnapshot(
   const namedTemp = args.session !== undefined
   const temp = args.includeTemp || namedTemp ? new Set<string>() : tempSessionIds(store)
   const members = all.filter((id) => !temp.has(id))
+  const parents = new Map(rows.map((row) => [row.id, row.parentId]))
+  const trees = new Map<string, Array<string>>()
+  for (const id of members) {
+    const root = rootOf(id, parents)
+    const tree = trees.get(root)
+    if (tree === undefined) {
+      trees.set(root, [id])
+    } else {
+      tree.push(id)
+    }
+  }
   const memberSet = new Set(members)
   return {
     period,
     syncedAt: readMeta(store)?.syncedAt ?? null,
-    members,
-    sessions: rows
-      .filter((row) => memberSet.has(row.id))
-      .map((row) => ({ id: row.id, parentId: row.parentId })),
-    requests: eventRequests(store, members, window),
-    compactions: eventCompactions(store, members, window),
+    trees: [...trees.values()],
+    sessions: new Map(
+      rows
+        .filter((row) => memberSet.has(row.id))
+        .map((row) => [row.id, { id: row.id, parentId: row.parentId }]),
+    ),
     excludedTemp: args.includeTemp || namedTemp ? 0 : excludedTempSessions(store, window),
   }
 }
@@ -127,57 +145,48 @@ function toolOf(call: SessionToolCall): EventTool {
 }
 
 /**
- * `events`: the requests, tool calls, edits, subagent calls, compactions and text turns of the
- * session trees in the period, one JSON object per line after a header. Store figures come from
- * the store; tool calls and text are read live, masked, and never stored. Temp-directory sessions
- * are left out unless `--include-temp` is given, and the header counts them.
+ * The rows of one batch of trees. Only the readers the requested types need run: edits and checks
+ * depend on the tool calls, so a request for either reads them too.
  */
-export async function executeEvents(
-  args: Array<string>,
-  now = Date.now(),
-  env: Record<string, string | undefined> = process.env,
-): Promise<{ stdout: string; exitCode: number }> {
-  const parsed = parseEventsArgs(args)
-  const { config, store } = openCommandStore(parsed, now, env)
-  let snapshot: Snapshot
-  try {
-    snapshot = inSnapshot(store, () => {
-      const period = storePeriod(parsed.period, firstCreated(store), now)
-      return readSnapshot(store, parsed, period)
-    })
-  } finally {
-    store.close()
-  }
-  const { period } = snapshot
-  const range = { from: period.from, to: period.to }
-  // Only the readers the requested types need run. Edits and checks depend on the tool calls, so
-  // a request for either reads them too.
+function batchRows(
+  store: Parameters<typeof sessionRows>[0],
+  sourcePath: string,
+  args: EventsArgs,
+  plan: Plan,
+  batch: Array<Array<string>>,
+): Array<EventRow> {
+  const ids = batch.flat()
+  const range = { from: plan.period.from, to: plan.period.to }
+  const window: Window = { ...range, excludeTemp: false }
   const wants = (...types: Array<EventType>) =>
-    parsed.types === undefined || types.some((type) => parsed.types?.has(type))
-  const full = parsed.text === "full"
+    args.types === undefined || types.some((type) => args.types?.has(type))
+  const full = args.text === "full"
   const calls = wants("tool", "edit", "subagent")
-    ? liveToolCalls(config.path, snapshot.members, range, {
+    ? liveToolCalls(sourcePath, ids, range, {
         detail: true,
-        readMax: full ? null : parsed.text === "off" ? READ_LABEL_MIN : READ_TEXT_MAX,
+        readMax: full ? null : args.text === "off" ? READ_LABEL_MIN : READ_TEXT_MAX,
         labelMax: null,
       })
     : []
   // With text off, the texts are read empty: their rows still carry the message metadata.
-  const textMax = full ? null : parsed.text === "off" ? 0 : READ_TEXT_MAX
-  const texts = wants("user", "assistant")
-    ? liveEventTexts(config.path, snapshot.members, range, textMax)
-    : []
-  const rows = buildEvents(
+  const textMax = full ? null : args.text === "off" ? 0 : READ_TEXT_MAX
+  const texts = wants("user", "assistant") ? liveEventTexts(sourcePath, ids, range, textMax) : []
+  return buildEvents(
     {
-      sessions: snapshot.sessions,
-      requests: snapshot.requests,
-      compactions: snapshot.compactions,
+      sessions: ids.flatMap((id) => plan.sessions.get(id) ?? []),
+      requests: eventRequests(store, ids, window),
+      compactions: eventCompactions(store, ids, window),
       tools: calls.map(toolOf),
       texts,
     },
-    { text: parsed.text, textMax: CLIP_TEXT_MAX, types: parsed.types, agent: parsed.agent },
+    { text: args.text, textMax: CLIP_TEXT_MAX, types: args.types, agent: args.agent },
   )
-  const header = {
+}
+
+/** The header line: the period, the text mode, the temp count and the filters, as the spec names them. */
+function headerOf(args: EventsArgs, plan: Plan) {
+  const { period } = plan
+  return {
     type: "header",
     schemaVersion: EVENTS_SCHEMA_VERSION,
     period: {
@@ -186,16 +195,54 @@ export async function executeEvents(
       timeZone: period.timeZone,
       kind: period.kind,
     },
-    syncedAt: snapshot.syncedAt === null ? null : new Date(snapshot.syncedAt).toISOString(),
-    text: parsed.text satisfies TextMode,
-    includeTemp: parsed.includeTemp,
-    excluded: { temporaryDirectory: snapshot.excludedTemp },
+    syncedAt: plan.syncedAt === null ? null : new Date(plan.syncedAt).toISOString(),
+    text: args.text satisfies TextMode,
+    includeTemp: args.includeTemp,
+    excluded: { temporaryDirectory: plan.excludedTemp },
     filter: {
-      session: parsed.session ?? null,
-      types: parsed.types === undefined ? null : [...parsed.types],
-      agent: parsed.agent ?? null,
+      session: args.session ?? null,
+      types: args.types === undefined ? null : [...args.types],
+      agent: args.agent ?? null,
     },
   }
-  const lines = [header, ...rows].map((line) => JSON.stringify(line))
-  return { stdout: `${lines.join("\n")}\n`, exitCode: 0 }
+}
+
+/**
+ * `events`: the requests, tool calls, edits, subagent calls, compactions and text turns of the
+ * session trees in the period, one JSON object per line after a header. The header is written
+ * first and each batch of trees is written as it is built, so the run never holds the whole period.
+ * Rows are in time order within a batch; batches follow the order the trees were found in.
+ *
+ * With `sink`, each chunk of output goes to it as it is ready and `stdout` is empty. Without it,
+ * the output is returned in `stdout`, which is what the tests read. Store figures come from the
+ * store; tool calls and text are read live, masked, and never stored. Temp-directory sessions are
+ * left out unless `--include-temp` is given, and the header counts them.
+ */
+export async function executeEvents(
+  args: Array<string>,
+  now = Date.now(),
+  env: Record<string, string | undefined> = process.env,
+  sink?: (chunk: string) => void,
+): Promise<{ stdout: string; exitCode: number }> {
+  const parsed = parseEventsArgs(args)
+  const { config, store } = openCommandStore(parsed, now, env)
+  const collected: Array<string> = []
+  const write = sink ?? ((chunk: string) => void collected.push(chunk))
+  try {
+    inSnapshot(store, () => {
+      const period = storePeriod(parsed.period, firstCreated(store), now)
+      const plan = planEvents(store, parsed, period)
+      write(`${JSON.stringify(headerOf(parsed, plan))}\n`)
+      for (let start = 0; start < plan.trees.length; start += TREES_PER_BATCH) {
+        const batch = plan.trees.slice(start, start + TREES_PER_BATCH)
+        const rows = batchRows(store, config.path, parsed, plan, batch)
+        if (rows.length > 0) {
+          write(`${rows.map((row) => JSON.stringify(row)).join("\n")}\n`)
+        }
+      }
+    })
+  } finally {
+    store.close()
+  }
+  return { stdout: collected.join(""), exitCode: 0 }
 }
