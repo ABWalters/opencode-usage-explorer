@@ -48,10 +48,12 @@ const SCRIPT_KIND: Record<string, CheckKind> = {
   typecheck: "typecheck",
   lint: "lint",
   format: "format",
+  fmt: "format",
   "format:check": "format",
   test: "test",
   build: "build",
   check: "check",
+  ci: "check",
 }
 
 /** Programs that run a script or a tool named after them. */
@@ -70,6 +72,8 @@ const RUNNERS: ReadonlySet<string> = new Set([
   "poetry",
   "just",
   "mise",
+  "turbo",
+  "nx",
 ])
 
 /** Runner options that take a value. The word after one is its value, never a task or script. */
@@ -127,6 +131,7 @@ const NOT_RUNS: ReadonlySet<string> = new Set([
   "prune",
   "dedupe",
   "pm",
+  "ci",
 ])
 
 /** Subcommands whose next word is the script or program that runs: `pnpm run lint`, `uv run pytest`. */
@@ -142,6 +147,7 @@ const WRAPPERS: ReadonlySet<string> = new Set([
   "command",
   "exec",
   "nohup",
+  "flock",
 ])
 /** Options of a wrapper that take the next word as their value (`timeout --signal KILL 600`). */
 const WRAPPER_VALUE: Record<string, ReadonlySet<string>> = {
@@ -149,6 +155,7 @@ const WRAPPER_VALUE: Record<string, ReadonlySet<string>> = {
   gtimeout: new Set(["-s", "-k", "--signal", "--kill-after"]),
   nice: new Set(["-n"]),
   env: new Set(["-u", "-C", "-S"]),
+  flock: new Set(["-w", "-E", "--timeout", "--conflict-exit-code"]),
 }
 
 /** Shell reserved words that can open a command: `{ pnpm test; }`, `! pnpm lint`. */
@@ -366,8 +373,8 @@ function unwrap(words: Array<string>): Array<string> {
         break
       }
     }
-    if (wrapper === "timeout" || wrapper === "gtimeout") {
-      // The duration, which comes before the command.
+    if (wrapper === "timeout" || wrapper === "gtimeout" || wrapper === "flock") {
+      // The duration (timeout) or the lock file (flock), which comes before the command.
       rest = rest.slice(1)
     }
   }
@@ -408,9 +415,29 @@ function checkOfWords(
   return { kind, key: cwd === undefined ? key : `cd ${cwd} && ${key}` }
 }
 
-/** The words of a runner that are not flags or flag values: its subcommand, then its arguments. */
-function positionals(rest: Array<string>, values: ReadonlySet<string>): Array<string> {
-  const out: Array<string> = []
+/** Flags that ask for help or print a setting, so the command runs no check. */
+const NOT_RUN_FLAGS: ReadonlySet<string> = new Set([
+  "--help",
+  "-h",
+  "--version",
+  "-V",
+  "--print-config",
+])
+
+/** The check a `python -m` module runs: `python3 -m unittest`. */
+const PYTHON_MODULE_KIND: Record<string, CheckKind> = {
+  unittest: "test",
+  pytest: "test",
+  mypy: "typecheck",
+  ruff: "lint",
+}
+
+/** A word of a command's words, with its index in them, so the words after it can be read. */
+type Positional = { word: string; index: number }
+
+/** The words that are not flags or flag values, each with its index in `rest`. */
+function positionals(rest: Array<string>, values: ReadonlySet<string>): Array<Positional> {
+  const out: Array<Positional> = []
   for (let i = 0; i < rest.length; i++) {
     const word = rest[i] ?? ""
     if (word.startsWith("-")) {
@@ -418,26 +445,60 @@ function positionals(rest: Array<string>, values: ReadonlySet<string>): Array<st
         i++
       }
     } else {
-      out.push(word)
+      out.push({ word, index: i })
     }
   }
   return out
 }
 
-/** The kind of a program and its words: a checker, a node test run, or a runner's script. */
+/** A program that runs its own words: a runner, a checker, or node. */
+const isProgram = (name: string) =>
+  RUNNERS.has(name) || Object.hasOwn(CHECKER_KIND, name) || name === "node"
+
+/** The kind of a program and its words, or null when they run no check. */
 function kindOf(bin: string, rest: Array<string>): CheckKind | null {
+  if (rest.some((word) => NOT_RUN_FLAGS.has(word))) {
+    return null
+  }
   if (Object.hasOwn(CHECKER_KIND, bin)) {
-    return CHECKER_KIND[bin] ?? null
+    return checkerKind(bin, rest)
   }
   if (bin === "node") {
     return rest.includes("--test") ? "test" : null
   }
+  if (/^python3?$/.test(bin)) {
+    const at = rest.indexOf("-m")
+    const module = at < 0 ? undefined : rest[at + 1]
+    return module !== undefined && Object.hasOwn(PYTHON_MODULE_KIND, module)
+      ? (PYTHON_MODULE_KIND[module] ?? null)
+      : null
+  }
   if (!RUNNERS.has(bin)) {
     return null
   }
-  const [sub, next] = positionals(rest, RUNNER_VALUE[bin] ?? NO_VALUES)
-  if (sub === undefined || NOT_RUNS.has(sub)) {
+  const words = positionals(rest, RUNNER_VALUE[bin] ?? NO_VALUES)
+  const first = words[0]
+  if (first === undefined || NOT_RUNS.has(first.word)) {
     return null
   }
-  return scriptKind(RUN_WORDS.has(sub) ? next : sub)
+  if (RUN_WORDS.has(first.word)) {
+    // The next word that is not a tool spec (`node@24`) names the script or program that runs.
+    const next = words.slice(1).find((word) => !word.word.includes("@"))
+    return next === undefined ? null : runOf(next, rest)
+  }
+  return runOf(first, rest)
+}
+
+/** What a runner's word runs: a program, with the words after it, or a script by its name. */
+function runOf(word: Positional, rest: Array<string>): CheckKind | null {
+  const name = basename(word.word)
+  return isProgram(name) ? kindOf(name, rest.slice(word.index + 1)) : scriptKind(word.word)
+}
+
+/** A checker's kind. `playwright` runs a check only as `playwright test`; other words are not runs. */
+function checkerKind(bin: string, rest: Array<string>): CheckKind | null {
+  if (bin === "playwright") {
+    return positionals(rest, NO_VALUES)[0]?.word === "test" ? "test" : null
+  }
+  return CHECKER_KIND[bin] ?? null
 }

@@ -142,3 +142,52 @@ describe("check kind: quoting, heredocs, packages, flag values and subshells", (
     expect(checkOf("cd web && pnpm test")?.key).not.toBe(checkOf("cd api && pnpm test")?.key)
   })
 })
+
+describe("check kind: runner recursion, wrappers and tools that only print", () => {
+  // covers: events.check-kind
+  test("a runner's exec or run hands the words to the program it names", () => {
+    expect(checkKindOf("pnpm exec bun test")).toBe("test")
+    expect(checkKindOf("npx turbo run lint")).toBe("lint")
+    expect(checkKindOf("turbo run test")).toBe("test")
+    expect(checkKindOf("mise exec -- cargo test -p lens")).toBe("test")
+    expect(checkKindOf("mise exec node@24.24.0 -- pnpm run build")).toBe("build")
+    expect(checkKindOf("npx playwright test")).toBe("test")
+  })
+
+  // covers: events.check-kind
+  test("cargo fmt is a format run, not a build later in the chain", () => {
+    expect(
+      checkKindOf("flock lock.file cargo fmt --all && flock lock.file cargo build -p app"),
+    ).toBe("format")
+  })
+
+  // covers: events.check-kind
+  test("flock skips its lock file, so the command it runs is judged", () => {
+    expect(checkKindOf("flock ~/.cache/v.lock mise exec -- cargo build -p lens")).toBe("build")
+    expect(checkKindOf("env CARGO_TARGET_DIR=t flock -w 5 v.lock cargo test")).toBe("test")
+  })
+
+  // covers: events.check-kind
+  test("python runs a check as a module; a help or print flag runs none", () => {
+    expect(checkKindOf("python3 -m unittest discover -s scripts/tests")).toBe("test")
+    expect(checkKindOf("python -m pytest -q")).toBe("test")
+    expect(checkKindOf("python3 - <<'PY'\nprint(1)\nPY")).toBeNull()
+    expect(checkKindOf("playwright --help | head -80")).toBeNull()
+    expect(checkKindOf("playwright screenshot --viewport-size 1x1 http://x a.png")).toBeNull()
+    expect(
+      checkKindOf("./node_modules/.bin/oxlint -c .oxlintrc.json --print-config x.cjs"),
+    ).toBeNull()
+  })
+
+  // covers: events.check-kind
+  test("mise run ci is the check gate; npm ci installs and names no check", () => {
+    expect(checkKindOf("mise run ci")).toBe("check")
+    expect(checkKindOf("npm ci")).toBeNull()
+  })
+
+  // covers: events.check-kind
+  test("a check after a heredoc is a run, even when the heredoc body names checks", () => {
+    expect(checkKindOf("cat <<'EOF' > n.md\npnpm test\nEOF\npnpm lint")).toBe("lint")
+    expect(checkKindOf("cat <<'EOF' > n.md\npnpm test\nEOF")).toBeNull()
+  })
+})
