@@ -1,13 +1,11 @@
 import type { ToolStatus } from "../wire/tools.ts"
-import { commandShapeOf } from "./command-shape.ts"
 import { QUESTION, SHELL_TOOLS, SUBAGENT } from "./tools/types.ts"
 
 /**
  * Where tool time goes: run time per tool, the slowest calls, and shell commands that ran more than
- * once. A command is grouped by a keyed hash of its label (`hash` is supplied by the caller). Its
- * shown form is only its program and subcommand (see command-shape.ts), never its arguments. The
- * label is the one the reader already masked and clipped, so two commands that match only up to
- * the clip count as the same.
+ * once. A command is grouped by a keyed hash of its label (`hash` is supplied by the caller), and
+ * shown as its label. The label is the one the reader already masked and clipped, so secrets are
+ * never in it; two commands that match only up to the clip count as the same.
  *
  * Three kinds of call are not tool time. A subagent call's run time is its child's own work, which
  * the child's calls count. A question's run time is a wait for the user, reported as `questionMs`.
@@ -53,18 +51,21 @@ export type ToolTime = {
     startedAt: string
     runMs: number | null
     status: ToolStatus | "unfinished"
-    /** Program and subcommand of a shell call (see command-shape.ts); null when not shown. */
+    /** The masked command of a shell call; null for other tools. */
     command: string | null
   }>
   repeated: Array<{
     tool: string
     hash: string
-    /** Program and subcommand of the command; null when not shown. */
+    /** The masked command, as every call in the group ran it. */
     command: string | null
     calls: number
     totalMs: number
   }>
 }
+
+/** The command as the reader masked it, or null when the label is empty. */
+const commandOf = (label: string): string | null => (label === "" ? null : label)
 
 const byTotalThenName = (
   a: { totalMs: number; tool?: string },
@@ -107,7 +108,7 @@ export function toolTimeOf(
       const repeat = repeats.get(key) ?? {
         tool: call.tool,
         hash,
-        command: commandShapeOf(call.label),
+        command: commandOf(call.label),
         calls: 0,
         totalMs: 0,
       }
@@ -131,7 +132,7 @@ export function toolTimeOf(
       startedAt: new Date(call.at).toISOString(),
       runMs: call.ms,
       status: call.status,
-      command: SHELL_TOOLS.has(call.tool) ? commandShapeOf(call.label) : null,
+      command: SHELL_TOOLS.has(call.tool) ? commandOf(call.label) : null,
     }))
   return {
     calls: calls.length,

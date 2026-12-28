@@ -1,6 +1,7 @@
 # Show the program and subcommand of slow and repeated shell calls
 
-Status: accepted, in the stacked change on top of the session reports change.
+Status: superseded by [2026-12-28-content-on-request](2026-12-28-content-on-request.md). Kept for
+the reasons it records.
 
 ## Context
 

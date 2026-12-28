@@ -21,6 +21,8 @@ export type TreeView = {
   work: Array<MemberWork>
   events: Array<MemberEvent>
   syncedAt: number | null
+  /** Sessions of the tree left out because they ran in a system temp directory. */
+  excludedTemp: number
 }
 
 /** What one session of a tree did in the period, beyond its usage sums. */

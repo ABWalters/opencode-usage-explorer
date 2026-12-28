@@ -12,7 +12,7 @@ import type { TotalsRead } from "./readers/totals.ts"
 import type { Reader } from "./serve.ts"
 import type { Range } from "./usage-sql.ts"
 import { sessionTree } from "./readers/tree.ts"
-import { readApiPricing } from "./api-pricing-read.ts"
+import { priceAsMap, readApiPricing } from "./api-pricing-read.ts"
 import type { ApiPricingModel, ApiPricingScope } from "./api-pricing-read.ts"
 import type { ApiPricingRequest } from "../../wire/api-pricing.ts"
 
@@ -82,7 +82,7 @@ export const readers: Record<string, Reader> = {
             ...(request.window ? { window: request.window } : {}),
             focus: request.focus,
           }
-    return readApiPricing(db, models, scope)
+    return readApiPricing(db, models, scope, priceAsMap(request.priceAs))
   },
   sessionDetail: (db, i: SessionInput) => readSessionDetail(db, i),
   toolCalls: (db, req: ToolCallsRequest) => tools.breakdown(db, req),

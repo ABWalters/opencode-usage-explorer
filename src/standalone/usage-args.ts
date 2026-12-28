@@ -27,9 +27,16 @@ const PERIOD_FLAGS = [
   "--json",
   "--no-sync",
   "--limit",
+  "--include-temp",
 ] as const
 
-const USAGE_FLAGS: ReadonlySet<string> = new Set([...PERIOD_FLAGS, "--by", "--api-pricing", "--vs"])
+const USAGE_FLAGS: ReadonlySet<string> = new Set([
+  ...PERIOD_FLAGS,
+  "--by",
+  "--api-pricing",
+  "--price-as",
+  "--vs",
+])
 const SESSIONS_FLAGS: ReadonlySet<string> = new Set([...PERIOD_FLAGS, "--sort", "--api-pricing"])
 const SESSION_FLAGS: ReadonlySet<string> = new Set([...PERIOD_FLAGS, "--timeline"])
 
@@ -37,17 +44,19 @@ const isGrouping = (value: string): value is UsageGroupBy =>
   USAGE_GROUPINGS.some((name) => name === value)
 const isSort = (value: string): value is SessionSort => SESSION_SORTS.some((name) => name === value)
 
-type ReportOptions = {
+export type ReportOptions = {
   period: PeriodInput
   database?: string
   json: boolean
   noSync: boolean
+  /** Whether sessions in system temp directories count. They are left out unless this is set. */
+  includeTemp: boolean
   /** The `--limit` as given; each command decides what an absent limit means. */
   limit?: number
 }
 
 /** The period, store and output flags every store report reads. `defaultAll` covers all history when no period is named. */
-function reportOptions(flags: Flags, defaultAll: boolean): ReportOptions {
+export function reportOptions(flags: Flags, defaultAll: boolean): ReportOptions {
   const last = text(flags, "--last")
   const from = text(flags, "--from")
   const to = text(flags, "--to")
@@ -72,6 +81,7 @@ function reportOptions(flags: Flags, defaultAll: boolean): ReportOptions {
     database: text(flags, "--database"),
     json: flags.has("--json"),
     noSync: flags.has("--no-sync"),
+    includeTemp: flags.has("--include-temp"),
     limit: wholeNumber(text(flags, "--limit")),
   }
 }
@@ -79,8 +89,34 @@ function reportOptions(flags: Flags, defaultAll: boolean): ReportOptions {
 type UsageArgs = ReportOptions & {
   groupBy: UsageGroupBy
   apiPricing: boolean
+  /** The `--price-as` pairs, each `provider/model=provider/model`; empty when not given. */
+  priceAs: Array<string>
   limit: number
   vs: Vs | undefined
+}
+
+/** `--price-as FROM=TO[,FROM=TO…]`: each side is `provider/model`. Returns the pairs as given. */
+export function parsePriceAs(value: string | undefined): Array<string> {
+  if (value === undefined) {
+    return []
+  }
+  const side = /^[^/=,\s]+\/[^/=,\s]+$/
+  const pairs = value.split(",")
+  for (const pair of pairs) {
+    const [from, to, ...rest] = pair.split("=")
+    if (
+      from === undefined ||
+      to === undefined ||
+      rest.length > 0 ||
+      !side.test(from) ||
+      !side.test(to)
+    ) {
+      throw new UsageArgumentError(
+        "--price-as takes provider/model=provider/model pairs, separated by commas.",
+      )
+    }
+  }
+  return pairs
 }
 
 /**
@@ -106,6 +142,10 @@ export function parseUsageArgs(args: Array<string>): UsageArgs {
       "--no-sync cannot be combined with --api-pricing: the estimate is always read live from OpenCode's database.",
     )
   }
+  const priceAs = parsePriceAs(text(flags, "--price-as"))
+  if (priceAs.length > 0 && !apiPricing) {
+    throw new UsageArgumentError("--price-as needs --api-pricing: it only changes the estimate.")
+  }
   const vs = parseVs(text(flags, "--vs"))
   if (vs !== undefined && TIME_GROUPINGS.some((name) => name === by)) {
     throw new UsageArgumentError(
@@ -116,6 +156,7 @@ export function parseUsageArgs(args: Array<string>): UsageArgs {
     ...options,
     groupBy: by,
     apiPricing,
+    priceAs,
     limit: options.limit ?? DEFAULT_LIMIT,
     vs,
   }

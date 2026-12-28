@@ -1,4 +1,5 @@
 import type { Database } from "bun:sqlite"
+import { tempScope } from "./query.ts"
 import type { Window } from "./query.ts"
 
 /** One usable request of a session, as the session report reads it for agents and models. */
@@ -51,7 +52,7 @@ export function memberRequests(
         r.input + r.output + r.reasoning + r.cache_read + r.cache_write AS tokens,
         r.input + r.cache_read + r.cache_write AS prompt, r.cost
       FROM requests r
-      WHERE r.usable = 1 AND r.created >= ? AND r.created <= ? AND r.session_id IN (${marksOf(ids)})
+      WHERE r.usable = 1 AND r.created >= ? AND r.created <= ? AND r.session_id IN (${marksOf(ids)})${tempScope(window, "r.session_id")}
       ORDER BY r.started, r.session_id, r.seq`,
     )
     .all(window.from, window.to, ...ids) as Array<MemberRequest>
@@ -72,7 +73,7 @@ export function memberWork(db: Database, ids: Array<string>, window: Window): Ar
         r.input + r.output + r.reasoning + r.cache_read + r.cache_write AS tokens,
         r.input + r.cache_read + r.cache_write AS prompt, r.cost
       FROM requests r
-      WHERE r.counted = 1 AND r.started <= ? AND r.ended >= ? AND r.session_id IN (${marksOf(ids)})
+      WHERE r.counted = 1 AND r.started <= ? AND r.ended >= ? AND r.session_id IN (${marksOf(ids)})${tempScope(window, "r.session_id")}
       ORDER BY r.started, r.session_id, r.seq`,
     )
     .all(window.to, window.from, ...ids) as Array<MemberWork>
@@ -89,7 +90,7 @@ export function memberEvents(db: Database, ids: Array<string>, window: Window): 
       `SELECT e.session_id, e.kind, e.created, e.ended, e.cost, e.tokens
       FROM events e
       WHERE e.kind IN (${kinds}) AND e.created >= ? AND e.created <= ?
-        AND e.session_id IN (${marksOf(ids)})
+        AND e.session_id IN (${marksOf(ids)})${tempScope(window, "e.session_id")}
       ORDER BY e.created, e.session_id, e.seq`,
     )
     .all(...SHOWN_KINDS, window.from, window.to, ...ids) as Array<MemberEvent>

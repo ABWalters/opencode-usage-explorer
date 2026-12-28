@@ -7,9 +7,12 @@ const run = (ms: number | null) => (ms === null ? "–" : fmtMs(ms))
 
 /**
  * The tool-time block of `drivers --tool-time`: run time per tool, the slowest calls, and repeated
- * shell commands by keyed hash. A command shows only its program and subcommand; arguments, paths,
- * values and session titles are never printed.
+ * shell commands by keyed hash. A shell command is printed in full, masked by the reader (secrets
+ * as ***, cut at 300 characters); a line break shows as \\n so each row stays one line.
  */
+const oneLine = (command: string | null) =>
+  command === null ? "–" : command.replaceAll("\n", String.raw`\n`)
+
 export function toolTimeText(tool: ToolTime, timeZone: string, limit: number): string {
   const cut = (rows: Array<unknown>) =>
     rows.length > limit ? [`(${rows.length - limit} more rows; see --limit)`] : []
@@ -40,18 +43,18 @@ export function toolTimeText(tool: ToolTime, timeZone: string, limit: number): s
         call.session,
         `${localTimeAt(Date.parse(call.startedAt), timeZone).date} ${localTimeAt(Date.parse(call.startedAt), timeZone).time}`,
         call.tool,
-        call.command ?? "–",
+        oneLine(call.command),
         run(call.runMs),
         call.status,
       ].join("\t"),
     ),
     "",
-    "Repeated shell commands (only the program and subcommand are shown; the hash is a keyed SHA-256 prefix that groups identical commands)",
+    "Repeated shell commands (masked; the hash is a keyed SHA-256 prefix that groups identical commands)",
     ["Tool", "Command", "Hash", "Calls", "Run time"].join("\t"),
     ...tool.repeated.map((repeat) =>
       [
         repeat.tool,
-        repeat.command ?? "–",
+        oneLine(repeat.command),
         repeat.hash,
         repeat.calls.toLocaleString("en-US"),
         fmtMs(repeat.totalMs),

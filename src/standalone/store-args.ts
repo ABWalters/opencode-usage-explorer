@@ -15,6 +15,7 @@ export type CacheArgs = {
   database?: string
   json: boolean
   noSync: boolean
+  includeTemp: boolean
   limit: number
 }
 
@@ -37,6 +38,8 @@ const SWITCHES: ReadonlySet<string> = new Set([
   "--include-temp",
   "--timeline",
   "--tool-time",
+  "--text",
+  "--full-text",
 ])
 
 const CACHE_FLAGS: ReadonlySet<string> = new Set([
@@ -51,6 +54,7 @@ const CACHE_FLAGS: ReadonlySet<string> = new Set([
   "--json",
   "--no-sync",
   "--limit",
+  "--include-temp",
 ])
 
 const SYNC_FLAGS: ReadonlySet<string> = new Set(["--check", "--rebuild", "--database"])
@@ -104,6 +108,7 @@ export function parseCacheArgs(args: Array<string>): CacheArgs {
     all: flags.has("--all"),
     json: flags.has("--json"),
     noSync: flags.has("--no-sync"),
+    includeTemp: flags.has("--include-temp"),
     limit: wholeNumber(text(flags, "--limit")) ?? DEFAULT_LIMIT,
   }
   const optional = {

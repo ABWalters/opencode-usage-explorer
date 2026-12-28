@@ -47,10 +47,13 @@ A turn SHALL start at each user or synthetic message and be named by its `metada
 `[tag]` it starts with. A turn with no tool call is quiet. Cache misses SHALL follow the rule of
 `cache` (see [`cache.md`](cache.md)), grouped by reason, gap and the turn's wake.
 
-### Requirement: No content in output `drivers.cli-no-content`
+### Requirement: Content in output `drivers.cli-no-content`
 
-Output SHALL hold no message text, titles, paths or tool input. It names tools, the first binary of
-a shell command, the first tool an `execute` call makes, skill ids, models, agents and session ids.
+Output SHALL hold no message text, titles, paths or tool input, except the masked shell commands
+of `--tool-time` (see that requirement). It names tools, the first binary of a shell command, the
+first tool an `execute` call makes, skill ids, models, agents and session ids. The content rule is
+the one in [`events.md`](events.md): content is shown on request, masked, read live, and never
+stored.
 
 ### Requirement: Tool time `drivers.cli-tool-time`
 
@@ -59,15 +62,12 @@ same sessions as the rest of the report (the same scope flags apply). It SHALL s
 text and under `toolTime` in JSON: the calls and their total run time; run time and longest
 call per tool, largest first; the slowest calls, each with its session ID, start time,
 tool, run time and status; and repeated shell commands (two or more calls with the same
-label). A shell call SHALL show its command only as a shape: the program, and the subcommand
-when the program is one of a fixed list of known programs and the subcommand is on that
-program's list of plain words (for example `git push`). Arguments, paths, env assignments,
-URLs, values and wrapped commands SHALL NOT appear. A command with no safe shape (a compound or
-substituted command, a wrapper such as `env`, `sudo` or `bash -c`, a script path, a program
-name with a dot or a slash, or a name with four or more digits) SHALL show a dash. A repeated
-command SHALL be grouped by a prefix of an HMAC-SHA256 of its label, keyed with a random key the
-CLI keeps in the store folder (created on first use, mode 0600), so grouping does not depend on
-the shape. Subagent calls are left out, since their run time is the
+label). A shell call SHALL show its whole command, as the reader masked it: secrets replaced
+with `***` and the label cut at 300 characters. A line break SHALL show as `\n`, so each row
+stays on one line. A repeated command SHALL be grouped by a prefix of an HMAC-SHA256 of its
+label, keyed with a random key the CLI keeps in the store folder (created on first use, mode
+0600). Two calls with the same label count as one command; the hash is a grouping key, not a
+display. Subagent calls are left out, since their run time is the
 child's own work. A question call's run time is reported as `questionMs` (a wait for the user),
 not as tool time. An unfinished call has no completion time: it is counted with status
 `unfinished` and a null run time, and it adds to `unfinished`. `--agent` keeps only the calls
@@ -87,16 +87,14 @@ given with either.
 
 - **GIVEN** the same shell command ran twice in the period
 - **WHEN** `drivers --tool-time` runs
-- **THEN** the repeated list has one row for it, with its shape, call count, total run time and
-  hash, and no argument, path or value is printed
+- **THEN** the repeated list has one row for it, with the whole masked command, call count, total
+  run time and hash
 
-#### Scenario: A command with a leaking shape
+#### Scenario: A secret in a command
 
-- **GIVEN** a shell call whose label is a wrapper, a compound command or a command with a URL
-  or an env value
+- **GIVEN** a shell call whose label holds a token in a flag, a URL credential or an env value
 - **WHEN** `drivers --tool-time` runs
-- **THEN** the shape is a dash or the program and subcommand only, and the text of the label
-  appears nowhere in the output
+- **THEN** the secret appears only as `***`, and a line break in the command appears as `\n`
 
 ### Requirement: Scope and unknown cost `drivers.cli-scope`
 

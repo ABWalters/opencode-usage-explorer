@@ -10,7 +10,7 @@ import { readSessionToolCalls } from "../server/db/readers/tool-time.ts"
 import type { SessionToolCall } from "../server/db/readers/tool-time.ts"
 import { toolTimeOf } from "../model/tool-time.ts"
 import { commandHasher, loadCommandKey } from "./command-key.ts"
-import { inTempRoot } from "./temp-roots.ts"
+import { isTempDirectory } from "../model/temp-dirs.ts"
 import { toolTimeText } from "./tool-time-text.ts"
 import { databaseOption } from "./database-option.ts"
 import { resolvePeriod, UsageArgumentError } from "./period.ts"
@@ -133,7 +133,7 @@ export async function executeDrivers(
     const found = readDriverSessions(db, { from, to }, scope)
     const sessions = parsed.includeTemp
       ? found
-      : found.filter((session) => !inTempRoot(session.directory ?? ""))
+      : found.filter((session) => !isTempDirectory(session.directory ?? ""))
     return {
       sessions,
       excludedTemp: found.length - sessions.length,

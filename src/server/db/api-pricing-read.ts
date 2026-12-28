@@ -19,6 +19,8 @@ type ApiPricingGroup = {
   q: number
   provider: string
   model: string
+  /** The `--price-as` target whose rates price the group; absent when the group prices itself. */
+  priceModel?: string
   agent: string
   amount: number
   priced: number
@@ -48,15 +50,44 @@ const tokensOf = (row: UsageRow) => ({
   cacheWrite: row.cacheWrite,
 })
 
-/** Price eligible OpenAI messages and return only quarter/model/agent aggregates. */
+/**
+ * The `provider/model=target` pairs of a request as a map from each source route to the model ID
+ * whose list rates price it. A pair without `=` is ignored.
+ */
+export function priceAsMap(pairs: Array<string> | undefined): Map<string, string> {
+  return new Map(
+    (pairs ?? []).flatMap((pair) => {
+      const at = pair.indexOf("=")
+      return at > 0
+        ? [
+            [
+              pair.slice(0, at),
+              pair
+                .slice(at + 1)
+                .split("/")
+                .pop() ?? "",
+            ],
+          ]
+        : []
+    }),
+  )
+}
+
+/**
+ * Price eligible OpenAI and claude-agent messages and return only quarter/model/agent aggregates.
+ * A route named in `priceAs` is priced at its target's list rates, whatever its credential.
+ */
 export function readApiPricing(
   db: Database,
   models: Array<ApiPricingModel>,
   scope: ApiPricingScope,
+  priceAs: Map<string, string> = new Map(),
 ): Array<ApiPricingGroup> {
   const byId = new Map(models.map((model) => [model.id, model]))
   const grouped = new Map<string, ApiPricingGroup>()
-  readRows(db, scope, (row) => {
+  readRows(db, scope, (source) => {
+    const target = priceAs.get(`${source.provider}/${source.model}`)
+    const row: UsageRow = target === undefined ? source : { ...source, route: "subscription" }
     const key = `${Math.floor(row.time / QUARTER)}\u0000${row.provider}\u0000${row.model}\u0000${row.agent}`
     let group = grouped.get(key)
     if (!group) {
@@ -69,13 +100,14 @@ export function readApiPricing(
         priced: 0,
         unpriced: 0,
         unknownRoute: 0,
+        ...(target === undefined ? {} : { priceModel: target }),
       }
       grouped.set(key, group)
     }
     if (row.route === "unknown") {
       group.unknownRoute++
     } else if (row.route === "subscription") {
-      const model = byId.get(row.model)
+      const model = byId.get(target ?? row.model)
       const amount = estimateApiCost(tokensOf(row), model?.pricing, model?.multiplier)
       if (amount === undefined) {
         group.unpriced++

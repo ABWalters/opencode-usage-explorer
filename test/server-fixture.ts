@@ -12,7 +12,7 @@ export const tokens = (input: number, output: number) => ({
 export function fixture(sessions: Array<Array<string>> = [], path = ":memory:") {
   const db = new Database(path)
   db.run(
-    "CREATE TABLE session_v2 (id TEXT, parent_id TEXT, fork_session_id TEXT, project_id TEXT, title TEXT, agent TEXT, time_created INTEGER)",
+    "CREATE TABLE session_v2 (id TEXT, parent_id TEXT, fork_session_id TEXT, project_id TEXT, title TEXT, agent TEXT, time_created INTEGER, directory TEXT NOT NULL DEFAULT '/work/synthetic-repo')",
   )
   db.run("CREATE TABLE project (id TEXT, worktree TEXT)")
   db.run(

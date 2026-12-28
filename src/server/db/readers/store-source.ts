@@ -14,6 +14,8 @@ export type SourceSession = {
   parentId: string | null
   /** The project's worktree path, or null when the project row is missing. */
   project: string | null
+  /** The directory the session ran in. Its temp status is decided when the store loads it. */
+  directory: string
   forked: number
   created: number
   fpMessages: number
@@ -27,6 +29,7 @@ export function readSourceSessions(db: Database): Array<SourceSession> {
   return db
     .query(
       `SELECT s.id AS id, s.parent_id AS parentId, pr.worktree AS project,
+        coalesce(s.directory, '') AS directory,
         (s.fork_session_id IS NOT NULL) AS forked,
         s.time_created AS created,
         (SELECT count(*) FROM session_message m WHERE m.session_id = s.id) AS fpMessages,

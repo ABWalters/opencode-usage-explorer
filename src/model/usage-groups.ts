@@ -5,11 +5,43 @@ import { localTimeAt, zoneOf } from "./zone.ts"
  * input is a plain sum from the store; nothing here reads a rule about what counts as usage.
  */
 
+/** The five token counts of a group. `tokens` is their sum (reasoning counts with output). */
+export type TokenTypes = {
+  input: number
+  output: number
+  reasoning: number
+  cacheRead: number
+  cacheWrite: number
+}
+
+const NO_TOKEN_TYPES: TokenTypes = {
+  input: 0,
+  output: 0,
+  reasoning: 0,
+  cacheRead: 0,
+  cacheWrite: 0,
+}
+
+/** The sum of two groups' token counts, type by type. */
+const addTokenTypes = (a: TokenTypes, b: TokenTypes): TokenTypes => ({
+  input: a.input + b.input,
+  output: a.output + b.output,
+  reasoning: a.reasoning + b.reasoning,
+  cacheRead: a.cacheRead + b.cacheRead,
+  cacheWrite: a.cacheWrite + b.cacheWrite,
+})
+
 /**
  * One group of usage: its key, and the tokens, recorded cost and unpriced requests in it. An
  * unpriced request has tokens and a recorded cost of 0, so its $0 is not a free request.
  */
-export type UsageGroup = { key: string; tokens: number; cost: number; unpriced: number }
+export type UsageGroup = {
+  key: string
+  tokens: number
+  cost: number
+  unpriced: number
+  types: TokenTypes
+}
 
 /** The time groupings: a local calendar day, a week (from its Monday), or a month. */
 export type TimeBy = "day" | "week" | "month"
@@ -23,6 +55,7 @@ export type SessionSum = {
   misses: number
   resent: number
   unpriced: number
+  types: TokenTypes
   started: number
   ended: number
   last: number
@@ -56,6 +89,7 @@ export type TreeSum = {
   misses: number
   resent: number
   unpriced: number
+  types: TokenTypes
   last: number
 }
 
@@ -97,17 +131,24 @@ function bucketOf(by: TimeBy, date: string): string {
  * midnight, so each row lands in exactly one bucket.
  */
 export function bucketQuarters(
-  rows: Array<{ at: number; tokens: number; cost: number; unpriced: number }>,
+  rows: Array<{ at: number; tokens: number; cost: number; unpriced: number; types: TokenTypes }>,
   by: TimeBy,
   tz: string | undefined,
 ): Array<UsageGroup> {
   const buckets = new Map<string, UsageGroup>()
   for (const row of rows) {
     const key = bucketOf(by, localDate(row.at, tz))
-    const group = buckets.get(key) ?? { key, tokens: 0, cost: 0, unpriced: 0 }
+    const group = buckets.get(key) ?? {
+      key,
+      tokens: 0,
+      cost: 0,
+      unpriced: 0,
+      types: NO_TOKEN_TYPES,
+    }
     group.tokens += row.tokens
     group.cost += row.cost
     group.unpriced += row.unpriced
+    group.types = addTokenTypes(group.types, row.types)
     buckets.set(key, group)
   }
   return sortUsage([...buckets.values()])
@@ -147,8 +188,10 @@ export function rollUpTrees(sessions: Array<SessionRow>, sums: Array<SessionSum>
       misses: 0,
       resent: 0,
       unpriced: 0,
+      types: NO_TOKEN_TYPES,
       last: 0,
     }
+    tree.types = addTokenTypes(tree.types, sum.types)
     tree.requests += sum.requests
     tree.tokens += sum.tokens
     tree.cost += sum.cost
@@ -169,6 +212,7 @@ export function treeGroups(trees: Array<TreeSum>): Array<UsageGroup> {
       tokens: tree.tokens,
       cost: tree.cost,
       unpriced: tree.unpriced,
+      types: tree.types,
     })),
   )
 }

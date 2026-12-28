@@ -83,6 +83,8 @@ export PATH="/path/to/opencode-usage-explorer:$PATH"
 ./usage-explorer context --last 30d
 ./usage-explorer drivers --agent orchestrator --roots --prices prices.json
 ./usage-explorer drivers --tool-time --last 7d
+./usage-explorer events --session <id> --type tool,edit --last 7d
+./usage-explorer events --session <id> --text --type user,assistant
 ./usage-explorer sync --check
 ./usage-explorer serve
 ```
@@ -110,7 +112,14 @@ Two counts sit beside recorded USD, so a $0 is not read as free. An unpriced req
 has tokens but a recorded cost of 0; `usage`, `sessions` and `session` count them.
 Compactions are reported on their own, with their recorded cost, outside the totals.
 `drivers --tool-time` adds tool run time: per tool, the slowest calls, and repeated
-shell commands, which are identified by a hash and never printed.
+shell commands. A command is printed in full with its secrets masked, and repeats are
+grouped by a keyed hash.
+
+`events` lists what happened in a period, one JSON object per line after a header: each
+request, tool call, edit, subagent call, compaction and user or final assistant turn,
+with its session tree, depth and agent. Commands, inputs, paths, errors and message text
+are left out unless `--text` (clipped) or `--full-text` is given, and they are masked
+before they print. See [the events spec](docs/specs/events.md).
 
 `cache` reports where a session lost its prompt cache, over any period (`--all`
 for the whole history). Each row gives the hit rate, the misses, the re-sent

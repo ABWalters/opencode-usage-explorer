@@ -43,6 +43,14 @@ export type ToolCallRow = {
   agent?: string
   /** The call never finished (no completion time); `ms` is then 0 and means nothing. */
   unfinished?: true
+  /** Detail reads only: the assistant message that made the call. */
+  message?: string
+  /** Detail reads only: the file an edit, write or read acted on, masked and cut. */
+  path?: string
+  /** Detail reads only: lines an edit replaced and wrote, or a write wrote. */
+  changedLines?: number
+  /** Detail reads only: the error text of a failed call, masked and cut. */
+  error?: string
 }
 
 /** The raw calls of a session tree; server side only. */

@@ -154,6 +154,54 @@ values are numbers. The report also adds `unpriced` to `totals` and to each grou
 - **THEN** it returns the version 1 schema with zero totals and an empty groups
   array
 
+### Requirement: Token types per group `usage.cli-token-types`
+
+Each group in `usage --json` SHALL add `tokenTypes`, the five counts that make up its tokens:
+`input`, `output`, `reasoning`, `cacheRead` and `cacheWrite`. They sum to the group's `tokens`,
+and they are summed the same way in every grouping, including `day`, `week` and `month` and the
+tree groups. The field is additive and keeps the version.
+
+#### Scenario: Token types add up
+
+- **GIVEN** a group with requests that have input, output, reasoning and cache tokens
+- **WHEN** `usage --json` runs
+- **THEN** the group's `tokenTypes` sum to its `tokens`
+
+### Requirement: Temp directories `usage.cli-temp-directories`
+
+The store reports `usage`, `sessions`, `session`, `cache`, `drivers`, `context` and `events` SHALL
+leave out sessions whose directory is under a system temp root (`/tmp`, `/var/tmp` or the OS temp
+directory), so they count the same sessions. `--include-temp` SHALL count them. Without it, the
+JSON reports `excluded.temporaryDirectory` (the number of such sessions that had usage or rows in
+the period, or in the tree for `session`) and the text says so with `Excluded:`. With
+`--include-temp`, `excluded.temporaryDirectory` is 0. The store records the temp status of each
+session when it loads it, so the dashboard and the plugin, which do not use the store's flag, are
+unchanged.
+
+#### Scenario: Eval sessions in temp directories
+
+- **GIVEN** one session ran in `/tmp` and one in a project directory
+- **WHEN** `usage --json` runs without `--include-temp`
+- **THEN** the totals cover only the project session, and `excluded.temporaryDirectory` is 1
+
+### Requirement: Price a route as another model `usage.cli-price-as`
+
+With `--api-pricing`, `usage --price-as provider/model=provider/model[,…]` SHALL price each named
+route at the list rates of the target model, where a route is `provider/model` on an eligible
+route (`openai` or `claude-agent`). A matching route counts as priced, whatever its credential, so
+a route the estimate cannot price on its own (for example `claude-agent`) can get an estimate. The
+estimate is a **list-price equivalent**, not an invoice, and the output says so: the text prints a
+note, and the JSON names the pairs under `apiPricing.priceAs` as `{from, to}`. Both sides must be
+`provider/model`. `--price-as` without `--api-pricing` SHALL exit 2 before any read. No mapping is
+built in: the repository ships no personal route.
+
+#### Scenario: A claude-agent route
+
+- **GIVEN** requests on `claude-agent/x`, which the estimate counts as an unknown route
+- **WHEN** `usage --api-pricing --price-as claude-agent/x=anthropic/y --json` runs
+- **THEN** those requests are priced at `anthropic/y`'s list rates, and `apiPricing.priceAs` names
+  the pair
+
 ### Requirement: CLI JSON estimate `usage.cli-pricing-json`
 
 When `--api-pricing` is selected, the CLI SHALL include `apiPricing` in JSON

@@ -1,6 +1,11 @@
 import { readMeta } from "../server/db/store/schema.ts"
 import { firstCreated } from "../server/db/store/query.ts"
-import { compactionTotals, sessionRows, treesIn } from "../server/db/store/usage-query.ts"
+import {
+  compactionTotals,
+  excludedTempSessions,
+  sessionRows,
+  treesIn,
+} from "../server/db/store/usage-query.ts"
 import { compactionJson, localDate, rootOf } from "../model/usage-groups.ts"
 import type { CompactionSum, TreeSum } from "../model/usage-groups.ts"
 import { elapsed } from "../model/duration.ts"
@@ -103,11 +108,12 @@ export async function executeSessions(
     rootBySession: Map<string, string>
     work: Array<MemberWork>
     events: Array<MemberEvent>
+    excludedTemp: number
   }
   try {
     snapshot = inSnapshot(store, () => {
       const period = storePeriod(parsed.period, firstCreated(store), now)
-      const window = { from: period.from, to: period.to }
+      const window = { from: period.from, to: period.to, excludeTemp: !parsed.includeTemp }
       const trees = treesIn(store, window)
       const rows = sessionRows(store)
       const parents = new Map(rows.map((row) => [row.id, row.parentId]))
@@ -128,6 +134,9 @@ export async function executeSessions(
         rootBySession,
         work,
         events,
+        excludedTemp: parsed.includeTemp
+          ? 0
+          : excludedTempSessions(store, { from: period.from, to: period.to }),
       }
     })
   } finally {
@@ -170,6 +179,8 @@ export async function executeSessions(
       },
       // Compactions are outside the totals: their recorded cost is shown apart.
       compaction: compactionJson(snapshot.compaction),
+      includeTemp: parsed.includeTemp,
+      excluded: { temporaryDirectory: snapshot.excludedTemp },
       sessions: shown.map((tree) => ({
         id: tree.root,
         title: titles.get(tree.root) || null,
@@ -240,6 +251,12 @@ export async function executeSessions(
   )
   if (estimates) {
     lines.push(`API-price estimate: ${estimateText(estimates.total)} for the whole period`)
+  }
+  if (snapshot.excludedTemp > 0) {
+    lines.push(
+      "",
+      `Excluded: ${snapshot.excludedTemp.toLocaleString()} ${snapshot.excludedTemp === 1 ? "session" : "sessions"} in system temp directories (--include-temp counts them)`,
+    )
   }
   if (trees.length === 0) {
     lines.push("", "Note: No requests in this period.")
