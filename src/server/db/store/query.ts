@@ -2,8 +2,18 @@ import type { Database } from "bun:sqlite"
 import { UNKNOWN_AGENT } from "../../../model/agent-key.ts"
 import type { CacheSums } from "../../../model/cache-report.ts"
 
-/** The time range, both ends included, in ms. Matches the usage reads' message time. */
-export type Window = { from: number; to: number }
+/**
+ * The time range, both ends included, in ms. Matches the usage reads' message time. `excludeTemp`
+ * leaves out sessions that ran in a system temp directory; the CLI sets it unless told otherwise.
+ */
+export type Window = { from: number; to: number; excludeTemp?: boolean }
+
+/** The condition that leaves out temp sessions on `column` (a session ID), when the window asks. */
+export function tempScope(window: Window, column: string): string {
+  return window.excludeTemp === true
+    ? ` AND ${column} NOT IN (SELECT id FROM sessions WHERE temp = 1)`
+    : ""
+}
 
 export type CacheGroupBy = "model" | "agent" | "session" | "trigger"
 
@@ -30,7 +40,7 @@ const sumMisses = (reason?: string) => total(`CASE WHEN ${missWhere(reason)} THE
  * tokens are summed over misses only, the same as the miss counts. The rule is not restated: the
  * miss flags and reasons were saved when each session loaded.
  */
-function sumsSql(keyExpr: string | undefined): string {
+function sumsSql(keyExpr: string | undefined, window: Window): string {
   return `SELECT ${keyExpr ? `${keyExpr} AS key` : "NULL AS key"},
     ${ANY_APPROXIMATE} AS approximate,
     count(*) AS requests,
@@ -46,7 +56,7 @@ function sumsSql(keyExpr: string | undefined): string {
     ${sumMisses("unexplained")} AS unexplainedMisses,
     ${sumResent("unexplained")} AS unexplainedResent
   FROM requests
-  WHERE usable = 1 AND created >= ? AND created <= ?`
+  WHERE usable = 1 AND created >= ? AND created <= ?${tempScope(window, "session_id")}`
 }
 
 type RawSums = Omit<CacheSums, "approximate"> & { approximate: number }
@@ -60,13 +70,13 @@ const toSums = (row: RawSums): CacheSums => ({ ...row, approximate: row.approxim
 const ANY_APPROXIMATE = "max(provider = 'claude-agent')"
 
 export function cacheTotal(db: Database, window: Window): CacheSums {
-  const row = db.query(sumsSql(undefined)).get(window.from, window.to) as RawSums
+  const row = db.query(sumsSql(undefined, window)).get(window.from, window.to) as RawSums
   return toSums(row)
 }
 
 /** Groups by one key; each group is approximate when any of its rows is from claude-agent. */
 export function cacheGroups(db: Database, groupBy: CacheGroupBy, window: Window): Array<CacheSums> {
-  const sql = `${sumsSql(KEY[groupBy])} GROUP BY key`
+  const sql = `${sumsSql(KEY[groupBy], window)} GROUP BY key`
   const params: Array<string | number> =
     groupBy === "agent" ? [UNKNOWN_AGENT, window.from, window.to] : [window.from, window.to]
   return (db.query(sql).all(...params) as Array<RawSums>).map(toSums)

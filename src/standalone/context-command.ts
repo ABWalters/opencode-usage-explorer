@@ -7,7 +7,7 @@ import { openSource } from "../server/db/store/sync.ts"
 import { assertContextSupported } from "../server/db/probe.ts"
 import { readContextSessions, readSkillUses } from "../server/db/readers/context.ts"
 import { buildContextReport } from "../model/context-report.ts"
-import { inTempRoot } from "./temp-roots.ts"
+import { isTempDirectory } from "../model/temp-dirs.ts"
 import type { ContextReport, GroupSummary, SkillRow } from "../model/context-report.ts"
 import { compareBlock } from "../model/compare.ts"
 import { resolveComparison } from "./compare-period.ts"
@@ -111,10 +111,10 @@ function readView(
 ): View {
   const range = { from: period.from, to: period.to }
   const { sessions: found, unmeasured, forked } = readContextSessions(db, range)
-  const kept = parsed.includeTemp ? found : found.filter((s) => !inTempRoot(s.directory))
+  const kept = parsed.includeTemp ? found : found.filter((s) => !isTempDirectory(s.directory))
   const excluded = { temporaryDirectory: found.length - kept.length, unmeasured, forked }
   const uses = readSkillUses(db, range).filter(
-    (use) => parsed.includeTemp || !inTempRoot(use.directory),
+    (use) => parsed.includeTemp || !isTempDirectory(use.directory),
   )
   const report = buildContextReport(kept, uses, parsed.ratio)
   return {

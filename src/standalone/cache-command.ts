@@ -8,6 +8,7 @@ import { parseCacheArgs } from "./store-args.ts"
 import type { CacheArgs } from "./store-args.ts"
 import { storeDir } from "../server/db/store/paths.ts"
 import { cacheGroups, cacheTotal, firstCreated } from "../server/db/store/query.ts"
+import { excludedTempSessions } from "../server/db/store/usage-query.ts"
 import { readMeta } from "../server/db/store/schema.ts"
 import { openReadyStore, syncStore } from "../server/db/store/sync.ts"
 import { liveTitles, storePeriod } from "./store-read.ts"
@@ -39,7 +40,7 @@ export async function executeCache(
   const store = openReadyStore(config.path, dir)
   try {
     const snapshot = readSnapshot(store, parsed, now)
-    const { period, totals, syncedAt } = snapshot
+    const { period, totals, syncedAt, excludedTemp } = snapshot
     const sorted = sortGroups(snapshot.rows, parsed.limit)
     const titles = liveTitles(
       config.path,
@@ -52,12 +53,20 @@ export async function executeCache(
     const warnings = warningsFor(totals, sorted.rows, groups.length, sorted.truncated, groups)
     if (parsed.json) {
       return {
-        stdout: `${JSON.stringify(jsonView(parsed, period, syncedAt, totals, groups, warnings, sorted.truncated))}\n`,
+        stdout: `${JSON.stringify({ ...jsonView(parsed, period, syncedAt, totals, groups, warnings, sorted.truncated), includeTemp: parsed.includeTemp, excluded: { temporaryDirectory: excludedTemp } })}\n`,
         exitCode: 0,
       }
     }
     return {
-      stdout: textCache({ groupBy: parsed.groupBy, period, syncedAt, totals, groups, warnings }),
+      stdout: textCache({
+        groupBy: parsed.groupBy,
+        period,
+        syncedAt,
+        totals,
+        groups,
+        warnings,
+        excludedTemp,
+      }),
       exitCode: 0,
     }
   } finally {
@@ -73,12 +82,15 @@ function readSnapshot(store: StoreHandle, parsed: CacheArgs, now: number) {
   store.run("BEGIN")
   try {
     const period = storePeriod(parsed, firstCreated(store), now)
-    const window = { from: period.from, to: period.to }
+    const window = { from: period.from, to: period.to, excludeTemp: !parsed.includeTemp }
     return {
       period,
       totals: totalsOf(cacheTotal(store, window)),
       rows: cacheGroups(store, parsed.groupBy, window),
       syncedAt: readMeta(store)?.syncedAt ?? null,
+      excludedTemp: parsed.includeTemp
+        ? 0
+        : excludedTempSessions(store, { from: period.from, to: period.to }),
     }
   } finally {
     store.run("COMMIT")
@@ -154,6 +166,7 @@ function reasonText(name: string, reason: ReasonTotals): string {
 function textCache(view: {
   groupBy: CacheArgs["groupBy"]
   period: ResolvedPeriod
+  excludedTemp: number
   syncedAt: number | null
   totals: CacheTotals
   groups: Array<CacheGroup & { name: string }>
@@ -190,6 +203,12 @@ function textCache(view: {
       ].join("\t"),
     ),
   ]
+  if (view.excludedTemp > 0) {
+    lines.push(
+      "",
+      `Excluded: ${view.excludedTemp.toLocaleString()} ${view.excludedTemp === 1 ? "session" : "sessions"} in system temp directories (--include-temp counts them)`,
+    )
+  }
   for (const warning of view.warnings) {
     lines.push("", `Note: ${warning}`)
   }

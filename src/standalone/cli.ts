@@ -10,6 +10,7 @@ import { executeContext } from "./context-command.ts"
 import { executeUsage } from "./usage-command.ts"
 import { executeSessions } from "./sessions-command.ts"
 import { executeSession } from "./session-command.ts"
+import { executeEvents } from "./events-command.ts"
 import { StoreError } from "../server/db/store/sync.ts"
 
 const HELP = `Usage Explorer
@@ -23,29 +24,45 @@ const HELP = `Usage Explorer
     --database PATH           OpenCode database (relative paths use the current directory)
     --json                    write the versioned JSON report to stdout (every group)
     --api-pricing             opt in to a separate API-price estimate, read live
+    --price-as PAIRS          with --api-pricing: price a route as another model's list rates, as
+                              provider/model=provider/model, comma-separated (an estimate, not an invoice)
+    --include-temp            count sessions in system temp directories (left out by default)
     --vs previous|FROM..TO    compare with the same days just before, or with dates FROM..TO
     tree is a session tree: a root and its subagents, named by the root's title
   usage-explorer sessions [--sort cost|tokens|resent] [period] [options]
     --sort                    largest first (default: tokens)
     --limit N, --no-sync, --tz, --database, --json, --last, --this-week, --from/--to, --all
+    --include-temp            count sessions in system temp directories (left out by default)
   usage-explorer session <id> [period] [options]
     the session tree holding <id>; the default period is the whole history and every
     member is listed; --limit keeps the root and <id>
     --timeline                the tree's requests, tool calls, user waits, child results and
                               compactions in time order (no message text or tool input)
+    --include-temp            count sessions in system temp directories (left out by default)
+  usage-explorer events [period] [options]
+    one JSON object per line, after a header line: requests, tool calls, edits, subagent calls,
+    compactions, and user and final assistant text, with session tree, depth and agent
+    --session ID             only the tree holding this session
+    --type LIST              comma-separated: request, tool, edit, subagent, compaction, user, assistant
+    --agent NAME             only rows of this agent
+    --text                   add commands, inputs, paths, errors and message text, clipped to 300 characters
+    --full-text              add them whole (up to 4000 characters); implies --text
+    --include-temp           count sessions in system temp directories (left out by default)
+    --last 7d, --this-week, --from/--to, --all, --tz, --database, --no-sync
   usage-explorer cache [--by model|agent|session|trigger] [period] [options]
     --last 7d                 rolling days ending now (default: 7d; any length)
     --this-week, --from/--to  as for usage; --all covers the whole store
     --limit N                 rows to print (default: 50)
     --no-sync                 read the store as it is, without refreshing it
-    --tz, --database, --json  as for usage
+    --tz, --database, --json, --include-temp  as for usage
   usage-explorer drivers [--agent NAME] [--roots] [period] [options]
     what drives usage: context sources, wake-ups, cache misses, tools and skills
     --exclude-directory PREFIX  leave out sessions whose directory starts with PREFIX
     --prices FILE             list prices per model, for USD estimates
     --split DATE_TIME         also compare before and after this time
     --tool-time               add tool run time: per tool, slowest calls, repeated shell commands
-                              (hashed); one period only, not with --vs or --split
+                              (full masked command, grouped by a keyed hash); one period only, not
+                              with --vs or --split
     --vs previous|FROM..TO    compare with the same days just before, or with dates FROM..TO
     --last 7d, --this-week, --from/--to, --tz, --database, --json, --limit N
   usage-explorer context [--last 7d] [period] [options]
@@ -149,13 +166,18 @@ const STORE_COMMANDS: ReadonlySet<string> = new Set([
   "usage",
   "sessions",
   "session",
+  "events",
   "cache",
   "sync",
   "drivers",
 ])
 
 /** Runs one store command. The reports refresh the store first unless `--no-sync` is given. */
-function storeCommand(command: string, args: Array<string>) {
+function storeCommand(
+  command: string,
+  args: Array<string>,
+  output: { stdout: (text: string) => void },
+) {
   switch (command) {
     case "usage":
       return executeUsage(args)
@@ -165,6 +187,9 @@ function storeCommand(command: string, args: Array<string>) {
       return executeSessions(args)
     case "session":
       return executeSession(args)
+    case "events":
+      // Rows are printed as each batch of trees is built, not after the whole period.
+      return executeEvents(args, Date.now(), process.env, (chunk) => output.stdout(chunk))
     case "drivers":
       return executeDrivers(args)
     default:
@@ -265,7 +290,7 @@ export async function runCli(
         output.stdout(`${HELP}\n`)
         return 0
       }
-      const report = await storeCommand(command, rest)
+      const report = await storeCommand(command, rest, output)
       output.stdout(report.stdout)
       return report.exitCode
     } catch (error) {

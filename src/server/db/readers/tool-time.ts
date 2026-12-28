@@ -1,6 +1,7 @@
 import type { Database } from "bun:sqlite"
 import type { ToolCallRow } from "../../../model/tools/types.ts"
 import { readToolRows } from "./tools/raw.ts"
+import type { RawReadOptions } from "./tools/raw.ts"
 
 /** Sessions read per query, which keeps each IN list well under SQLite's parameter limit. */
 const BATCH = 400
@@ -12,7 +13,7 @@ export type SessionToolCall = ToolCallRow & { session: string }
  * The start of each forked session in the batch, keyed by ID. A fork's earlier messages are copies
  * of its parent's; a call made before the fork began is a copy, so it is not the fork's own work.
  */
-function forkStarts(db: Database, ids: Array<string>): Map<string, number> {
+export function forkStarts(db: Database, ids: Array<string>): Map<string, number> {
   const marks = ids.map(() => "?").join(",")
   const rows = db
     .query(
@@ -32,12 +33,13 @@ export function readSessionToolCalls(
   db: Database,
   ids: Array<string>,
   range: { from: number; to: number },
+  options: RawReadOptions = {},
 ): Array<SessionToolCall> {
   const calls: Array<SessionToolCall> = []
   for (let start = 0; start < ids.length; start += BATCH) {
     const batch = ids.slice(start, start + BATCH)
     const forks = forkStarts(db, batch)
-    for (const row of readToolRows(db, batch)) {
+    for (const row of readToolRows(db, batch, options)) {
       const session = batch[row.u] ?? ""
       const forkedAt = forks.get(session)
       const inherited = forkedAt !== undefined && row.at < forkedAt

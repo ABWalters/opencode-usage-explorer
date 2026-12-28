@@ -33,22 +33,30 @@ const Focus = z.discriminatedUnion("kind", [
   }),
 ])
 
+/**
+ * Routes priced as another model's list rates, each as `provider/model=provider/model`. Only the
+ * usage's own estimate reads it; it is labelled a list-price equivalent, never an invoice.
+ */
+const PRICE_AS_MAX = 20
+
+/** The options both estimate scopes share. */
+const EstimateOptions = {
+  focus: z.optional(Focus),
+  models: z.optional(list(str, 200)),
+  other: z.optional(z.boolean()),
+  priceAs: z.optional(list(str, PRICE_AS_MAX)),
+  /** Leaves out sessions in temp directories, as the totals do (the default for the CLI). */
+  excludeTemp: z.optional(z.boolean()),
+}
+
 /** One independently requested estimate; range endpoints are inclusive. */
 export const ApiPricingRequest = z.discriminatedUnion("scope", [
-  z.object({
-    scope: z.literal("range"),
-    window: Window,
-    focus: z.optional(Focus),
-    models: z.optional(list(str, 200)),
-    other: z.optional(z.boolean()),
-  }),
+  z.object({ scope: z.literal("range"), window: Window, ...EstimateOptions }),
   z.object({
     scope: z.literal("session"),
     rootId: str,
     window: z.optional(Window),
-    focus: z.optional(Focus),
-    models: z.optional(list(str, 200)),
-    other: z.optional(z.boolean()),
+    ...EstimateOptions,
   }),
 ])
 

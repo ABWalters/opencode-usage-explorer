@@ -2,6 +2,7 @@ import type { Database } from "bun:sqlite"
 import { readSessionRows, readSourceSessions } from "../readers/store-source.ts"
 import type { SourceRow, SourceSession } from "../readers/store-source.ts"
 import { modelKey } from "../../../model/model-key.ts"
+import { isTempDirectory } from "../../../model/temp-dirs.ts"
 import { judgeSession } from "../../../model/cache-rule.ts"
 import type { Item, Judgment, Notice } from "../../../model/cache-rule.ts"
 import { ensureSchema } from "./schema.ts"
@@ -21,6 +22,7 @@ type Stored = Pick<
   SourceSession,
   | "parentId"
   | "project"
+  | "directory"
   | "forked"
   | "created"
   | "fpMessages"
@@ -78,6 +80,7 @@ function storedOf(row: Record<string, unknown>): Stored {
   return {
     parentId: (row.parent_id as string | null) ?? null,
     project: (row.project as string | null) ?? null,
+    directory: String(row.directory ?? ""),
     forked: Number(row.forked),
     created: Number(row.created),
     fpMessages: Number(row.fp_messages),
@@ -93,6 +96,7 @@ function sameAsStored(session: SourceSession, stored: Stored | undefined): boole
     stored !== undefined &&
     stored.parentId === session.parentId &&
     stored.project === session.project &&
+    stored.directory === session.directory &&
     stored.forked === session.forked &&
     stored.created === session.created &&
     stored.fpMessages === session.fpMessages &&
@@ -137,12 +141,16 @@ function loadSession(store: Database, source: Database, session: SourceSession) 
       if (row.copied === 0) {
         store
           .query(
-            "INSERT INTO events (session_id, seq, kind, created, ended, cost, tokens) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            `INSERT INTO events (session_id, seq, kind, message_id, provider, model, created, ended,
+              cost, tokens) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           )
           .run(
             session.id,
             row.seq,
             row.notice,
+            row.messageId,
+            row.provider,
+            row.model,
             row.created,
             Math.max(row.created, row.ended),
             row.cost,
@@ -194,13 +202,15 @@ function loadSession(store: Database, source: Database, session: SourceSession) 
   }
   store
     .query(
-      `INSERT INTO sessions (id, parent_id, project, forked, created, fp_messages, fp_max_seq,
-        fp_message_updated, fp_parts, fp_part_updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO sessions (id, parent_id, project, directory, temp, forked, created, fp_messages,
+        fp_max_seq, fp_message_updated, fp_parts, fp_part_updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       session.id,
       session.parentId,
       session.project,
+      session.directory,
+      isTempDirectory(session.directory) ? 1 : 0,
       session.forked,
       session.created,
       session.fpMessages,

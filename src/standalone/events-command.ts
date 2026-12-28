@@ -1,0 +1,248 @@
+import { buildEvents } from "../model/events.ts"
+import type { EventRow, EventSession, EventTool, EventType, TextMode } from "../model/events.ts"
+import { rootOf } from "../model/usage-groups.ts"
+import { sessionTree } from "../server/db/readers/tree.ts"
+import type { SessionToolCall } from "../server/db/readers/tool-time.ts"
+import { firstCreated } from "../server/db/store/query.ts"
+import type { Window } from "../server/db/store/query.ts"
+import { eventCompactions, eventRequests } from "../server/db/store/events-query.ts"
+import {
+  excludedTempSessions,
+  sessionRows,
+  tempSessionIds,
+  treesIn,
+} from "../server/db/store/usage-query.ts"
+import { StoreError } from "../server/db/store/sync.ts"
+import { readMeta } from "../server/db/store/schema.ts"
+import { parseEventsArgs } from "./events-args.ts"
+import type { EventsArgs } from "./events-args.ts"
+import {
+  liveEventTexts,
+  liveToolCalls,
+  openCommandStore,
+  inSnapshot,
+  storePeriod,
+} from "./store-read.ts"
+import type { ResolvedPeriod } from "./period.ts"
+
+/**
+ * The version 1 header of `events`, the first line. Rows follow, one JSON object per line.
+ * Every row has `type`, `session`, `root`, `parent`, `depth`, `agent`, `at` and `requestId`; the
+ * other fields depend on the type. The header names the period, what the text mode is, and how
+ * many temp-directory sessions were left out.
+ */
+const EVENTS_SCHEMA_VERSION = 1
+
+/**
+ * The longest command, path, error or message the reader keeps, in characters. A check word is
+ * judged from the first line, and the row clips further, so this only bounds what is read. Full
+ * text (`--full-text`) reads without a cut.
+ */
+const READ_TEXT_MAX = 4000
+
+/** The command length the reader keeps when no text is printed: enough to group and classify it. */
+const READ_LABEL_MIN = 700
+
+/** Text rows keep this many characters unless `--full-text` is given. */
+const CLIP_TEXT_MAX = 300
+
+/**
+ * Session trees read and printed together. The rows of a batch are built in memory, so a batch
+ * bounds the memory a run holds; batches are printed in tree order as they finish.
+ */
+const TREES_PER_BATCH = 10
+
+/** What the command plans before it reads any event: the period, the trees, and the header facts. */
+type Plan = {
+  period: ResolvedPeriod
+  syncedAt: number | null
+  excludedTemp: number
+  /** Each tree's member session IDs, in the order the trees were found. */
+  trees: Array<Array<string>>
+  /** The sessions of the planned trees, by ID. */
+  sessions: Map<string, EventSession>
+}
+
+/** The sessions of the trees the period touches, or of the one tree that holds `--session`. */
+function membersOf(
+  store: Parameters<typeof sessionRows>[0],
+  args: EventsArgs,
+  window: Window,
+): { members: Array<string>; rows: ReturnType<typeof sessionRows> } {
+  const rows = sessionRows(store)
+  const parents = new Map(rows.map((row) => [row.id, row.parentId]))
+  if (args.session !== undefined) {
+    if (!rows.some((row) => row.id === args.session)) {
+      throw new StoreError(`No session has the ID "${args.session}" in OpenCode's data.`)
+    }
+    const root = rootOf(args.session, parents)
+    const links = rows.map((row) => ({ id: row.id, parent_id: row.parentId }))
+    return { members: sessionTree(links, root), rows }
+  }
+  const roots = new Set(treesIn(store, window).map((tree) => tree.root))
+  const members = rows.filter((row) => roots.has(rootOf(row.id, parents))).map((row) => row.id)
+  return { members, rows }
+}
+
+/** Reads the store for the plan: which trees, which sessions, and the header facts. */
+function planEvents(
+  store: Parameters<typeof sessionRows>[0],
+  args: EventsArgs,
+  period: ResolvedPeriod,
+): Plan {
+  const window: Window = { from: period.from, to: period.to, excludeTemp: !args.includeTemp }
+  const { members: all, rows } = membersOf(store, args, window)
+  // Sessions in temp directories are left out unless asked for, as every count report leaves them out.
+  // A session named with --session is read with its tree, even when it runs in a temp directory.
+  const namedTemp = args.session !== undefined
+  const temp = args.includeTemp || namedTemp ? new Set<string>() : tempSessionIds(store)
+  const members = all.filter((id) => !temp.has(id))
+  const parents = new Map(rows.map((row) => [row.id, row.parentId]))
+  const trees = new Map<string, Array<string>>()
+  for (const id of members) {
+    const root = rootOf(id, parents)
+    const tree = trees.get(root)
+    if (tree === undefined) {
+      trees.set(root, [id])
+    } else {
+      tree.push(id)
+    }
+  }
+  const memberSet = new Set(members)
+  return {
+    period,
+    syncedAt: readMeta(store)?.syncedAt ?? null,
+    trees: [...trees.values()],
+    sessions: new Map(
+      rows
+        .filter((row) => memberSet.has(row.id))
+        .map((row) => [row.id, { id: row.id, parentId: row.parentId }]),
+    ),
+    excludedTemp: args.includeTemp || namedTemp ? 0 : excludedTempSessions(store, window),
+  }
+}
+
+/** A tool call as an event input: the reader's fields, with its status named for the rows. */
+function toolOf(call: SessionToolCall): EventTool {
+  const unfinished = call.unfinished === true
+  return {
+    session: call.session,
+    message: call.message ?? "",
+    tool: call.tool,
+    label: call.label,
+    agent: call.agent ?? "",
+    at: call.at,
+    ms: unfinished ? null : call.ms,
+    status: unfinished ? "unfinished" : call.status,
+    ...(call.exit === undefined ? {} : { exit: call.exit }),
+    ...(call.child === undefined ? {} : { child: call.child }),
+    ...(call.sub === undefined ? {} : { sub: call.sub }),
+    ...(call.path === undefined ? {} : { path: call.path }),
+    ...(call.changedLines === undefined ? {} : { changedLines: call.changedLines }),
+    ...(call.inputChars === undefined ? {} : { inputChars: call.inputChars }),
+    ...(call.error === undefined ? {} : { error: call.error }),
+  }
+}
+
+/**
+ * The rows of one batch of trees. Only the readers the requested types need run: edits and checks
+ * depend on the tool calls, so a request for either reads them too.
+ */
+function batchRows(
+  store: Parameters<typeof sessionRows>[0],
+  sourcePath: string,
+  args: EventsArgs,
+  plan: Plan,
+  batch: Array<Array<string>>,
+): Array<EventRow> {
+  const ids = batch.flat()
+  const range = { from: plan.period.from, to: plan.period.to }
+  const window: Window = { ...range, excludeTemp: false }
+  const wants = (...types: Array<EventType>) =>
+    args.types === undefined || types.some((type) => args.types?.has(type))
+  const full = args.text === "full"
+  const calls = wants("tool", "edit", "subagent")
+    ? liveToolCalls(sourcePath, ids, range, {
+        detail: true,
+        readMax: full ? null : args.text === "off" ? READ_LABEL_MIN : READ_TEXT_MAX,
+        labelMax: null,
+      })
+    : []
+  // With text off, the texts are read empty: their rows still carry the message metadata.
+  const textMax = full ? null : args.text === "off" ? 0 : READ_TEXT_MAX
+  const texts = wants("user", "assistant") ? liveEventTexts(sourcePath, ids, range, textMax) : []
+  return buildEvents(
+    {
+      sessions: ids.flatMap((id) => plan.sessions.get(id) ?? []),
+      requests: eventRequests(store, ids, window),
+      compactions: eventCompactions(store, ids, window),
+      tools: calls.map(toolOf),
+      texts,
+    },
+    { text: args.text, textMax: CLIP_TEXT_MAX, types: args.types, agent: args.agent },
+  )
+}
+
+/** The header line: the period, the text mode, the temp count and the filters, as the spec names them. */
+function headerOf(args: EventsArgs, plan: Plan) {
+  const { period } = plan
+  return {
+    type: "header",
+    schemaVersion: EVENTS_SCHEMA_VERSION,
+    period: {
+      from: period.fromDate,
+      to: period.toDate,
+      timeZone: period.timeZone,
+      kind: period.kind,
+    },
+    syncedAt: plan.syncedAt === null ? null : new Date(plan.syncedAt).toISOString(),
+    text: args.text satisfies TextMode,
+    includeTemp: args.includeTemp,
+    excluded: { temporaryDirectory: plan.excludedTemp },
+    filter: {
+      session: args.session ?? null,
+      types: args.types === undefined ? null : [...args.types],
+      agent: args.agent ?? null,
+    },
+  }
+}
+
+/**
+ * `events`: the requests, tool calls, edits, subagent calls, compactions and text turns of the
+ * session trees in the period, one JSON object per line after a header. The header is written
+ * first and each batch of trees is written as it is built, so the run never holds the whole period.
+ * Rows are in time order within a batch; batches follow the order the trees were found in.
+ *
+ * With `sink`, each chunk of output goes to it as it is ready and `stdout` is empty. Without it,
+ * the output is returned in `stdout`, which is what the tests read. Store figures come from the
+ * store; tool calls and text are read live, masked, and never stored. Temp-directory sessions are
+ * left out unless `--include-temp` is given, and the header counts them.
+ */
+export async function executeEvents(
+  args: Array<string>,
+  now = Date.now(),
+  env: Record<string, string | undefined> = process.env,
+  sink?: (chunk: string) => void,
+): Promise<{ stdout: string; exitCode: number }> {
+  const parsed = parseEventsArgs(args)
+  const { config, store } = openCommandStore(parsed, now, env)
+  const collected: Array<string> = []
+  const write = sink ?? ((chunk: string) => void collected.push(chunk))
+  try {
+    inSnapshot(store, () => {
+      const period = storePeriod(parsed.period, firstCreated(store), now)
+      const plan = planEvents(store, parsed, period)
+      write(`${JSON.stringify(headerOf(parsed, plan))}\n`)
+      for (let start = 0; start < plan.trees.length; start += TREES_PER_BATCH) {
+        const batch = plan.trees.slice(start, start + TREES_PER_BATCH)
+        const rows = batchRows(store, config.path, parsed, plan, batch)
+        if (rows.length > 0) {
+          write(`${rows.map((row) => JSON.stringify(row)).join("\n")}\n`)
+        }
+      }
+    })
+  } finally {
+    store.close()
+  }
+  return { stdout: collected.join(""), exitCode: 0 }
+}

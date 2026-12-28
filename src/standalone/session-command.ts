@@ -1,6 +1,6 @@
 import { readMeta } from "../server/db/store/schema.ts"
 import { firstCreated } from "../server/db/store/query.ts"
-import { sessionRows, sessionSums } from "../server/db/store/usage-query.ts"
+import { sessionRows, sessionSums, tempSessionIds } from "../server/db/store/usage-query.ts"
 import { memberEvents, memberRequests, memberWork } from "../server/db/store/session-query.ts"
 import { sessionTree } from "../server/db/readers/tree.ts"
 import { elapsed } from "../model/duration.ts"
@@ -64,6 +64,7 @@ function readTree(
   sessionId: string,
   period: ResolvedPeriod,
   syncedAt: number | null,
+  includeTemp: boolean,
 ): TreeView {
   const rows = sessionRows(store)
   if (!rows.some((row) => row.id === sessionId)) {
@@ -71,13 +72,19 @@ function readTree(
   }
   const parents = new Map(rows.map((row) => [row.id, row.parentId]))
   const root = rootOf(sessionId, parents)
-  const window = { from: period.from, to: period.to }
+  // A session named here is read with its tree, even when it runs in a temp directory: naming it
+  // is the request for it. Other temp sessions of the tree stay out unless `--include-temp` is given.
+  const showAll = includeTemp || tempSessionIds(store).has(sessionId)
+  const window = { from: period.from, to: period.to, excludeTemp: !showAll }
   const sums = new Map(sessionSums(store, window).map((sum) => [sum.id, sum]))
   const byId = new Map(rows.map((row) => [row.id, row]))
-  const ids = sessionTree(
+  const treeIds = sessionTree(
     [...rows].sort(byCreatedThenId).map((row) => ({ id: row.id, parent_id: row.parentId })),
     root,
   )
+  // Temp sessions of the tree are left out unless asked for, and counted for the report.
+  const temp = showAll ? new Set<string>() : tempSessionIds(store)
+  const ids = treeIds.filter((id) => !temp.has(id))
   return {
     period,
     root,
@@ -91,6 +98,7 @@ function readTree(
     work: memberWork(store, ids, window),
     events: memberEvents(store, ids, window),
     syncedAt,
+    excludedTemp: treeIds.length - ids.length,
   }
 }
 
@@ -111,7 +119,13 @@ export async function executeSession(
   try {
     view = inSnapshot(store, () => {
       const period = storePeriod(parsed.period, firstCreated(store), now)
-      return readTree(store, parsed.id, period, readMeta(store)?.syncedAt ?? null)
+      return readTree(
+        store,
+        parsed.id,
+        period,
+        readMeta(store)?.syncedAt ?? null,
+        parsed.includeTemp,
+      )
     })
   } finally {
     store.close()
@@ -233,6 +247,8 @@ function treeJson(r: TreeRender & { parsed: SessionArgs }): { stdout: string; ex
   const report = {
     schemaVersion: SCHEMA_VERSION,
     requested: parsed.id,
+    includeTemp: parsed.includeTemp,
+    excluded: { temporaryDirectory: view.excludedTemp },
     root: { id: view.root, title: titles.get(view.root) || null, project: view.rootProject },
     period: {
       from: period.fromDate,
@@ -361,6 +377,12 @@ function treeText(r: TreeRender & { rootTitle: string }): { stdout: string; exit
       ].join("\t")
     }),
   ]
+  if (view.excludedTemp > 0) {
+    lines.push(
+      "",
+      `Excluded: ${view.excludedTemp.toLocaleString()} ${view.excludedTemp === 1 ? "session" : "sessions"} of this tree ran in system temp directories (--include-temp counts them)`,
+    )
+  }
   if (truncated) {
     lines.push(
       "",

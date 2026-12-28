@@ -2,6 +2,9 @@ import { existsSync } from "node:fs"
 import { resolveConfig } from "../server/options.ts"
 import { readTitles } from "../server/db/readers/store-source.ts"
 import { readSessionToolCalls } from "../server/db/readers/tool-time.ts"
+import type { RawReadOptions } from "../server/db/readers/tools/raw.ts"
+import { readEventTexts } from "../server/db/readers/events-text.ts"
+import type { EventText } from "../model/events.ts"
 import type { SessionToolCall } from "../server/db/readers/tool-time.ts"
 import { storeDir } from "../server/db/store/paths.ts"
 import { openReadyStore, openSource, syncStore } from "../server/db/store/sync.ts"
@@ -97,13 +100,14 @@ export function liveToolCalls(
   sourcePath: string,
   ids: Array<string>,
   range: { from: number; to: number },
+  options: RawReadOptions = {},
 ): Array<SessionToolCall> {
   if (ids.length === 0 || !existsSync(sourcePath)) {
     return []
   }
   const source = openSource(sourcePath)
   try {
-    return readSessionToolCalls(source, ids, range)
+    return readSessionToolCalls(source, ids, range, options)
   } finally {
     source.close()
   }
@@ -129,4 +133,25 @@ export function liveTitles(sourcePath: string, ids: Array<string>): Map<string, 
     source.close()
   }
   return titles
+}
+
+/**
+ * The user and assistant text of the given sessions in a range, read live and masked. Text is
+ * never stored, so it is read only when a command prints it.
+ */
+export function liveEventTexts(
+  sourcePath: string,
+  ids: Array<string>,
+  range: { from: number; to: number },
+  max: number | null,
+): Array<EventText> {
+  if (ids.length === 0 || !existsSync(sourcePath)) {
+    return []
+  }
+  const source = openSource(sourcePath)
+  try {
+    return readEventTexts(source, ids, range, max)
+  } finally {
+    source.close()
+  }
 }

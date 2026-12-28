@@ -35,6 +35,13 @@ type Report = {
     key: string
     name: string
     tokens: number
+    tokenTypes: {
+      input: number
+      output: number
+      reasoning: number
+      cacheRead: number
+      cacheWrite: number
+    }
     recordedUsd: number
     unpriced: number
   }>
@@ -70,6 +77,7 @@ describe("usage answers from the store", () => {
       key: "openai/gpt",
       name: "openai/gpt",
       tokens: 9420,
+      tokenTypes: { input: 9400, output: 20, reasoning: 0, cacheRead: 0, cacheWrite: 0 },
       recordedUsd: expect.any(Number),
       unpriced: expect.any(Number),
     })
@@ -143,6 +151,7 @@ describe("usage answers from the store", () => {
         key: "2026-12-19",
         name: "2026-12-19",
         tokens: 13_880,
+        tokenTypes: { input: 11_210, output: 170, reasoning: 0, cacheRead: 2000, cacheWrite: 500 },
         recordedUsd: expect.any(Number),
         unpriced: expect.any(Number),
       },

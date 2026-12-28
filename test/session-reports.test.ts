@@ -88,7 +88,13 @@ describe("sessions: start, end, busy and tool time, sortable", () => {
     const report = json<{
       sessions: Array<{ id: string; startedAt: string; busyMs: number; toolMs: number }>
     }>(
-      (await executeSessions(["--sort", "start", "--json", "--database", source], NOW, env)).stdout,
+      (
+        await executeSessions(
+          ["--sort", "start", "--json", "--include-temp", "--database", source],
+          NOW,
+          env,
+        )
+      ).stdout,
     )
     expect(report.sessions.map((tree) => tree.id)).toEqual(["other", "scratch", "root"])
     const root = report.sessions.find((tree) => tree.id === "root")
@@ -102,7 +108,13 @@ describe("sessions: start, end, busy and tool time, sortable", () => {
   test("a cost sort warns when most trees have no recorded cost; other sorts do not", async () => {
     const { source, env } = made()
     const byCost = json<{ notes: Array<string> }>(
-      (await executeSessions(["--sort", "cost", "--json", "--database", source], NOW, env)).stdout,
+      (
+        await executeSessions(
+          ["--sort", "cost", "--json", "--include-temp", "--database", source],
+          NOW,
+          env,
+        )
+      ).stdout,
     )
     expect(byCost.notes).toEqual([expect.stringContaining("does not rank 2 of 3 trees")])
     const byTokens = json<{ notes: Array<string> }>(

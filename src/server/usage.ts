@@ -89,6 +89,7 @@ export function createUsage(opts: UsageOptions) {
       Array<{
         provider: string
         model: string
+        priceModel?: string
         amount: number
         priced: number
         unpriced: number
@@ -98,8 +99,13 @@ export function createUsage(opts: UsageOptions) {
       request,
       models: [],
     })
+    // A `--price-as` route is discovered under its target model, the one whose rates price it.
     const discovered = [
-      ...new Set(classification.filter((group) => group.unpriced > 0).map((group) => group.model)),
+      ...new Set(
+        classification
+          .filter((group) => group.unpriced > 0)
+          .map((group) => group.priceModel ?? group.model),
+      ),
     ]
     if (discovered.length === 0) {
       return {
