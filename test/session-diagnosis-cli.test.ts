@@ -302,8 +302,15 @@ describe("drivers --tool-time: run time, slowest calls and repeated commands by 
           startedAt: string
           runMs: number
           status: string
+          command: string | null
         }>
-        repeated: Array<{ tool: string; hash: string; calls: number; totalMs: number }>
+        repeated: Array<{
+          tool: string
+          hash: string
+          command: string | null
+          calls: number
+          totalMs: number
+        }>
       }
     }>((await executeDrivers(["--tool-time", "--json", "--database", source], NOW, env)).stdout)
     expect(report.toolTime.calls).toBe(3)
@@ -320,9 +327,16 @@ describe("drivers --tool-time: run time, slowest calls and repeated commands by 
       startedAt: new Date(at(59) + 5 * SECOND).toISOString(),
       runMs: 30 * SECOND,
       status: "ok",
+      command: "pnpm test",
     })
     expect(report.toolTime.repeated).toEqual([
-      { tool: "shell", hash: hashWith(env, COMMAND), calls: 2, totalMs: 40 * SECOND },
+      {
+        tool: "shell",
+        hash: hashWith(env, COMMAND),
+        command: "pnpm test",
+        calls: 2,
+        totalMs: 40 * SECOND,
+      },
     ])
   })
 
@@ -332,7 +346,9 @@ describe("drivers --tool-time: run time, slowest calls and repeated commands by 
     const block = text.slice(text.indexOf("Tool time:"))
     expect(block).toContain("Tool time: 3 calls")
     expect(block).toContain(hashWith(env, COMMAND))
-    expect(block).not.toContain(COMMAND)
+    // The fixture command has no arguments, so its shape is the whole command.
+    expect(block).toContain("Command")
+    expect(block).toContain("pnpm test")
   })
 
   test("--tool-time cannot be combined with a comparison or a split", async () => {

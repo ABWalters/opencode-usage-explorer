@@ -1,11 +1,13 @@
 import type { ToolStatus } from "../wire/tools.ts"
+import { commandShapeOf } from "./command-shape.ts"
 import { QUESTION, SHELL_TOOLS, SUBAGENT } from "./tools/types.ts"
 
 /**
  * Where tool time goes: run time per tool, the slowest calls, and shell commands that ran more than
- * once. A command is grouped by a keyed hash of its label (`hash` is supplied by the caller), so its
- * text is never printed. The label is the one the reader already masked and clipped, so two
- * commands that match only up to the clip count as the same.
+ * once. A command is grouped by a keyed hash of its label (`hash` is supplied by the caller). Its
+ * shown form is only its program and subcommand (see command-shape.ts), never its arguments. The
+ * label is the one the reader already masked and clipped, so two commands that match only up to
+ * the clip count as the same.
  *
  * Three kinds of call are not tool time. A subagent call's run time is its child's own work, which
  * the child's calls count. A question's run time is a wait for the user, reported as `questionMs`.
@@ -51,8 +53,17 @@ export type ToolTime = {
     startedAt: string
     runMs: number | null
     status: ToolStatus | "unfinished"
+    /** Program and subcommand of a shell call (see command-shape.ts); null when not shown. */
+    command: string | null
   }>
-  repeated: Array<{ tool: string; hash: string; calls: number; totalMs: number }>
+  repeated: Array<{
+    tool: string
+    hash: string
+    /** Program and subcommand of the command; null when not shown. */
+    command: string | null
+    calls: number
+    totalMs: number
+  }>
 }
 
 const byTotalThenName = (
@@ -68,7 +79,10 @@ export function toolTimeOf(
   const questions = allCalls.filter((call) => call.tool === QUESTION)
   const calls = allCalls.filter((call) => call.tool !== SUBAGENT && call.tool !== QUESTION)
   const tools = new Map<string, ToolTime["byTool"][number]>()
-  const repeats = new Map<string, { tool: string; hash: string; calls: number; totalMs: number }>()
+  const repeats = new Map<
+    string,
+    { tool: string; hash: string; command: string | null; calls: number; totalMs: number }
+  >()
   for (const call of calls) {
     const row = tools.get(call.tool) ?? {
       tool: call.tool,
@@ -90,7 +104,13 @@ export function toolTimeOf(
     if (SHELL_TOOLS.has(call.tool) && call.label !== "") {
       const hash = options.hash(call.label)
       const key = `${call.tool}\u0000${hash}`
-      const repeat = repeats.get(key) ?? { tool: call.tool, hash, calls: 0, totalMs: 0 }
+      const repeat = repeats.get(key) ?? {
+        tool: call.tool,
+        hash,
+        command: commandShapeOf(call.label),
+        calls: 0,
+        totalMs: 0,
+      }
       repeat.calls++
       repeat.totalMs += call.ms ?? 0
       repeats.set(key, repeat)
@@ -111,6 +131,7 @@ export function toolTimeOf(
       startedAt: new Date(call.at).toISOString(),
       runMs: call.ms,
       status: call.status,
+      command: SHELL_TOOLS.has(call.tool) ? commandShapeOf(call.label) : null,
     }))
   return {
     calls: calls.length,

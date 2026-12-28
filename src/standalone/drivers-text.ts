@@ -8,14 +8,19 @@ import type { DriversView } from "./drivers-command.ts"
 const n = (value: number) => Math.round(value).toLocaleString("en-US")
 /** A value that may be missing, such as a mean with no requests: an en dash. */
 const nn = (value: number | null) => (value === null ? "–" : n(value))
-const usd = (value: number) => `$${value.toFixed(2)}`
+/** A USD figure from the price file; without one, the figure is unknown and shows a dash. */
+type Money = (value: number) => string
+const usdOf =
+  (priced: boolean): Money =>
+  (value) =>
+    priced ? `$${value.toFixed(2)}` : "–"
 const share = (part: number, whole: number) =>
   whole === 0 ? "–" : `${((part / whole) * 100).toFixed(1)}%`
 
 type Named = Sum & { name: string }
 
 const SUM_HEAD = ["Requests", "Input", "Cache write", "Cache read", "Output+reasoning", "Est. USD"]
-const sumCells = (sum: Sum) => [
+const sumCells = (sum: Sum, usd: Money) => [
   n(sum.requests),
   n(sum.input),
   n(sum.cacheWrite),
@@ -29,15 +34,22 @@ function table(title: string, head: Array<string>, rows: Array<Array<string>>, l
   return ["", title, head.join("\t"), ...rows.slice(0, limit).map((r) => r.join("\t")), ...more]
 }
 
-const sums = (title: string, label: string, rows: Array<Named>, total: number, limit: number) =>
+const sumTable = (
+  title: string,
+  label: string,
+  rows: Array<Named>,
+  total: number,
+  limit: number,
+  usd: Money,
+) =>
   table(
     title,
     [label, ...SUM_HEAD, "Share"],
-    rows.map((r) => [r.name, ...sumCells(r), share(r.usd, total)]),
+    rows.map((r) => [r.name, ...sumCells(r, usd), share(r.usd, total)]),
     limit,
   )
 
-function headline(view: DriversView["split"], label: "before" | "after") {
+function headline(view: DriversView["split"], label: "before" | "after", usd: Money) {
   const report = view?.[label]
   if (!report) {
     return []
@@ -64,11 +76,19 @@ function scopeName({ agent, roots, excludedDirectory }: DriversView["scope"]): s
   ].join(", ")
 }
 
-export function textDrivers(view: DriversView, limit: number): string {
+export function textDrivers(view: DriversView, limit: number, priced: boolean): string {
   const { total } = view
+  const usd = usdOf(priced)
+  const sums = (title: string, label: string, rows: Array<Named>, all: number, rowLimit: number) =>
+    sumTable(title, label, rows, all, rowLimit, usd)
   const all = total.usd
   const lines = [
     `Drivers · ${view.period.from} – ${view.period.to} · ${view.period.timeZone} · ${scopeName(view.scope)}`,
+    ...(view.excluded.temporaryDirectory > 0
+      ? [
+          `Note: ${n(view.excluded.temporaryDirectory)} sessions in system temp directories were left out; --include-temp counts them.`,
+        ]
+      : []),
     "Tokens are measured. USD is a list-price estimate from --prices, not a bill.",
     "Splits of a prompt into sources are estimates, except the starting context.",
     `Estimate check: the median request's estimated sources add up to ${view.estimateCoverage === null ? "–" : n(view.estimateCoverage * 100)}% of its measured prompt.`,
@@ -160,13 +180,13 @@ export function textDrivers(view: DriversView, limit: number): string {
       ]),
       limit,
     ),
-    ...splitTable(view.split),
+    ...splitTable(view.split, usdOf(priced)),
   ]
   return `${lines.join("\n")}\n`
 }
 
 /** The before and after table for `--split`; nothing when the report has no split. */
-function splitTable(split: DriversView["split"]): Array<string> {
+function splitTable(split: DriversView["split"], usd: Money): Array<string> {
   if (!split) {
     return []
   }
@@ -183,7 +203,7 @@ function splitTable(split: DriversView["split"]): Array<string> {
       "Est. USD",
       "USD/turn",
     ],
-    [headline(split, "before"), headline(split, "after")],
+    [headline(split, "before", usd), headline(split, "after", usd)],
     2,
   )
 }
@@ -197,6 +217,7 @@ export function textDriversCompare(
   compare: { head: CompareHead; parts: Array<Part> },
   notes: Array<string>,
   limit: number,
+  priced: boolean,
 ): string {
   const lines = compareLines({
     heading: [`Drivers · ${scopeName(view.scope)}`],
@@ -210,5 +231,5 @@ export function textDriversCompare(
     "Splits of a prompt into sources are estimates, except the starting context.",
   ]
   const tail = measured.map((note) => `Note: ${note}`)
-  return `${[...lines, ...splitTable(view.split), ...tail].join("\n")}\n`
+  return `${[...lines, ...splitTable(view.split, usdOf(priced)), ...tail].join("\n")}\n`
 }

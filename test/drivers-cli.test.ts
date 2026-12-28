@@ -36,7 +36,6 @@ function fixture() {
   const rate = { input: 1, cacheRead: 0.1, cacheWrite: 2, output: 10 }
   writeFileSync(prices, JSON.stringify({ "anthropic/opus": rate }))
   const db = createSourceDb(source)
-  db.run("ALTER TABLE session_v2 ADD COLUMN directory TEXT")
   addSession(db, "root", { created: at(600) })
   addSession(db, "child", { created: at(590), parent: "root" })
   addSession(db, "scratch", { created: at(100) })
@@ -264,7 +263,15 @@ describe("drivers", () => {
 
   test("counts requests of a model without a price, and rejects a bad price file", async () => {
     const { source } = fixture()
-    const unpriced = await run(["--database", source, "--from", "2026-12-19", "--to", "2026-12-21"])
+    const unpriced = await run([
+      "--database",
+      source,
+      "--from",
+      "2026-12-19",
+      "--to",
+      "2026-12-21",
+      "--include-temp",
+    ])
     expect(unpriced.stdout).toContain("requests 6 (6 without a price)")
 
     const bad = await run(["--database", source, "--prices", source])

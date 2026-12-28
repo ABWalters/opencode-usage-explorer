@@ -14,7 +14,7 @@ import type { MemberEvent, MemberWork } from "../server/db/store/session-query.t
 import type { TreeView } from "./session-members.ts"
 import { syncedText } from "./sessions-command.ts"
 import { liveTitles } from "./store-read.ts"
-import { formatRecordedUsd } from "./usd.ts"
+import { compactionCostText, formatRecordedOrDash } from "./usd.ts"
 
 /** The `session --timeline --json` schema, versioned from 1. */
 const TIMELINE_SCHEMA_VERSION = 1
@@ -62,7 +62,7 @@ function timelineInputs(
 }
 
 /** Entries for the tree, with a child session's turns left out (see the timeline model). */
-function timelineEntries(
+export function timelineEntries(
   view: Pick<TreeView, "members">,
   work: Array<MemberWork>,
   events: Array<MemberEvent>,
@@ -94,7 +94,7 @@ function rowOf(entry: TimelineEntry, timeZone: string): Array<string> {
         when,
         entry.session,
         "request",
-        `${entry.model} · ${entry.agent} · ${entry.tokens.toLocaleString()} tokens · ${formatRecordedUsd(entry.recordedUsd)}${entry.unpriced ? " (unpriced)" : ""}`,
+        `${entry.model} · ${entry.agent} · ${entry.tokens.toLocaleString()} tokens · ${formatRecordedOrDash(entry.recordedUsd, entry.unpriced ? 1 : 0)}`,
         fmtMs(entry.durationMs),
       ]
     case "tool":
@@ -128,7 +128,7 @@ function rowOf(entry: TimelineEntry, timeZone: string): Array<string> {
         when,
         entry.session,
         "compaction",
-        `${entry.tokens.toLocaleString()} tokens · ${formatRecordedUsd(entry.recordedUsd)} recorded, outside the totals`,
+        `${entry.tokens.toLocaleString()} tokens · ${compactionCostText(entry.recordedUsd, 1)} recorded, outside the totals`,
         fmtMs(entry.durationMs),
       ]
   }

@@ -1,5 +1,6 @@
 import type { ToolStatus } from "../wire/tools.ts"
 import { QUESTION } from "./tools/types.ts"
+import { workSpans } from "./tree-wall.ts"
 
 /**
  * The session timeline: every request, tool call, user turn, child result and compaction of a
@@ -93,28 +94,6 @@ const ORDER: Record<TimelineEntry["kind"], number> = {
 /** Whether a request has a recorded cost of 0 while it used tokens. */
 const isUnpriced = (r: { tokens: number; recordedUsd: number }) =>
   r.recordedUsd === 0 && r.tokens > 0
-
-/** A span of work or a question: the interval it ran over, ms. */
-type Span = { start: number; end: number }
-
-/**
- * The work that covers a moment: requests (usable or not), tool calls other than questions (a
- * subagent call covers its child's run), and compactions. A call that never finished has no end
- * and covers nothing. A question is not work; it only marks where a wait ended.
- */
-function workSpans(
-  requests: Array<TimelineRequest>,
-  events: Array<TimelineEvent>,
-  tools: Array<TimelineTool>,
-): Array<Span> {
-  return [
-    ...requests.map((r) => ({ start: r.at, end: r.ended })),
-    ...events.flatMap((e) => (e.kind === "compaction" ? [{ start: e.at, end: e.ended }] : [])),
-    ...tools.flatMap((t) =>
-      t.tool !== QUESTION && t.ms !== null ? [{ start: t.at, end: t.at + t.ms }] : [],
-    ),
-  ]
-}
 
 /**
  * Builds the timeline in time order. A user turn waits for nothing while any work covers its

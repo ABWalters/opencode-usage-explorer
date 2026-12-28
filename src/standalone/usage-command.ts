@@ -1,6 +1,5 @@
 import { resolveConfig } from "../server/options.ts"
 import type { Config } from "../server/options.ts"
-import { createUsage } from "../server/usage.ts"
 import { readMeta } from "../server/db/store/schema.ts"
 import { firstCreated } from "../server/db/store/query.ts"
 import { compactionTotals, groupsBy } from "../server/db/store/usage-query.ts"
@@ -17,8 +16,16 @@ import { inSnapshot, liveTitles, openForRead, storePeriod } from "./store-read.t
 import { parseUsageArgs } from "./usage-args.ts"
 import type { UsageGroupBy } from "./usage-args.ts"
 import { usageSpecs } from "./usage-compare.ts"
-import type { UsageSide } from "./usage-compare.ts"
-import { formatRecordedUsd } from "./usd.ts"
+import type { SideEstimates, UsageSide } from "./usage-compare.ts"
+import { PARTIAL_NOTE, compactionCostText, formatRecordedOrDash } from "./usd.ts"
+import {
+  ESTIMATED_GROUPINGS,
+  coverageOf,
+  estimateText,
+  groupRequest,
+  withEstimator,
+} from "./api-estimates.ts"
+import type { ApiEstimate, EstimateDeps } from "./api-estimates.ts"
 
 /** Compare periods have no 30-day limit: the store answers any range, as `usage` always does. */
 const ANY_RANGE = Number.POSITIVE_INFINITY
@@ -38,7 +45,8 @@ const HEADINGS: Record<UsageGroupBy, string> = {
 
 type Row = { key: string; name: string; tokens: number; recordedUsd: number; unpriced: number }
 
-type ApiEstimate = {
+/** The whole-period estimate as the JSON reports it: `status` says whether any request was priced. */
+type ApiPricingJson = {
   status: "available" | "unavailable"
   estimateUsd?: number
   coverage: { priced: number; unpriced: number; unknownRoute: number }
@@ -47,12 +55,14 @@ type ApiEstimate = {
 /**
  * `usage` answers from the store for any period, refreshed first unless `--no-sync`. Titles are
  * read live for session groups. `--api-pricing` stays a live read of OpenCode's database over the
- * same period: its prices need the credential route, which the store does not keep.
+ * same periods: its prices need the credential route, which the store does not keep. `deps` lets
+ * tests inject a rate catalogue; the CLI passes none.
  */
 export async function executeUsage(
   args: Array<string>,
   now = Date.now(),
   env: Record<string, string | undefined> = process.env,
+  deps: EstimateDeps = {},
 ): Promise<{ stdout: string; exitCode: number }> {
   const parsed = parseUsageArgs(args)
   // Check the period and the comparison before any refresh, so a bad one fails with exit 2 and
@@ -94,8 +104,8 @@ export async function executeUsage(
   } finally {
     store.close()
   }
-  const { period } = snapshot
-  const titleKeys = [...snapshot.groups, ...(snapshot.comparedGroups ?? [])]
+  const { period, comparison, groups, comparedGroups } = snapshot
+  const titleKeys = [...groups, ...(comparedGroups ?? [])]
   const titles =
     parsed.groupBy === "tree"
       ? liveTitles(
@@ -103,31 +113,57 @@ export async function executeUsage(
           titleKeys.map((group) => group.key),
         )
       : new Map<string, string>()
-  const compare =
-    snapshot.comparison && snapshot.comparedGroups
-      ? compareView(
-          snapshot.comparison,
-          usageSpecs(parsed.groupBy, HEADINGS[parsed.groupBy]),
-          { groups: snapshot.groups, names: titles } satisfies UsageSide,
-          { groups: snapshot.comparedGroups, names: titles } satisfies UsageSide,
-        )
-      : undefined
-  const rows: Array<Row> = snapshot.groups.map((group) => ({
+  const rows: Array<Row> = groups.map((group) => ({
     key: group.key,
     name: titles.get(group.key) || group.key,
     tokens: group.tokens,
     recordedUsd: group.cost,
     unpriced: group.unpriced,
   }))
+  const specs = usageSpecs(parsed.groupBy, HEADINGS[parsed.groupBy], parsed.apiPricing)
+  // Text prints only the first `--limit` rows of each table, so only those get an estimate. In a
+  // comparison, the rows come from the table's own order, which is known before any estimate.
+  const printedKeys = printedKeysOf({
+    json: parsed.json,
+    limit: parsed.limit,
+    rows,
+    compare:
+      comparison && comparedGroups
+        ? compareView(
+            comparison,
+            specs,
+            { groups, names: titles },
+            { groups: comparedGroups, names: titles },
+          )
+        : undefined,
+  })
+  const estimates = parsed.apiPricing
+    ? await readEstimates(config, deps, parsed.groupBy, period, groups, printedKeys)
+    : undefined
+  const comparedEstimates =
+    parsed.apiPricing && comparison && comparedGroups
+      ? await readEstimates(config, deps, parsed.groupBy, comparison.b, comparedGroups, printedKeys)
+      : undefined
+  const compare =
+    comparison && comparedGroups
+      ? compareView(
+          comparison,
+          specs,
+          { groups, names: titles, estimates } satisfies UsageSide,
+          {
+            groups: comparedGroups,
+            names: titles,
+            estimates: comparedEstimates,
+          } satisfies UsageSide,
+        )
+      : undefined
   const totals = {
     tokens: rows.reduce((sum, row) => sum + row.tokens, 0),
     recordedUsd: rows.reduce((sum, row) => sum + row.recordedUsd, 0),
     unpriced: rows.reduce((sum, row) => sum + row.unpriced, 0),
   }
-  const apiPricing = parsed.apiPricing
-    ? await apiEstimate(config, { from: period.from, to: period.to })
-    : undefined
   const syncedAt = snapshot.syncedAt === null ? null : new Date(snapshot.syncedAt).toISOString()
+  const notes = partialNotes([estimates, comparedEstimates], [groups, comparedGroups ?? []])
   if (parsed.json) {
     const report = {
       schemaVersion: SCHEMA_VERSION,
@@ -139,19 +175,25 @@ export async function executeUsage(
         kind: period.kind,
       },
       totals,
-      groups: rows.map(({ key, name, tokens, recordedUsd, unpriced }) => ({
-        key,
-        name,
-        tokens,
-        recordedUsd,
-        unpriced,
-      })),
+      groups: rows.map(({ key, name, tokens, recordedUsd, unpriced }) => {
+        const estimate = estimates?.byKey.get(key)
+        return {
+          key,
+          name,
+          tokens,
+          recordedUsd,
+          unpriced,
+          // Added with --api-pricing for the groupings that have an estimate. null when no
+          // request could be priced; coverage counts the requests on each side of that.
+          ...(estimate ? { apiUsd: estimate.usd ?? null, apiCoverage: coverageOf(estimate) } : {}),
+        }
+      }),
       // Compactions are outside the totals and the groups: their recorded cost is shown apart.
       compaction: compactionJson(snapshot.compaction),
       syncedAt,
-      ...(apiPricing ? { apiPricing } : {}),
+      ...(estimates ? { apiPricing: apiPricingJson(estimates.total) } : {}),
       // Added only with --vs, so the fields above keep period A alone.
-      ...(compare ? { compare: compareBlock(compare.head, compare.sections, []) } : {}),
+      ...(compare ? { compare: compareBlock(compare.head, compare.sections, notes) } : {}),
     }
     return { stdout: `${JSON.stringify(report)}\n`, exitCode: 0 }
   }
@@ -161,7 +203,7 @@ export async function executeUsage(
       head: compare.head,
       parts: compare.parts,
       limit: parsed.limit,
-      notes: [],
+      notes,
     })
     return { stdout: `${lines.join("\n")}\n`, exitCode: 0 }
   }
@@ -173,29 +215,95 @@ export async function executeUsage(
       totals,
       rows,
       limit: parsed.limit,
-      apiPricing,
+      estimates,
       compaction: snapshot.compaction,
     }),
     exitCode: 0,
   }
 }
 
-/** The API-price estimate for the same scope as the usage, separate from recorded cost. */
-async function apiEstimate(config: Config, window: { from: number; to: number }) {
-  const usage = createUsage({ ...config, listModels: async () => [] })
-  try {
-    const result = await usage.apiPricing({ scope: "range", window })
-    const coverage = {
-      priced: result.priced,
-      unpriced: result.unpriced,
-      unknownRoute: result.unknownRoute,
-    }
-    return result.priced > 0
-      ? ({ status: "available", estimateUsd: result.cost, coverage } satisfies ApiEstimate)
-      : ({ status: "unavailable", coverage } satisfies ApiEstimate)
-  } finally {
-    usage.close()
+/**
+ * The group keys whose estimate is needed. JSON has every group; text has the rows it prints. In a
+ * comparison the printed rows are the first `limit` of the groups table, in the table's order.
+ * Returns undefined when every group is needed.
+ */
+function printedKeysOf(view: {
+  json: boolean
+  limit: number
+  rows: Array<Row>
+  compare: ReturnType<typeof compareView<UsageSide>> | undefined
+}): Set<string> | undefined {
+  if (view.json) {
+    return undefined
   }
+  const order = view.compare
+    ? (view.compare.sections.find((section) => section.id === "groups")?.rows ?? []).map(
+        (row) => row.key,
+      )
+    : view.rows.map((row) => row.key)
+  return new Set(order.slice(0, view.limit))
+}
+
+/**
+ * The API-price estimate of a period: the whole period, and each group of a grouping that has one
+ * and is in `keep` (every group when `keep` is undefined). The reader is opened once for all of
+ * them, and reads OpenCode's database live.
+ */
+async function readEstimates(
+  config: Config,
+  deps: EstimateDeps,
+  groupBy: UsageGroupBy,
+  range: { from: number; to: number },
+  groups: Array<UsageGroup>,
+  keep: Set<string> | undefined,
+): Promise<SideEstimates> {
+  return withEstimator(config, deps, async (estimate) => {
+    const byKey = new Map<string, ApiEstimate>()
+    if (ESTIMATED_GROUPINGS.has(groupBy)) {
+      for (const group of groups) {
+        const request =
+          keep === undefined || keep.has(group.key)
+            ? groupRequest(groupBy, group.key, range)
+            : undefined
+        if (request !== undefined) {
+          byKey.set(group.key, await estimate(request))
+        }
+      }
+    }
+    return { total: await estimate({ scope: "range", window: range }), byKey }
+  })
+}
+
+/** The whole-period estimate as the JSON reports it. */
+function apiPricingJson(estimate: ApiEstimate): ApiPricingJson {
+  return {
+    status: estimate.usd === undefined ? "unavailable" : "available",
+    ...(estimate.usd === undefined ? {} : { estimateUsd: estimate.usd }),
+    coverage: coverageOf(estimate),
+  }
+}
+
+/** Whether an estimate that has a figure leaves out some requests. */
+const isPartialEstimate = (estimate: ApiEstimate | undefined) =>
+  estimate !== undefined &&
+  estimate.usd !== undefined &&
+  estimate.unpriced + estimate.unknownRoute > 0
+
+/**
+ * The note for figures that leave out some requests: a recorded cost with an unpriced request, or
+ * an estimate with a request it could not price. Empty when every figure covers all its requests.
+ */
+function partialNotes(
+  sides: Array<SideEstimates | undefined>,
+  groupSides: Array<Array<UsageGroup>>,
+): Array<string> {
+  const recorded = groupSides.some((groups) => groups.some((group) => group.unpriced > 0))
+  const estimated = sides.some(
+    (side) =>
+      side !== undefined &&
+      (isPartialEstimate(side.total) || [...side.byKey.values()].some(isPartialEstimate)),
+  )
+  return recorded || estimated ? [PARTIAL_NOTE] : []
 }
 
 function textUsage(view: {
@@ -205,35 +313,44 @@ function textUsage(view: {
   totals: { tokens: number; recordedUsd: number; unpriced: number }
   rows: Array<Row>
   limit: number
-  apiPricing?: ApiEstimate
+  estimates?: SideEstimates
   compaction: CompactionSum
 }): string {
-  const { period, rows, totals } = view
+  const { period, rows, totals, estimates } = view
   const synced = view.syncedAt === null ? "not synced" : `synced ${view.syncedAt}`
   const shown = rows.slice(0, view.limit)
+  const perGroup = estimates !== undefined && ESTIMATED_GROUPINGS.has(view.groupBy)
   const lines = [
     `Usage by ${view.groupBy} · ${period.fromDate} – ${period.toDate} · ${period.timeZone} · ${synced}`,
-    `Tokens: ${totals.tokens.toLocaleString()} · Recorded USD: ${formatRecordedUsd(totals.recordedUsd)}`,
+    `Tokens: ${totals.tokens.toLocaleString()} · Recorded USD: ${formatRecordedOrDash(totals.recordedUsd, totals.unpriced)}`,
     "",
-    `${HEADINGS[view.groupBy]}\tTokens\tRecorded USD`,
-    ...shown.map(
-      (row) => `${row.name}\t${row.tokens.toLocaleString()}\t${formatRecordedUsd(row.recordedUsd)}`,
+    [
+      `${HEADINGS[view.groupBy]}`,
+      "Tokens",
+      "Recorded USD",
+      ...(perGroup ? ["API-price USD"] : []),
+    ].join("\t"),
+    ...shown.map((row) =>
+      [
+        row.name,
+        row.tokens.toLocaleString(),
+        formatRecordedOrDash(row.recordedUsd, row.unpriced),
+        ...(perGroup ? [estimateText(estimates?.byKey.get(row.key))] : []),
+      ].join("\t"),
     ),
   ]
-  if (view.apiPricing) {
-    const estimate = view.apiPricing
+  if (estimates) {
+    const total = estimates.total
     lines.push(
       "",
-      estimate.status === "available"
-        ? `API-price estimate: ${formatRecordedUsd(estimate.estimateUsd ?? 0)}`
-        : "API-price estimate: unavailable",
-      `Coverage: ${estimate.coverage.priced} priced · ${estimate.coverage.unpriced} unpriced · ${estimate.coverage.unknownRoute} unknown route`,
+      `API-price estimate: ${estimateText(total)}`,
+      `Coverage: ${total.priced} priced · ${total.unpriced} unpriced · ${total.unknownRoute} unknown route`,
     )
   }
   lines.push(
     "",
     `Unpriced requests: ${totals.unpriced.toLocaleString()}`,
-    `Compactions: ${view.compaction.count.toLocaleString()} · ${formatRecordedUsd(view.compaction.cost)} recorded, outside the totals`,
+    `Compactions: ${view.compaction.count.toLocaleString()} · ${compactionCostText(view.compaction.cost, view.compaction.count)} recorded, outside the totals`,
   )
   if (rows.length === 0) {
     lines.push("", "Note: No requests in this period.")
@@ -243,6 +360,10 @@ function textUsage(view: {
       "",
       `Note: Showing ${shown.length} of ${rows.length} groups. Use --limit to see more.`,
     )
+  }
+  const notes = partialNotes([estimates], [rows.map((row) => ({ ...row, cost: row.recordedUsd }))])
+  if (notes.length > 0) {
+    lines.push("", `Note: ${notes[0]}`)
   }
   return `${lines.join("\n")}\n`
 }

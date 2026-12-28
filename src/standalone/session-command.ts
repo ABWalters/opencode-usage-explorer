@@ -7,6 +7,10 @@ import { elapsed } from "../model/duration.ts"
 import { localDate, rootOf } from "../model/usage-groups.ts"
 import type { SessionRow } from "../model/usage-groups.ts"
 import { StoreError } from "../server/db/store/sync.ts"
+import { questionSpans, wallSplit } from "../model/tree-wall.ts"
+import type { Span } from "../model/tree-wall.ts"
+import { agentModelRollup, delegationRollup } from "../model/session-rollup.ts"
+import type { AgentModelRow, DelegationRow } from "../model/session-rollup.ts"
 import type { ResolvedPeriod } from "./period.ts"
 import {
   inSnapshot,
@@ -17,11 +21,13 @@ import {
 } from "./store-read.ts"
 import { parseSessionArgs } from "./usage-args.ts"
 import type { SessionArgs } from "./usage-args.ts"
-import { formatRecordedUsd } from "./usd.ts"
+import { compactionCostText, formatRecordedOrDash } from "./usd.ts"
 import { isoOrNull, syncedText } from "./sessions-command.ts"
 import { compactionsOf, membersTotals, memberDetails } from "./session-members.ts"
 import type { Member, TreeView } from "./session-members.ts"
-import { timelineStdout } from "./session-timeline.ts"
+import { timelineEntries, timelineStdout } from "./session-timeline.ts"
+import { activityOf } from "./tree-activity.ts"
+import type { SessionToolCall } from "../server/db/readers/tool-time.ts"
 
 /** The `session --json` schema, versioned from 1 with the other phase 2 reports. */
 const SCHEMA_VERSION = 1
@@ -133,11 +139,60 @@ export async function executeSession(
   const syncedAt = view.syncedAt === null ? null : new Date(view.syncedAt).toISOString()
   const truncated = view.members.length > shown.length
   const rootTitle = titles.get(view.root) || view.root
-  const render = { view, titles, details, shown, totals, compaction, syncedAt, truncated }
+  const wall = wallOf(view, calls)
+  const rollup = {
+    agentModels: agentModelRollup(view.requests),
+    delegations: delegationRollup(
+      calls.map((call) => ({
+        tool: call.tool,
+        agent: call.agent,
+        child: call.child,
+        at: call.at,
+      })),
+    ),
+  }
+  const render = {
+    view,
+    titles,
+    details,
+    shown,
+    totals,
+    compaction,
+    syncedAt,
+    truncated,
+    wall,
+    rollup,
+  }
   if (parsed.json) {
     return treeJson({ ...render, parsed })
   }
   return treeText({ ...render, rootTitle })
+}
+
+/** The wall-time split of a tree: its busy, tool, model, waiting and idle time, in ms. */
+type WallBlock = ReturnType<typeof wallSplit>
+
+/**
+ * The wall split of the tree. Waits are a question's span and each user turn's wait, which the
+ * timeline model works out from its entries. The window runs over all of them and all the work.
+ */
+function wallOf(view: TreeView, calls: Array<SessionToolCall>): WallBlock {
+  const activity = activityOf(view.work, view.events, calls)
+  const entries = timelineEntries(view, view.work, view.events, calls)
+  const tools = calls.map((call) => ({
+    tool: call.tool,
+    at: call.at,
+    ms: call.unfinished ? null : call.ms,
+  }))
+  const waits: Array<Span> = [
+    ...questionSpans(tools),
+    ...entries.flatMap((entry) =>
+      entry.kind === "user" && entry.waitMs > 0
+        ? [{ start: entry.at - entry.waitMs, end: entry.at }]
+        : [],
+    ),
+  ]
+  return wallSplit({ work: activity.work, tools: activity.tools, waits })
 }
 
 /** Formats a tool run time, or a dash when there is none. */
@@ -152,6 +207,8 @@ type TreeRender = {
   compaction: ReturnType<typeof compactionsOf>
   syncedAt: string | null
   truncated: boolean
+  wall: WallBlock
+  rollup: { agentModels: Array<AgentModelRow>; delegations: Array<DelegationRow> }
 }
 
 /**
@@ -159,7 +216,19 @@ type TreeRender = {
  * once, in the top-level `compaction` block, outside the totals.
  */
 function treeJson(r: TreeRender & { parsed: SessionArgs }): { stdout: string; exitCode: number } {
-  const { view, titles, details, shown, totals, compaction, syncedAt, truncated, parsed } = r
+  const {
+    view,
+    titles,
+    details,
+    shown,
+    totals,
+    compaction,
+    syncedAt,
+    truncated,
+    parsed,
+    wall,
+    rollup,
+  } = r
   const { period } = view
   const report = {
     schemaVersion: SCHEMA_VERSION,
@@ -200,6 +269,26 @@ function treeJson(r: TreeRender & { parsed: SessionArgs }): { stdout: string; ex
         compactions: detail?.compactions ?? 0,
       }
     }),
+    // Added in this version: the tree's wall split and its rollups. Times are ms.
+    wall: {
+      startedAt: isoOrNull(wall.startedAt),
+      endedAt: isoOrNull(wall.endedAt),
+      wallMs: wall.wallMs,
+      busyMs: wall.busyMs,
+      toolBusyMs: wall.toolBusyMs,
+      modelMs: wall.modelMs,
+      waitingUserMs: wall.waitingUserMs,
+      idleMs: wall.idleMs,
+    },
+    agentModels: rollup.agentModels.map((row) => ({
+      agent: row.agent,
+      model: row.model,
+      requests: row.requests,
+      tokens: row.tokens,
+      meanPrompt: row.meanPrompt,
+      peakPrompt: row.peakPrompt,
+    })),
+    delegations: rollup.delegations,
     truncated,
   }
   return { stdout: `${JSON.stringify(report)}\n`, exitCode: 0 }
@@ -207,14 +296,27 @@ function treeJson(r: TreeRender & { parsed: SessionArgs }): { stdout: string; ex
 
 /**
  * The text report: a header, one table row per session, then the totals that sit outside the
- * usage figures, and notes. The added totals go below the table, as the usage reports do.
+ * usage figures, the wall split, the rollups, and notes. The added lines go below the table, as the
+ * usage reports do.
  */
 function treeText(r: TreeRender & { rootTitle: string }): { stdout: string; exitCode: number } {
-  const { view, titles, details, shown, totals, compaction, syncedAt, truncated, rootTitle } = r
+  const {
+    view,
+    titles,
+    details,
+    shown,
+    totals,
+    compaction,
+    syncedAt,
+    truncated,
+    rootTitle,
+    wall,
+    rollup,
+  } = r
   const { period } = view
   const lines = [
     `Session tree ${rootTitle} · ${period.fromDate} – ${period.toDate} · ${period.timeZone} · ${syncedText(syncedAt)}`,
-    `Sessions ${totals.sessions.toLocaleString()} · Requests ${totals.requests.toLocaleString()} · Tokens ${totals.tokens.toLocaleString()} · Recorded USD: ${formatRecordedUsd(totals.recordedUsd)} · Re-sent ${totals.resentTokens.toLocaleString()} tokens`,
+    `Sessions ${totals.sessions.toLocaleString()} · Requests ${totals.requests.toLocaleString()} · Tokens ${totals.tokens.toLocaleString()} · Recorded USD: ${formatRecordedOrDash(totals.recordedUsd, totals.unpriced)} · Re-sent ${totals.resentTokens.toLocaleString()} tokens`,
     "",
     [
       "ID",
@@ -244,7 +346,7 @@ function treeText(r: TreeRender & { rootTitle: string }): { stdout: string; exit
         titles.get(member.id) || "(no title)",
         (sum?.requests ?? 0).toLocaleString(),
         (sum?.tokens ?? 0).toLocaleString(),
-        formatRecordedUsd(sum?.cost ?? 0),
+        formatRecordedOrDash(sum?.cost ?? 0, sum?.unpriced ?? 0),
         (sum?.resent ?? 0).toLocaleString(),
         (sum?.misses ?? 0).toLocaleString(),
         sum ? localDate(sum.last, period.timeZone) : "",
@@ -268,7 +370,28 @@ function treeText(r: TreeRender & { rootTitle: string }): { stdout: string; exit
   lines.push(
     "",
     `Unpriced requests ${totals.unpriced.toLocaleString()} · Tool time ${fmtTool(totals.toolMs)} · Question wait ${fmtTool(totals.questionMs)}`,
-    `Compactions ${compaction.count.toLocaleString()}: ${formatRecordedUsd(compaction.recordedUsd)} recorded, outside the totals`,
+    `Compactions ${compaction.count.toLocaleString()}: ${compactionCostText(compaction.recordedUsd, compaction.count)} recorded, outside the totals`,
+    "",
+    `Wall time ${elapsed(wall.wallMs)}: busy ${elapsed(wall.busyMs)} (model ${elapsed(wall.modelMs)}, tool ${elapsed(wall.toolBusyMs)}) · waiting on the user ${elapsed(wall.waitingUserMs)} · idle ${elapsed(wall.idleMs)}`,
+    "",
+    "Agent by model",
+    ["Agent", "Model", "Requests", "Tokens", "Mean prompt", "Peak prompt"].join("\t"),
+    ...rollup.agentModels.map((row) =>
+      [
+        row.agent,
+        row.model,
+        row.requests.toLocaleString(),
+        row.tokens.toLocaleString(),
+        row.meanPrompt.toLocaleString(),
+        row.peakPrompt.toLocaleString(),
+      ].join("\t"),
+    ),
+    "",
+    "Delegations by agent (a resume ran a child session an earlier call had started)",
+    ["Agent", "Delegations", "Resumes"].join("\t"),
+    ...rollup.delegations.map((row) =>
+      [row.agent, row.delegations.toLocaleString(), row.resumes.toLocaleString()].join("\t"),
+    ),
   )
   return { stdout: `${lines.join("\n")}\n`, exitCode: 0 }
 }

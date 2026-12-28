@@ -52,7 +52,7 @@ const HELP = `Usage Explorer
     starting context: the measured first prompt of each session, and the skill list's share
     --last 7d                 rolling days ending now (default: 7d; 1d–90d)
     --this-week, --from/--to  as for usage
-    --ratio N                 tokens per character for estimates (default: 0.25; 0.05–1)
+    --ratio N                 tokens per character for estimates (default: 0.41; 0.05–1)
     --include-temp            count sessions in system temp directories (left out by default)
     --limit N                 skill rows to print (default: 25)
     --vs previous|FROM..TO    compare with the same days just before, or with dates FROM..TO

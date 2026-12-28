@@ -188,9 +188,6 @@ describe("usage --vs", () => {
     await expect(executeUsage([...base, "--all", "--vs", "previous"], NOW, env)).rejects.toThrow(
       UsageArgumentError,
     )
-    await expect(
-      executeUsage([...base, "--vs", "previous", "--api-pricing"], NOW, env),
-    ).rejects.toThrow(UsageArgumentError)
   })
 
   // covers: compare.command
@@ -230,8 +227,16 @@ describe("drivers --vs", () => {
     expect(compared.total).toEqual(single.total)
     const requests = sectionOf(compared, "totals").rows[0]?.metrics.requests
     expect(requests).toMatchObject({ a: single.total.requests, b: other.total.requests })
+    // Without --prices every USD figure is unknown: null in the JSON, a dash in the text.
     const usd = sectionOf(compared, "totals").rows[0]?.metrics.usd
-    expect(usd?.b).toBeCloseTo(other.total.usd, 10)
+    expect(usd?.a).toBeNull()
+    expect(usd?.b).toBeNull()
+  })
+
+  test("without --prices the text compare shows a dash for USD, not $0.00", async () => {
+    const { source } = usageFixture()
+    const out = await executeDrivers(["--database", source, ...ENV_ARGS, "--vs", OLD_DAY], NOW)
+    expect(out.stdout).not.toContain("$0.00")
   })
 
   // covers: compare.split

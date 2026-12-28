@@ -10,6 +10,8 @@ export type MemberRequest = {
   provider: string | null
   model: string | null
   tokens: number
+  /** Prompt tokens: fresh input plus cache reads and writes. */
+  prompt: number
   cost: number
 }
 
@@ -46,7 +48,8 @@ export function memberRequests(
   return db
     .query(
       `SELECT r.session_id, r.started, r.ended, r.agent, r.provider, r.model,
-        r.input + r.output + r.reasoning + r.cache_read + r.cache_write AS tokens, r.cost
+        r.input + r.output + r.reasoning + r.cache_read + r.cache_write AS tokens,
+        r.input + r.cache_read + r.cache_write AS prompt, r.cost
       FROM requests r
       WHERE r.usable = 1 AND r.created >= ? AND r.created <= ? AND r.session_id IN (${marksOf(ids)})
       ORDER BY r.started, r.session_id, r.seq`,
@@ -66,7 +69,8 @@ export function memberWork(db: Database, ids: Array<string>, window: Window): Ar
   return db
     .query(
       `SELECT r.session_id, r.started, r.ended, r.agent, r.provider, r.model, r.usable,
-        r.input + r.output + r.reasoning + r.cache_read + r.cache_write AS tokens, r.cost
+        r.input + r.output + r.reasoning + r.cache_read + r.cache_write AS tokens,
+        r.input + r.cache_read + r.cache_write AS prompt, r.cost
       FROM requests r
       WHERE r.counted = 1 AND r.started <= ? AND r.ended >= ? AND r.session_id IN (${marksOf(ids)})
       ORDER BY r.started, r.session_id, r.seq`,

@@ -10,7 +10,8 @@ export function createSourceDb(path: string): Database {
   const db = new Database(path)
   db.run(
     `CREATE TABLE session_v2 (id TEXT PRIMARY KEY, parent_id TEXT, fork_session_id TEXT,
-      project_id TEXT, title TEXT, agent TEXT, time_created INTEGER NOT NULL)`,
+      project_id TEXT, title TEXT, agent TEXT, time_created INTEGER NOT NULL,
+      directory TEXT NOT NULL DEFAULT '/work/synthetic-repo')`,
   )
   db.run("CREATE TABLE project (id TEXT PRIMARY KEY, worktree TEXT NOT NULL)")
   db.run(

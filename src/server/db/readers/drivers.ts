@@ -21,7 +21,8 @@ type SessionFilter = {
   excludeDirectory?: string
 }
 
-const CANDIDATES = `SELECT DISTINCT m.session_id AS id, sv.parent_id AS parent
+const CANDIDATES = `SELECT DISTINCT m.session_id AS id, sv.parent_id AS parent,
+    sv.directory AS directory
   FROM ${COUNTED_FROM}
   WHERE ${COUNTED_WHERE} AND m.time_created >= ? AND m.time_created <= ?
     AND json_extract(m.data, '$.tokens') IS NOT NULL`
@@ -41,7 +42,11 @@ function candidates(db: Database, range: Range, filter: SessionFilter) {
     params.push(filter.excludeDirectory)
   }
   const sql = [CANDIDATES, ...where].join(" AND ")
-  return db.query(sql).all(...params) as Array<{ id: string; parent: string | null }>
+  return db.query(sql).all(...params) as Array<{
+    id: string
+    parent: string | null
+    directory: string | null
+  }>
 }
 
 /** `execute` is named by the first tool its code calls, which is what tells the calls apart. */
@@ -196,9 +201,10 @@ export function readDriverSessions(
   range: Range,
   filter: SessionFilter,
 ): Array<Session> {
-  return candidates(db, range, filter).map(({ id, parent }) => ({
+  return candidates(db, range, filter).map(({ id, parent, directory }) => ({
     id,
     parent,
+    directory,
     items: itemsOf(db, id),
   }))
 }

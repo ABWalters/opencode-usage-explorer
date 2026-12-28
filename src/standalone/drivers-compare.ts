@@ -220,3 +220,16 @@ export function driversNotes(a: DriversSide, b: DriversSide): Array<string> {
     `B: ${count(b)} requests have no list price, so they add nothing to USD.`,
   ]
 }
+
+/**
+ * The specs for a report with no prices: every USD figure is unknown, so it shows a dash in the
+ * comparison, not $0.00, including the values a period without the row has.
+ */
+export function withoutUsd(specs: Array<Spec<DriversSide>>): Array<Spec<DriversSide>> {
+  return specs.map((spec) => ({
+    ...spec,
+    empty: { ...spec.empty, usd: null },
+    sources: (side) =>
+      spec.sources(side).map((source) => ({ ...source, values: { ...source.values, usd: null } })),
+  }))
+}

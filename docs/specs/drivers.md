@@ -59,9 +59,15 @@ same sessions as the rest of the report (the same scope flags apply). It SHALL s
 text and under `toolTime` in JSON: the calls and their total run time; run time and longest
 call per tool, largest first; the slowest calls, each with its session ID, start time,
 tool, run time and status; and repeated shell commands (two or more calls with the same
-label). A command SHALL be identified only by a prefix of an HMAC-SHA256 of its label, keyed
-with a random key the CLI keeps in the store folder (created on first use, mode 0600), and its
-text SHALL NOT appear in the output. Subagent calls are left out, since their run time is the
+label). A shell call SHALL show its command only as a shape: the program, and the subcommand
+when the program is one of a fixed list of known programs and the subcommand is on that
+program's list of plain words (for example `git push`). Arguments, paths, env assignments,
+URLs, values and wrapped commands SHALL NOT appear. A command with no safe shape (a compound or
+substituted command, a wrapper such as `env`, `sudo` or `bash -c`, a script path, a program
+name with a dot or a slash, or a name with four or more digits) SHALL show a dash. A repeated
+command SHALL be grouped by a prefix of an HMAC-SHA256 of its label, keyed with a random key the
+CLI keeps in the store folder (created on first use, mode 0600), so grouping does not depend on
+the shape. Subagent calls are left out, since their run time is the
 child's own work. A question call's run time is reported as `questionMs` (a wait for the user),
 not as tool time. An unfinished call has no completion time: it is counted with status
 `unfinished` and a null run time, and it adds to `unfinished`. `--agent` keeps only the calls
@@ -81,8 +87,26 @@ given with either.
 
 - **GIVEN** the same shell command ran twice in the period
 - **WHEN** `drivers --tool-time` runs
-- **THEN** the repeated list has one row for it, with its call count, total run time and
-  hash, and the command text is not printed
+- **THEN** the repeated list has one row for it, with its shape, call count, total run time and
+  hash, and no argument, path or value is printed
+
+#### Scenario: A command with a leaking shape
+
+- **GIVEN** a shell call whose label is a wrapper, a compound command or a command with a URL
+  or an env value
+- **WHEN** `drivers --tool-time` runs
+- **THEN** the shape is a dash or the program and subcommand only, and the text of the label
+  appears nowhere in the output
+
+### Requirement: Scope and unknown cost `drivers.cli-scope`
+
+Sessions in system temp directories (`/tmp`, `/var/tmp` and the OS temp folder) are left out, as
+`context` leaves them out, so both commands count the same sessions. `--include-temp` counts them.
+The JSON reports the count under `excluded.temporaryDirectory`, and the text says it. The agent
+totals still cover every session in the period.
+
+Without `--prices`, every USD figure is unknown. The text shows a dash for each USD figure, not
+`$0.00`. The JSON keeps its numbers.
 
 ### Requirement: Split `drivers.cli-split`
 
