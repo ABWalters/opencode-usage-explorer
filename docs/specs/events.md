@@ -89,7 +89,16 @@ program (`CI=1 pnpm test`) are skipped. Each command is judged in order, and the
 check decides. A check row's `group` names the command that runs it, so `sed -n 1p a && pnpm test`
 is grouped as `pnpm test`. A check's key is its program and arguments, prefixed `cd <dir> && ` when
 a `cd` in the same call set the directory, so the same check run from another directory is another
-check.
+check. The shell tool's `workdir` is the directory a call starts in, so it sets the key the same way:
+`pnpm test` with `workdir` `/w` has the key `cd /w && pnpm test`. The same command in two workdirs is
+two checks, and a `cd` in the command moves on from the workdir.
+
+Grouping and kinds read option values, not as commands. `timeout --signal KILL 600 pnpm test` is
+`pnpm test`, and `flock <lockfile> cargo build` is `cargo build`, since the lock file is a word of its
+own. `mise run -C sub test` is `mise run test`: `-C`, `--cd`, `-E`, `--env`, `-j`, `--jobs`, `-P` and
+`--profile` take their value. A `--` ends a runner's own words, so `npm run render -- lint` is not a
+lint: `lint` is an argument to `render`. `exec` and `x` are the exception, since their words after `--`
+are the program they run.
 
 Within a session, a shell call is a `repeat` when the same masked command ran earlier in that
 session. A check is `unchangedTree` when an earlier run of the same check (the same key,

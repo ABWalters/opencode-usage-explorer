@@ -217,6 +217,34 @@ describe("events: tool calls, edits, subagent calls and compactions", () => {
     })
   })
 
+  // covers: events.check-kind
+  test("the same check in two workdirs is two checks, and a rerun in one workdir is unchanged", async () => {
+    const temp = withTempDir("events-workdir-")
+    cleanups.push(temp.cleanup)
+    const source = join(temp.dir, "opencode.db")
+    const env = { XDG_CACHE_HOME: join(temp.dir, "cache") }
+    const db = createSourceDb(source)
+    addSession(db, "root", { created: at(130), project: "/work/delta" })
+    const runIn = (seq: number, created: number, workdir: string) =>
+      assistant(db, "root", seq, {
+        start: created,
+        completed: created - 1,
+        input: 100,
+        output: 10,
+        cost: 0.1,
+        content: [toolCall("shell", { command: "pnpm test", workdir }, created, 1000)],
+      })
+    runIn(1, at(100), "/work/delta/a")
+    runIn(2, at(110), "/work/delta/b")
+    runIn(3, at(120), "/work/delta/a")
+    db.close()
+    const { rows } = await run(["--database", source], env)
+    const tests = ofType(rows, "tool").filter((row) => row.group === "pnpm test")
+    expect(tests.map((row) => row.checkKind)).toEqual(["test", "test", "test"])
+    // Workdir a, then b: a different key, so b is not unchanged. A rerun in a is unchanged.
+    expect(tests.map((row) => row.unchangedTree)).toEqual([false, false, true])
+  })
+
   // covers: events.edit-rows
   test("edits say whether code or docs changed and how many lines", async () => {
     const { source, env } = made()

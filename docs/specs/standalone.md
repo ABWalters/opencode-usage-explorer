@@ -322,9 +322,10 @@ could be priced) and for the whole period in the totals. Each tree also has `api
 `usage.cli-pricing-json`.
 
 With `--api-pricing --sort cost`, the trees rank by recorded USD plus their API-price estimate, largest
-first. A request can be in both figures, so the sum can count it twice. The sum is a ranking key, not
-a cost: the printed figures stay separate. The header names the basis as `recorded cost + API-price
-estimate`. The overlap is a known limit, and it is not removed.
+first. The two figures never count the same request: the estimate prices only requests whose recorded
+cost is zero, and a zero recorded cost adds nothing to the recorded USD. So the sum counts each request
+at most once. The sum is a ranking key, not a cost: the printed figures stay separate. The header names
+the basis as `recorded cost + API-price estimate`.
 
 A recorded cost of 0 on a request that used tokens is unknown, not free. Any group that holds
 one shows a dash in text, not `$0.00`. JSON keeps the number and the `unpriced` count.

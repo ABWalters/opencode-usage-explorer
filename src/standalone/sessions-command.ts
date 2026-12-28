@@ -299,9 +299,9 @@ export async function executeSessions(
 }
 
 /**
- * The trees ranked by recorded cost plus their API-price estimate, largest first. A request that
- * is in both figures counts twice, so the sum is an upper bound on what the tree cost; the spec
- * records this. Ties go to tokens, then to the root ID.
+ * The trees ranked by recorded cost plus their API-price estimate, largest first. The estimate
+ * prices only requests with a zero recorded cost, so the two figures never count one request twice.
+ * Ties go to tokens, then to the root ID.
  */
 function sortByEstimate(trees: Array<TreeRow>, byRoot: Map<string, ApiEstimate>): Array<TreeRow> {
   const total = (tree: TreeRow) => tree.cost + (byRoot.get(tree.root)?.usd ?? 0)

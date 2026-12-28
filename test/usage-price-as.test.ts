@@ -255,6 +255,50 @@ describe("sessions and session --price-as: the same checks as usage", () => {
     ).rejects.toThrow("models.dev does not list")
   })
 
+  // covers: usage.cli-sessions
+  test("a priced request is recorded, never estimated: recorded cost and the estimate are disjoint", async () => {
+    const f = fixture()
+    cleanups.push(f.cleanup)
+    // A second request in the same tree, with a recorded cost, on a route the estimate skips.
+    const db = new Database(f.source)
+    db.query(
+      "INSERT INTO session_message (id, session_id, type, seq, time_created, time_updated, data) VALUES ('m2', 'root', 'assistant', 2, ?, ?, ?)",
+    ).run(
+      at(110),
+      at(110),
+      JSON.stringify({
+        agent: "build",
+        model: { providerID: "openai", id: "gpt-priced" },
+        cost: 3,
+        tokens: { input: 1_000_000, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
+      }),
+    )
+    db.close()
+    const report = json<{
+      totals: { recordedUsd: number; apiUsd: number }
+      sessions: Array<{ id: string; recordedUsd: number; apiUsd: number }>
+    }>(
+      (
+        await executeSessions(
+          [
+            "--api-pricing",
+            "--json",
+            "--price-as",
+            "claude-agent/claude-x=openai/gpt-priced",
+            "--database",
+            f.source,
+          ],
+          NOW,
+          f.env,
+          { rateCatalog: catalog },
+        )
+      ).stdout,
+    )
+    // The zero-cost claude-agent request is estimated (2 USD); the 3 USD recorded request is not.
+    expect(report.sessions[0]).toMatchObject({ id: "root", recordedUsd: 3, apiUsd: 2 })
+    expect(report.totals).toMatchObject({ recordedUsd: 3, apiUsd: 2 })
+  })
+
   // covers: usage.cli-price-as
   test("without --price-as an unlisted provider leaves its routes unpriced, not an error", async () => {
     const f = fixture()
