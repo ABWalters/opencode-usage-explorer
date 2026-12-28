@@ -80,26 +80,80 @@ const RUNNERS: ReadonlySet<string> = new Set([
 const NO_VALUES: ReadonlySet<string> = new Set()
 const RUNNER_VALUE: Record<string, ReadonlySet<string>> = {
   mise: new Set(["-C", "--cd", "-E", "--env", "-j", "--jobs"]),
-  pnpm: new Set(["--filter", "-F", "--dir", "-C"]),
-  npm: new Set(["--workspace", "-w", "--prefix"]),
-  bun: new Set(["--cwd", "--filter"]),
+  pnpm: new Set(["--filter", "-F", "--filter-prod", "--dir", "-C", "--reporter", "--loglevel"]),
+  npm: new Set(["--workspace", "-w", "--prefix", "--loglevel"]),
+  npx: new Set(["-p", "--package", "-c", "--call"]),
+  bun: new Set([
+    "--cwd",
+    "--filter",
+    "--config",
+    "--preload",
+    "--env-file",
+    "--timeout",
+    "-t",
+    "--test-name-pattern",
+    "--rerun-each",
+    "--conditions",
+    "--define",
+    "--external",
+    "--loader",
+    "--target",
+  ]),
   yarn: new Set(["--cwd"]),
   cargo: new Set([
     "-p",
     "--package",
+    "--exclude",
     "--manifest-path",
     "-F",
     "--features",
     "--bin",
     "--example",
     "--test",
+    "--target",
+    "--target-dir",
+    "--profile",
+    "--config",
+    "-C",
+    "--color",
+    "--message-format",
+    "-j",
+    "--jobs",
   ]),
-  just: new Set(["-f", "--justfile", "-d", "--working-directory"]),
-  uv: new Set(["--project", "--directory"]),
-  make: new Set(["-f", "-C"]),
+  just: new Set(["-f", "--justfile", "-d", "--working-directory", "--set", "--shell"]),
+  uv: new Set([
+    "--project",
+    "--directory",
+    "--with",
+    "--python",
+    "-p",
+    "--extra",
+    "--group",
+    "--only-group",
+    "--index",
+    "--index-url",
+  ]),
+  make: new Set(["-f", "-C", "-j", "--jobs", "-l", "-o", "-W", "-I", "--old-file", "--what-if"]),
+  turbo: new Set(["--filter", "--concurrency", "--cache-dir"]),
+  nx: new Set(["--base", "--head", "--projects", "--configuration", "--parallel"]),
 }
 
-/** Subcommands that manage packages, not run a check: `pnpm add vitest` installs, it does not test. */
+/** Commands whose subcommands manage packages: `pnpm add vitest` installs, it does not test. */
+const PACKAGE_COMMANDS: ReadonlySet<string> = new Set([
+  "npm",
+  "pnpm",
+  "yarn",
+  "bun",
+  "bunx",
+  "npx",
+  "pnpx",
+  "uv",
+  "poetry",
+  "cargo",
+  "go",
+])
+
+/** Subcommands of a package command that manage packages, not run a check. `ci` installs too. */
 const NOT_RUNS: ReadonlySet<string> = new Set([
   "install",
   "i",
@@ -234,13 +288,24 @@ function simpleCommands(source: string): Array<SimpleCommand> {
       const end = close === -1 ? source.length : close
       word = (word ?? "") + source.slice(i + 1, end)
       i = end + 1
+    } else if (ch === "$" && source.startsWith("((", i + 1)) {
+      // Arithmetic: its `<<` and `(` are numbers, so the whole expansion is one word.
+      const end = closeOf(source, i + 1)
+      word = (word ?? "") + source.slice(i, end + 1)
+      i = end + 1
     } else if (ch === '"') {
       word = word ?? ""
       i++
       while (i < source.length && source[i] !== '"') {
         const c = source[i] ?? ""
         const next = source[i + 1] ?? ""
-        if (c === "\\" && next !== "") {
+        if (c === "$" && next === "(") {
+          // A substitution inside quotes is still a command: its commands run before this one.
+          const end = closeOf(source, i + 1)
+          commands.push(...simpleCommands(source.slice(i + 2, end)))
+          word += source.slice(i, end + 1)
+          i = end + 1
+        } else if (c === "\\" && next !== "") {
           if (next !== "\n") {
             word += '"\\$`'.includes(next) ? next : c + next
           }
@@ -296,6 +361,22 @@ function simpleCommands(source: string): Array<SimpleCommand> {
   return commands
 }
 
+/** The index of the `)` that closes the `(` at `open`; the end of the source when none does. */
+function closeOf(source: string, open: number): number {
+  let depth = 0
+  for (let i = open; i < source.length; i++) {
+    if (source[i] === "(") {
+      depth++
+    } else if (source[i] === ")") {
+      depth--
+      if (depth === 0) {
+        return i
+      }
+    }
+  }
+  return source.length - 1
+}
+
 /** The index after the bodies of `heredocs`, which start at `from`: each ends at its delimiter line. */
 function skipBodies(
   source: string,
@@ -318,10 +399,11 @@ function skipBodies(
 
 /**
  * The check a shell command runs, or null when no command runs one. The first command that runs a
- * check decides. A `cd` before it sets the directory its key names.
+ * check decides. The directory it starts in is the shell tool's `workdir` when given, and a `cd`
+ * before the check sets it again; the key names that directory.
  */
-export function checkOf(command: string): Check | null {
-  let cwd: string | undefined
+export function checkOf(command: string, workdir?: string): Check | null {
+  let cwd: string | undefined = workdir
   for (const { words, text } of simpleCommands(command)) {
     const [program, ...rest] = unwrap(words)
     if (program !== undefined && basename(program) === "cd") {
@@ -340,6 +422,8 @@ export function checkOf(command: string): Check | null {
 export function checkKindOf(command: string): CheckKind | null {
   return checkOf(command)?.kind ?? null
 }
+
+export type { Check }
 
 /** The last path part of a program, so `./node_modules/.bin/tsc` is `tsc`. */
 const basename = (program: string) => program.split("/").pop() ?? ""
@@ -440,7 +524,7 @@ function positionals(rest: Array<string>, values: ReadonlySet<string>): Array<Po
   const out: Array<Positional> = []
   for (let i = 0; i < rest.length; i++) {
     const word = rest[i] ?? ""
-    if (word.startsWith("-")) {
+    if (word.startsWith("-") || word.startsWith("+")) {
       if (values.has(word)) {
         i++
       }
@@ -478,15 +562,49 @@ function kindOf(bin: string, rest: Array<string>): CheckKind | null {
   }
   const words = positionals(rest, RUNNER_VALUE[bin] ?? NO_VALUES)
   const first = words[0]
-  if (first === undefined || NOT_RUNS.has(first.word)) {
+  if (first === undefined) {
     return null
   }
   if (RUN_WORDS.has(first.word)) {
-    // The next word that is not a tool spec (`node@24`) names the script or program that runs.
-    const next = words.slice(1).find((word) => !word.word.includes("@"))
-    return next === undefined ? null : runOf(next, rest)
+    // `exec` and `x` hand their words to a program after `--`; `run` and `dlx` do not.
+    const separator = EXEC_WORDS.has(first.word) ? undefined : rest.indexOf("--")
+    return scanWords(bin, words.slice(1), rest, separator)
   }
-  return runOf(first, rest)
+  return scanWords(bin, words, rest, rest.indexOf("--"))
+}
+
+/** Words that hand the rest to a program, which may come after `--` (`mise exec -- cargo test`). */
+const EXEC_WORDS: ReadonlySet<string> = new Set(["exec", "x"])
+
+/**
+ * The first candidate that names a check. Candidates are read in order, so a flag value or an
+ * earlier target (`make clean build`, `npx -p typescript tsc`) does not hide the check after it.
+ * A package command's install stops the scan: its words are packages, not tasks. Words after the
+ * `--` separator (`cargo run -- test`) are arguments, not tasks, so the scan stops there.
+ */
+function scanWords(
+  bin: string,
+  words: Array<Positional>,
+  rest: Array<string>,
+  separator: number | undefined,
+): CheckKind | null {
+  for (const word of words) {
+    if (separator !== undefined && separator >= 0 && word.index > separator) {
+      return null
+    }
+    if (PACKAGE_COMMANDS.has(bin) && NOT_RUNS.has(word.word)) {
+      return null
+    }
+    if (word.word.includes("@")) {
+      // A tool spec (`node@24`) names a version, not a program or script.
+      continue
+    }
+    const kind = runOf(word, rest)
+    if (kind !== null) {
+      return kind
+    }
+  }
+  return null
 }
 
 /** What a runner's word runs: a program, with the words after it, or a script by its name. */

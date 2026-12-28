@@ -64,7 +64,7 @@ export function windowedTools(
   window: { from: number; to: number },
 ): Array<WindowedTool> {
   return calls.map((call) => {
-    if (call.unfinished || isStaleCall({ ms: call.ms, status: call.status })) {
+    if (call.unfinished || isStaleCall({ ms: call.ms, status: call.status, exit: call.exit })) {
       return { tool: call.tool, at: call.at, ms: null }
     }
     const span = clipSpan({ start: call.at, end: call.at + call.ms }, window)

@@ -33,6 +33,12 @@ const WRAP = new Set([
   "command",
   "exec",
 ])
+/** Options of `timeout`, `nice` and `sudo` that take a separate value, so it is not the command. */
+const WRAP_VALUE = new Set(["-n", "-u", "-g", "-s", "-k", "--signal", "--kill-after"])
+/** Options of `flock` that take a separate value. The lock file is the first word after them. */
+const FLOCK_VALUE = new Set(["-w", "--timeout", "-E", "--conflict-exit-code"])
+/** Options of `mise run` that take a separate value, so it is not the task name. */
+const MISE_RUN_VALUE = new Set(["-C", "--cd", "-E", "--env", "-j", "--jobs", "-P", "--profile"])
 const ASSIGN = /^[A-Za-z_][A-Za-z0-9_]*=/
 const WORD = /^[a-z][a-z0-9-]*$/
 /** A task name as `mise run` takes it: `test`, `specs:lint`, `check.fast`. */
@@ -88,6 +94,24 @@ const base = (t: string) =>
     .filter(Boolean)
     .pop() ?? ""
 
+/** `flock [options] lockfile command…`: the lock file is a word of its own, so it is dropped too. */
+function flockCommand(tokens: Array<string>): Array<string> {
+  let i = 1
+  while (i < tokens.length && tokens[i].startsWith("-")) {
+    i += FLOCK_VALUE.has(tokens[i]) ? 2 : 1
+  }
+  return tokens.slice(i + 1)
+}
+
+/** The task `mise run` names: the first word after its options, which may take values. */
+function miseTask(rest: Array<string>): string {
+  let i = 1
+  while (i < rest.length && rest[i].startsWith("-")) {
+    i += MISE_RUN_VALUE.has(rest[i]) ? 2 : 1
+  }
+  return unquote(rest[i] ?? "")
+}
+
 /** Drops `nice -n 5`, `timeout 30`, `sudo -u x`, `env A=b`, `A=b` … down to the command itself. */
 function unwrap(tokens: Array<string>): Array<string> {
   let t: Array<string> = tokens
@@ -95,10 +119,12 @@ function unwrap(tokens: Array<string>): Array<string> {
     const head = t[0] ?? ""
     if (ASSIGN.test(head)) {
       t = t.slice(1)
+    } else if (head === "flock") {
+      t = flockCommand(t)
     } else if (WRAP.has(head)) {
       let i = 1
       while (i < t.length && (t[i].startsWith("-") || ASSIGN.test(t[i]))) {
-        i += ["-n", "-u", "-g", "-s", "-k"].includes(t[i]) ? 2 : 1
+        i += WRAP_VALUE.has(t[i]) ? 2 : 1
       }
       if (head === "timeout" || head === "nice") {
         if (/^\d/.test(t[i] ?? "")) {
@@ -151,7 +177,7 @@ function classify(seg: string): string | null {
   }
   if (bin === "mise" && /^(run|r)$/.test(rest[0] ?? "")) {
     // The task names the check: `mise run specs:lint`, not just `mise run`.
-    const task = unquote(rest.slice(1).find((word) => !word.startsWith("-")) ?? "")
+    const task = miseTask(rest)
     return TASK.test(task) ? `mise run ${task}` : "mise run"
   }
   return SUBCOMMAND.has(bin) ? [bin, ...sub(bin, rest)].join(" ") : bin

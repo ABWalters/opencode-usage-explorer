@@ -1,4 +1,5 @@
 import type { Call, ToolStatus } from "../../wire/tools.ts"
+import type { Check } from "../check-kind.ts"
 
 export type ToolMetric = "calls" | "time" | "tokens"
 
@@ -26,6 +27,11 @@ export type ToolCallRow = {
   tool: string
   /** What the call acted on, from its input: a command, path, pattern, URL, query or task. */
   label: string
+  /**
+   * A shell call's check, read from its whole masked command and its workdir: null when the
+   * command runs no check. Absent for other tools.
+   */
+  check?: Check | null
   /** The agent type a subagent call dispatched (explore, general…); only on `subagent` calls. */
   sub?: string
   /** When the call was created, ms. */

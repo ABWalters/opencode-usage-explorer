@@ -472,13 +472,14 @@ export function createRateCatalog(deps: Dependencies = {}) {
         return { selection: sorted, models: {}, stale: false, available: false }
       }
       const acquisition = await resolve(sorted)
-      if (acquisition?.status === "missing") {
-        return { ...unavailable(sorted), missing: true }
-      }
       const data = generation
       if (acquisition?.status === "updated" && generation?.models === acquisition.models) {
         await addSelection(sorted, acquisition.models)
-      } else if (data?.complete && sorted.some((id) => !Object.hasOwn(data.diskModels, id))) {
+      } else if (
+        acquisition?.status !== "missing" &&
+        data?.complete &&
+        sorted.some((id) => !Object.hasOwn(data.diskModels, id))
+      ) {
         await addSelection(sorted, data.models)
       }
       const models = emptyModels()
@@ -493,7 +494,15 @@ export function createRateCatalog(deps: Dependencies = {}) {
         }
       }
       if (!data || coveredCount === 0) {
-        return { selection: sorted, models, stale: false, available: false }
+        // A 404 with no cached rates means models.dev has no catalog for the provider. Cached rates
+        // for a 404 are used above, so only an uncached provider is reported as missing.
+        return {
+          selection: sorted,
+          models,
+          stale: false,
+          available: false,
+          ...(acquisition?.status === "missing" ? { missing: true } : {}),
+        }
       }
       const checkedAt = data.checkedAt
       const time = now()

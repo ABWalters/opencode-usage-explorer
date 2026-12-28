@@ -19,9 +19,12 @@ const STALE_MS = 2 * HOUR
 export const isStaleRequest = (request: { ms: number; tokens: number; finish: string }): boolean =>
   request.ms > STALE_MS && (request.tokens === 0 || request.finish === "error")
 
-/** A finished call is stale when it is over STALE_MS and its status is not ok. */
-export const isStaleCall = (call: { ms: number; status: string }): boolean =>
-  call.ms > STALE_MS && call.status !== "ok"
+/**
+ * A call is stale when it is over STALE_MS, did not end ok, and left no exit status. A command that
+ * failed with an exit code ran to its end, so its run time is real.
+ */
+export const isStaleCall = (call: { ms: number; status: string; exit?: number }): boolean =>
+  call.ms > STALE_MS && call.status !== "ok" && call.exit === undefined
 
 /** The part of a span inside a window, or null when none of it is inside. */
 export function clipSpan(span: Span, window: { from: number; to: number }): Span | null {

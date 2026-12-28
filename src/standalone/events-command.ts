@@ -130,6 +130,7 @@ function toolOf(call: SessionToolCall): EventTool {
     message: call.message ?? "",
     tool: call.tool,
     label: call.label,
+    ...(call.check === undefined ? {} : { check: call.check }),
     agent: call.agent ?? "",
     at: call.at,
     ms: unfinished ? null : call.ms,

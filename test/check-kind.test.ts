@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { checkKindOf, checkOf } from "../src/model/check-kind.ts"
+import type { CheckKind } from "../src/model/check-kind.ts"
 
 describe("check kind: the check a shell command runs, from its words", () => {
   // covers: events.check-kind
@@ -189,5 +190,43 @@ describe("check kind: runner recursion, wrappers and tools that only print", () 
   test("a check after a heredoc is a run, even when the heredoc body names checks", () => {
     expect(checkKindOf("cat <<'EOF' > n.md\npnpm test\nEOF\npnpm lint")).toBe("lint")
     expect(checkKindOf("cat <<'EOF' > n.md\npnpm test\nEOF")).toBeNull()
+  })
+})
+
+describe("check kind: one row per reviewed command shape", () => {
+  // covers: events.check-kind
+  const shapes: Array<[string, CheckKind | null]> = [
+    ["make clean build", "build"],
+    ["make -j 8 test", "test"],
+    ["cargo +nightly test", "test"],
+    ["pnpm --reporter silent test", "test"],
+    ["uv run --with pytest-cov pytest", "test"],
+    ["npx -p typescript tsc", "typecheck"],
+    ["make ci", "check"],
+    ["just ci", "check"],
+    ['out="$(pnpm test 2>&1)"', "test"],
+    ["echo $((1<<4)) && pnpm lint", "lint"],
+    ["npx vite build", "build"],
+    ["bun --config /dev/null test test/a.ts", "test"],
+    ["cargo run -- test", null],
+    ["npm ci", null],
+    ["pnpm add -D vitest", null],
+    ["ps -eo args | grep vitest", null],
+    ["npm view vitest version", null],
+    ["pnpm exec bun test --help", null],
+    ["flock /tmp/x.lock cargo build", "build"],
+    ["mise run -C sub test", "test"],
+    ["timeout --signal KILL 600 pnpm test", "test"],
+  ]
+  for (const [command, kind] of shapes) {
+    test(`${command} -> ${kind ?? "no check"}`, () => {
+      expect(checkKindOf(command)).toBe(kind)
+    })
+  }
+
+  // covers: events.check-kind
+  test("a workdir supplies the start directory for the check key", () => {
+    expect(checkOf("pnpm test", "/w")?.key).toBe("cd /w && pnpm test")
+    expect(checkOf("cd /x && pnpm test", "/w")?.key).toBe("cd /x && pnpm test")
   })
 })

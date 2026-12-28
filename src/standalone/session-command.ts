@@ -12,6 +12,7 @@ import type { Span } from "../model/tree-wall.ts"
 import { agentModelRollup, delegationRollup } from "../model/session-rollup.ts"
 import type { AgentModelRow, DelegationRow } from "../model/session-rollup.ts"
 import type { ResolvedPeriod } from "./period.ts"
+import { assertPriceAsMatched, priceAsJson, priceAsNote, unmatchedPriceAs } from "./price-as.ts"
 import {
   inSnapshot,
   liveTitles,
@@ -120,20 +121,24 @@ export async function executeSession(
   const parsed = parseSessionArgs(args)
   const { config, store } = openCommandStore(parsed, now, env)
   let view: TreeView
+  let unmatched: Array<string> = []
   try {
     view = inSnapshot(store, () => {
       const period = storePeriod(parsed.period, firstCreated(store), now)
-      return readTree(
+      const tree = readTree(
         store,
         parsed.id,
         period,
         readMeta(store)?.syncedAt ?? null,
         parsed.includeTemp,
       )
+      unmatched = unmatchedPriceAs(store, parsed.priceAs, tree.period)
+      return tree
     })
   } finally {
     store.close()
   }
+  assertPriceAsMatched(unmatched)
   const { period } = view
   const memberIds = view.members.map((member) => member.id)
   const calls = liveToolCalls(config.path, memberIds, { from: period.from, to: period.to })
@@ -293,6 +298,7 @@ function treeJson(r: TreeRender & { parsed: SessionArgs }): { stdout: string; ex
     ...(estimate
       ? { apiPricing: { usd: estimate.usd ?? null, coverage: coverageOf(estimate) } }
       : {}),
+    ...(r.priceAs.length > 0 ? { priceAs: priceAsJson(r.priceAs) } : {}),
     compaction: {
       count: compaction.count,
       recordedUsd: compaction.recordedUsd,
@@ -365,6 +371,7 @@ function treeText(r: TreeRender & { rootTitle: string }): { stdout: string; exit
     rollup,
   } = r
   const { period } = view
+  const priceNote = r.estimate ? priceAsNote(r.priceAs) : undefined
   const lines = [
     `Session tree ${rootTitle} · ${period.fromDate} – ${period.toDate} · ${period.timeZone} · ${syncedText(syncedAt)}`,
     `Sessions ${totals.sessions.toLocaleString()} · Requests ${totals.requests.toLocaleString()} · Tokens ${totals.tokens.toLocaleString()} · Recorded USD: ${formatRecordedOrDash(totals.recordedUsd, totals.unpriced)} · Re-sent ${totals.resentTokens.toLocaleString()} tokens`,
@@ -431,11 +438,7 @@ function treeText(r: TreeRender & { rootTitle: string }): { stdout: string; exit
     "",
     `Wall time ${elapsed(wall.wallMs)}: busy ${elapsed(wall.busyMs)} (model ${elapsed(wall.modelMs)}, tool ${elapsed(wall.toolBusyMs)}) · waiting on the user ${elapsed(wall.waitingUserMs)} · idle ${elapsed(wall.idleMs)}`,
     ...(r.estimate ? [`API-price estimate for the tree: ${estimateText(r.estimate)}`] : []),
-    ...(r.estimate && r.priceAs.length > 0
-      ? [
-          `Note: ${r.priceAs.join(", ")} priced as list-price equivalents (--price-as), not invoices.`,
-        ]
-      : []),
+    ...(priceNote === undefined ? [] : [priceNote]),
     "",
     "Agent by model",
     ["Agent", "Model", "Requests", "Tokens", "Mean prompt", "Peak prompt"].join("\t"),

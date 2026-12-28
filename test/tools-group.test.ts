@@ -36,6 +36,13 @@ describe("shellGroup", () => {
     expect(g("nice -n 10 bun test")).toBe("bun test")
     expect(g("FOO=1 time timeout 30 cargo build")).toBe("cargo build")
     expect(g("sudo -u deploy env A=b nohup node x.js")).toBe("node")
+    // Option values are not the command: a signal name, a flock lock file.
+    expect(g("timeout --signal KILL 600 pnpm test")).toBe("pnpm test")
+    expect(g("flock -w 5 /tmp/lock.file cargo build")).toBe("cargo build")
+  })
+  test("mise run skips option values before the task", () => {
+    expect(g("mise run -C sub test")).toBe("mise run test")
+    expect(g("mise run --env ci -q lint")).toBe("mise run lint")
   })
   test("bash -c and python3 -c are their own groups", () => {
     expect(g("bash -c 'echo hi'")).toBe("bash -c")

@@ -135,8 +135,13 @@ export function createUsage(opts: UsageOptions) {
       }
     }
     const snapshot = await readApiRates(catalogFor, discovered)
-    if (snapshot.missing.length > 0) {
-      throw new MissingProviderError(snapshot.missing)
+    // Only a `--price-as` target must have a catalog. Any other provider without one is unpriced.
+    const targets = new Set((request.priceAs ?? []).map((pair) => pair.split("=")[1] ?? ""))
+    const missingTargets = snapshot.missing.filter((provider) =>
+      [...targets].some((target) => target.split("/")[0] === provider),
+    )
+    if (missingTargets.length > 0) {
+      throw new MissingProviderError(missingTargets)
     }
     // A provider that could not be read leaves only its own routes unpriced; the rest still price.
     const models: Array<ApiPricingModel> = discovered.map((id) => ({

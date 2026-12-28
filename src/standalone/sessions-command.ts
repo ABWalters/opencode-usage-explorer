@@ -11,6 +11,7 @@ import type { CompactionSum, TreeSum } from "../model/usage-groups.ts"
 import { elapsed } from "../model/duration.ts"
 import { localTimeAt } from "../model/zone.ts"
 import type { ResolvedPeriod } from "./period.ts"
+import { assertPriceAsMatched, priceAsJson, priceAsNote, unmatchedPriceAs } from "./price-as.ts"
 import {
   inSnapshot,
   liveTitles,
@@ -109,6 +110,7 @@ export async function executeSessions(
     work: Array<MemberWork>
     events: Array<MemberEvent>
     excludedTemp: number
+    unmatchedPriceAs: Array<string>
   }
   try {
     snapshot = inSnapshot(store, () => {
@@ -137,17 +139,19 @@ export async function executeSessions(
         excludedTemp: parsed.includeTemp
           ? 0
           : excludedTempSessions(store, { from: period.from, to: period.to }),
+        unmatchedPriceAs: unmatchedPriceAs(store, parsed.priceAs, period),
       }
     })
   } finally {
     store.close()
   }
+  assertPriceAsMatched(snapshot.unmatchedPriceAs)
   const { period } = snapshot
   const range = { from: period.from, to: period.to }
   const calls = liveToolCalls(config.path, [...snapshot.rootBySession.keys()], range)
   const rows = treeRows(snapshot, calls, range)
-  // A cost sort with `--api-pricing` ranks by the estimate, so every tree is priced first. Other
-  // sorts only need the printed rows.
+  // A cost sort with `--api-pricing` ranks by recorded cost plus the estimate, so every tree is
+  // priced first. Other sorts only need the printed rows.
   const byEstimate = parsed.apiPricing && parsed.sort === "cost"
   const ranked = byEstimate ? rows : sortTrees(rows, parsed.sort)
   const estimates = parsed.apiPricing
@@ -211,13 +215,14 @@ export async function executeSessions(
         toolMs: tree.toolRunMs,
         ...(estimates ? treeEstimateJson(estimates.byRoot.get(tree.root)) : {}),
       })),
+      ...(parsed.priceAs.length > 0 ? { priceAs: priceAsJson(parsed.priceAs) } : {}),
       notes,
       truncated,
     }
     return { stdout: `${JSON.stringify(report)}\n`, exitCode: 0 }
   }
   const lines = [
-    `Session trees by ${byEstimate ? "API-price estimate" : parsed.sort} · ${period.fromDate} – ${period.toDate} · ${period.timeZone} · ${syncedText(syncedAt)}`,
+    `Session trees by ${byEstimate ? "recorded cost + API-price estimate" : parsed.sort} · ${period.fromDate} – ${period.toDate} · ${period.timeZone} · ${syncedText(syncedAt)}`,
     `Trees ${totals.trees.toLocaleString()} · Requests ${totals.requests.toLocaleString()} · Tokens ${totals.tokens.toLocaleString()} · Recorded USD: ${formatRecordedOrDash(totals.recordedUsd, totals.unpriced)} · Re-sent ${totals.resentTokens.toLocaleString()} tokens`,
     "",
     [
@@ -265,10 +270,9 @@ export async function executeSessions(
   if (estimates) {
     lines.push(`API-price estimate: ${estimateText(estimates.total)} for the whole period`)
   }
-  if (estimates && parsed.priceAs.length > 0) {
-    lines.push(
-      `Note: ${parsed.priceAs.join(", ")} priced as list-price equivalents (--price-as), not invoices.`,
-    )
+  const note = estimates ? priceAsNote(parsed.priceAs) : undefined
+  if (note !== undefined) {
+    lines.push(note)
   }
   if (snapshot.excludedTemp > 0) {
     lines.push(
@@ -295,14 +299,17 @@ export async function executeSessions(
 }
 
 /**
- * The trees ranked by their API-price estimate, largest first. A tree with no figure sorts after
- * every priced tree. Ties go to tokens, then to the root ID.
+ * The trees ranked by recorded cost plus their API-price estimate, largest first. A request that
+ * is in both figures counts twice, so the sum is an upper bound on what the tree cost; the spec
+ * records this. Ties go to tokens, then to the root ID.
  */
 function sortByEstimate(trees: Array<TreeRow>, byRoot: Map<string, ApiEstimate>): Array<TreeRow> {
-  const usd = (tree: TreeRow) => byRoot.get(tree.root)?.usd ?? -1
+  const total = (tree: TreeRow) => tree.cost + (byRoot.get(tree.root)?.usd ?? 0)
   return [...trees].sort(
     (a, b) =>
-      usd(b) - usd(a) || b.tokens - a.tokens || (a.root < b.root ? -1 : a.root > b.root ? 1 : 0),
+      total(b) - total(a) ||
+      b.tokens - a.tokens ||
+      (a.root < b.root ? -1 : a.root > b.root ? 1 : 0),
   )
 }
 

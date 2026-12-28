@@ -198,13 +198,19 @@ output says so: the text prints a note, and the JSON names the pairs under `apiP
 `{from, to}`. The text note also says that Anthropic cache writes use the 5-minute rate, when a
 target is Anthropic, because OpenCode does not record a write's lifetime.
 
+`sessions` and `session` take the same `--price-as` pairs, with the same checks and errors.
+
 Errors, each before any estimate is printed, all exit 2:
 
 - The target's provider is not a models.dev provider ID (lowercase letters, digits and hyphens); the
   check runs before any read.
-- models.dev has no catalog for the target's provider. The message names the provider.
+- The target's provider is a models.dev 404 and has no cached rates. The message names the provider.
+  A target whose provider has cached rates is priced from the cache even when models.dev now returns 404. The cache is then marked stale.
 - A source route has no request in the period. A silent no-op would hide a mistyped route.
 - `--price-as` is given without `--api-pricing`.
+
+Without `--price-as`, a provider that models.dev lists no catalog for is never an error. Its routes
+are unpriced, as the estimate of any other unknown route is.
 
 A provider's catalog is read once a day from its own models.dev shard, and only when a route needs
 it. If a shard cannot be read now (a network error, or a shard that does not match its expected
@@ -315,6 +321,11 @@ JSON and under the table in text. Other sorts never print it.
 could be priced) and for the whole period in the totals. Each tree also has `apiCoverage` (`priced`, `unpriced`, `unknownRoute` counts), and a figure that leaves out a request is marked partial in text. It follows the same rules as
 `usage.cli-pricing-json`.
 
+With `--api-pricing --sort cost`, the trees rank by recorded USD plus their API-price estimate, largest
+first. A request can be in both figures, so the sum can count it twice. The sum is a ranking key, not
+a cost: the printed figures stay separate. The header names the basis as `recorded cost + API-price
+estimate`. The overlap is a known limit, and it is not removed.
+
 A recorded cost of 0 on a request that used tokens is unknown, not free. Any group that holds
 one shows a dash in text, not `$0.00`. JSON keeps the number and the `unpriced` count.
 
@@ -369,6 +380,32 @@ first request to the last thing the tree did or waited for.
 writes, rounded) and `peakPrompt` (the largest prompt). `delegations` counts the subagent calls
 each agent made, and `resumes` counts those that ran a child session an earlier call had already
 run.
+
+### Requirement: Session time is real time `usage.cli-session-wall`
+
+Busy, tool and wall time, the start and end, and the timeline of a tree SHALL be clipped to the
+period. Time before the period's start, or after its end, is not counted, and a timeline entry outside
+the period is left out. A zero-length instant, such as a user turn or a zero-length request, stays
+inside the window. A clipped span with no length is dropped.
+
+A request is stale when it runs over two hours and has no tokens, or ends `error`. A call is stale
+when it runs over two hours, did not end `ok`, and reported no exit status. A call that reported an
+exit status is real time, however long it ran. Stale runs count no busy time and do not set the first
+or last request. Their tokens and cost stay in the totals.
+
+`session <id> --api-pricing` prices the whole tree: every request of the tree in the period, on the
+credential routes, with `--price-as` applied. Its JSON carries `apiPricing` and the `priceAs` pairs,
+as `usage` does. `--api-pricing` cannot be combined with `--timeline`, and that exits 2.
+
+#### Scenario: A failed long command
+
+- **GIVEN** a shell call that ran 42 hours, ended `error`, and reported exit status 1
+- **THEN** its 42 hours count as tool run time
+
+#### Scenario: A stale request
+
+- **GIVEN** a request that runs for three hours and has no tokens
+- **THEN** it counts no busy time, and its tokens and cost stay in the totals
 
 ### Requirement: CLI session timeline `usage.cli-session-timeline`
 

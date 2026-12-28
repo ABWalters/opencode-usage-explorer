@@ -1,6 +1,5 @@
 import { UNKNOWN_AGENT } from "./agent-key.ts"
-import { checkOf } from "./check-kind.ts"
-import type { CheckKind } from "./check-kind.ts"
+import type { Check, CheckKind } from "./check-kind.ts"
 import { modelKey } from "./model-key.ts"
 import { clipLabel } from "./tools/label.ts"
 import { shellGroup } from "./tools/shell-group.ts"
@@ -65,6 +64,8 @@ export type EventTool = {
   tool: string
   /** What the call acted on, masked and cut by the reader. */
   label: string
+  /** A shell call's check, read from its whole command by the reader; null when it runs none. */
+  check?: Check | null
   agent: string
   at: number
   /** Run time in ms; null when the call never finished. */
@@ -347,7 +348,7 @@ function classifyTools(
     }
     const shell = SHELL_TOOLS.has(call.tool)
     // A chained line is grouped by the segment that runs the check, not by its first segment.
-    const check = shell ? checkOf(call.label) : null
+    const check = shell ? (call.check ?? null) : null
     const checkKind: CheckKind | null = check?.kind ?? null
     const tree = rootOf(call.session)
     const editsNow = edits.get(tree) ?? 0
