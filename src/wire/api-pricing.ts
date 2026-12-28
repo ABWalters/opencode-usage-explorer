@@ -45,6 +45,8 @@ const EstimateOptions = {
   models: z.optional(list(str, 200)),
   other: z.optional(z.boolean()),
   priceAs: z.optional(list(str, PRICE_AS_MAX)),
+  /** Leaves out sessions in temp directories, as the totals do (the default for the CLI). */
+  excludeTemp: z.optional(z.boolean()),
 }
 
 /** One independently requested estimate; range endpoints are inclusive. */

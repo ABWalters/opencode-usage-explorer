@@ -75,6 +75,8 @@ export type EventTool = {
   sub?: string
   path?: string
   changedLines?: number
+  /** The input's whole length in characters, before any cut. */
+  inputChars?: number
   error?: string
 }
 
@@ -86,8 +88,10 @@ export type EventText = {
   at: number
   agent: string
   finish: string
-  /** The message text, masked by the reader. */
+  /** The message text, masked by the reader (cut to the reader's limit). */
   text: string
+  /** The message text's whole length in characters, before the reader's cut. */
+  chars: number
 }
 
 type EventInputs = {
@@ -112,7 +116,8 @@ type Base = {
   root: string
   parent: string | null
   depth: number
-  agent: string
+  /** The agent that acted; null for a user message, which no agent wrote. */
+  agent: string | null
   at: string
   requestId: string
 }
@@ -143,15 +148,14 @@ const DOC_EXTENSIONS = /\.(md|mdx|markdown|txt|rst|adoc)$/i
 const docOrCode = (path: string | undefined): "code" | "doc" =>
   path !== undefined && DOC_EXTENSIONS.test(path) ? "doc" : "code"
 
-const EDIT_TOOLS: ReadonlySet<string> = new Set(["edit", "write"])
+const EDIT_TOOLS: ReadonlySet<string> = new Set(["edit", "write", "patch"])
 
-/** Text of a message as a row shows it, or nothing when text is off. */
-function textFields(text: string, options: EventOptions) {
+/** Text of a message as a row shows it, or nothing when text is off. `chars` is its true length. */
+function textFields(text: EventText, options: EventOptions) {
   if (options.text === "off") {
     return {}
   }
-  const shown = options.text === "full" ? text : clipLabel(text, options.textMax)
-  return { text: shown, chars: text.length }
+  return { text: shownText(text.text, options), chars: text.chars }
 }
 
 /** Builds every event row for the given inputs, in time order, filtered as the options say. */
@@ -164,7 +168,7 @@ export function buildEvents(inputs: EventInputs, options: EventOptions): Array<E
     type: EventType,
     session: string,
     at: number,
-    agent: string,
+    agent: string | null,
     message: string,
     fields: Record<string, unknown>,
   ) => {
@@ -221,7 +225,9 @@ export function buildEvents(inputs: EventInputs, options: EventOptions): Array<E
             : before.types.input + before.types.cacheRead + before.types.cacheWrite,
         tokens: compaction.tokens,
         recordedUsd: compaction.cost,
-        durationMs: Math.max(0, compaction.ended - compaction.created),
+        // No completion time is recorded as the creation time, so the duration is then unknown.
+        durationMs:
+          compaction.ended > compaction.created ? compaction.ended - compaction.created : null,
       },
     )
   }
@@ -229,12 +235,19 @@ export function buildEvents(inputs: EventInputs, options: EventOptions): Array<E
     if (text.role === "assistant" && text.finish !== "stop") {
       continue
     }
-    push(text.role, text.session, text.at, UNKNOWN(text.agent), text.message, {
-      ...(text.role === "assistant" ? { finish: text.finish } : {}),
-      ...textFields(text.text, options),
-    })
+    push(
+      text.role,
+      text.session,
+      text.at,
+      text.role === "user" ? null : UNKNOWN(text.agent),
+      text.message,
+      {
+        ...(text.role === "assistant" ? { finish: text.finish } : {}),
+        ...textFields(text, options),
+      },
+    )
   }
-  classifyTools(inputs.tools, push, options)
+  classifyTools(inputs.tools, push, options, (session) => place(session).root)
 
   const wanted = (row: EventRow) =>
     (options.types === undefined || options.types.has(row.type)) &&
@@ -265,18 +278,35 @@ type Push = (
   fields: Record<string, unknown>,
 ) => void
 
+/** The text a row shows: none when off, the whole text when full, else clipped to `textMax`. */
+function shownText(text: string, options: EventOptions): string {
+  return options.text === "full" ? text : clipLabel(text, options.textMax)
+}
+
 /**
  * Tool calls in time order, each as a tool, edit or subagent row. Repeats, unchanged-tree checks
  * and resumes are judged here, per session and in time order, so each depends only on what came
  * before it.
  */
-function classifyTools(tools: Array<EventTool>, push: Push, options: EventOptions) {
+function classifyTools(
+  tools: Array<EventTool>,
+  push: Push,
+  options: EventOptions,
+  rootOf: (session: string) => string,
+) {
   const ordered = [...tools].sort((a, b) => a.at - b.at)
+  // Edits and checks are counted per tree: a subagent's edit changes what its parent checks.
   const edits = new Map<string, number>()
   const commands = new Set<string>()
   const checkedAt = new Map<string, number>()
   const children = new Set<string>()
-  const textOf = (call: EventTool) => (options.text === "off" ? {} : { input: call.label })
+  const textOf = (call: EventTool) =>
+    options.text === "off"
+      ? {}
+      : {
+          input: shownText(call.label, options),
+          ...(call.inputChars === undefined ? {} : { inputChars: call.inputChars }),
+        }
 
   for (const call of ordered) {
     const agent = UNKNOWN(call.agent)
@@ -296,7 +326,8 @@ function classifyTools(tools: Array<EventTool>, push: Push, options: EventOption
     }
     if (EDIT_TOOLS.has(call.tool)) {
       if (call.status === "ok") {
-        edits.set(call.session, (edits.get(call.session) ?? 0) + 1)
+        const tree = rootOf(call.session)
+        edits.set(tree, (edits.get(tree) ?? 0) + 1)
       }
       push("edit", call.session, call.at, agent, call.message, {
         tool: call.tool,
@@ -306,16 +337,17 @@ function classifyTools(tools: Array<EventTool>, push: Push, options: EventOption
         ...(options.text === "off" || call.path === undefined ? {} : { path: call.path }),
         ...(options.text === "off" || call.error === undefined
           ? {}
-          : { error: clipLabel(call.error, options.textMax) }),
+          : { error: shownText(call.error, options) }),
       })
       continue
     }
     const shell = SHELL_TOOLS.has(call.tool)
     const checkKind: CheckKind | null = shell ? checkKindOf(call.label) : null
-    const editsNow = edits.get(call.session) ?? 0
+    const tree = rootOf(call.session)
+    const editsNow = edits.get(tree) ?? 0
     let unchangedTree: boolean | null = null
     if (checkKind !== null) {
-      const key = `${call.session}\u0000${checkKind}`
+      const key = `${tree}\u0000${checkKind}`
       const previous = checkedAt.get(key)
       unchangedTree = previous !== undefined && previous === editsNow
       checkedAt.set(key, editsNow)
@@ -337,7 +369,7 @@ function classifyTools(tools: Array<EventTool>, push: Push, options: EventOption
       ...textOf(call),
       ...(options.text === "off" || call.error === undefined
         ? {}
-        : { error: clipLabel(call.error, options.textMax) }),
+        : { error: shownText(call.error, options) }),
     })
   }
 }

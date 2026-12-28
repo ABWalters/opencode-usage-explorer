@@ -47,8 +47,10 @@ export type ToolCallRow = {
   message?: string
   /** Detail reads only: the file an edit, write or read acted on, masked and cut. */
   path?: string
-  /** Detail reads only: lines an edit replaced and wrote, or a write wrote. */
+  /** Detail reads only: lines an edit or patch changed (added plus deleted), or a write wrote. */
   changedLines?: number
+  /** Detail reads only: the whole input label's length in characters, before any cut. */
+  inputChars?: number
   /** Detail reads only: the error text of a failed call, masked and cut. */
   error?: string
 }

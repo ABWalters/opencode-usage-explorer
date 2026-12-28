@@ -1,5 +1,5 @@
 import { buildEvents } from "../model/events.ts"
-import type { EventSession, EventTool, TextMode } from "../model/events.ts"
+import type { EventSession, EventTool, EventType, TextMode } from "../model/events.ts"
 import { rootOf } from "../model/usage-groups.ts"
 import { sessionTree } from "../server/db/readers/tree.ts"
 import type { SessionToolCall } from "../server/db/readers/tool-time.ts"
@@ -33,8 +33,15 @@ import type { ResolvedPeriod } from "./period.ts"
  */
 const EVENTS_SCHEMA_VERSION = 1
 
-/** The longest command, path or error a text row keeps in the reader, in characters. */
+/**
+ * The longest command, path, error or message the reader keeps, in characters. A check word is
+ * judged from the first line, and the row clips further, so this only bounds what is read. Full
+ * text (`--full-text`) reads without a cut.
+ */
 const READ_TEXT_MAX = 4000
+
+/** The command length the reader keeps when no text is printed: enough to group and classify it. */
+const READ_LABEL_MIN = 700
 
 /** Text rows keep this many characters unless `--full-text` is given. */
 const CLIP_TEXT_MAX = 300
@@ -79,7 +86,9 @@ function readSnapshot(
   const window: Window = { from: period.from, to: period.to, excludeTemp: !args.includeTemp }
   const { members: all, rows } = membersOf(store, args, window)
   // Sessions in temp directories are left out unless asked for, as every count report leaves them out.
-  const temp = args.includeTemp ? new Set<string>() : tempSessionIds(store)
+  // A session named with --session is read with its tree, even when it runs in a temp directory.
+  const namedTemp = args.session !== undefined
+  const temp = args.includeTemp || namedTemp ? new Set<string>() : tempSessionIds(store)
   const members = all.filter((id) => !temp.has(id))
   const memberSet = new Set(members)
   return {
@@ -91,7 +100,7 @@ function readSnapshot(
       .map((row) => ({ id: row.id, parentId: row.parentId })),
     requests: eventRequests(store, members, window),
     compactions: eventCompactions(store, members, window),
-    excludedTemp: args.includeTemp ? 0 : excludedTempSessions(store, window),
+    excludedTemp: args.includeTemp || namedTemp ? 0 : excludedTempSessions(store, window),
   }
 }
 
@@ -112,6 +121,7 @@ function toolOf(call: SessionToolCall): EventTool {
     ...(call.sub === undefined ? {} : { sub: call.sub }),
     ...(call.path === undefined ? {} : { path: call.path }),
     ...(call.changedLines === undefined ? {} : { changedLines: call.changedLines }),
+    ...(call.inputChars === undefined ? {} : { inputChars: call.inputChars }),
     ...(call.error === undefined ? {} : { error: call.error }),
   }
 }
@@ -140,13 +150,23 @@ export async function executeEvents(
   }
   const { period } = snapshot
   const range = { from: period.from, to: period.to }
-  // Command and input text are read in full so the first line of a command classifies correctly;
-  // the rows then clip them to what the text mode asks for.
-  const calls = liveToolCalls(config.path, snapshot.members, range, {
-    detail: true,
-    labelMax: READ_TEXT_MAX,
-  })
-  const texts = parsed.text === "off" ? [] : liveEventTexts(config.path, snapshot.members, range)
+  // Only the readers the requested types need run. Edits and checks depend on the tool calls, so
+  // a request for either reads them too.
+  const wants = (...types: Array<EventType>) =>
+    parsed.types === undefined || types.some((type) => parsed.types?.has(type))
+  const full = parsed.text === "full"
+  const calls = wants("tool", "edit", "subagent")
+    ? liveToolCalls(config.path, snapshot.members, range, {
+        detail: true,
+        readMax: full ? null : parsed.text === "off" ? READ_LABEL_MIN : READ_TEXT_MAX,
+        labelMax: null,
+      })
+    : []
+  // With text off, the texts are read empty: their rows still carry the message metadata.
+  const textMax = full ? null : parsed.text === "off" ? 0 : READ_TEXT_MAX
+  const texts = wants("user", "assistant")
+    ? liveEventTexts(config.path, snapshot.members, range, textMax)
+    : []
   const rows = buildEvents(
     {
       sessions: snapshot.sessions,

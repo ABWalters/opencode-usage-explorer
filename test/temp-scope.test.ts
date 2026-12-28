@@ -97,25 +97,19 @@ describe("temp directories: left out of every store report by default", () => {
   })
 
   // covers: temp.session
-  test("a session in a temp directory has no tree in the default report, and --include-temp shows it", async () => {
+  test("naming a temp session shows its tree; another temp session of a tree is left out", async () => {
     const { source, env } = made()
-    const left = json<{
+    const named = json<{
       sessions: Array<{ id: string }>
       excluded: { temporaryDirectory: number }
     }>(
       (await executeSession(["scratch", "--all", "--json", "--database", source], NOW, env)).stdout,
     )
-    expect(left.sessions).toEqual([])
-    expect(left.excluded).toEqual({ temporaryDirectory: 1 })
-    const shown = json<{ sessions: Array<{ id: string }> }>(
-      (
-        await executeSession(
-          ["scratch", "--all", "--include-temp", "--json", "--database", source],
-          NOW,
-          env,
-        )
-      ).stdout,
+    expect(named.sessions.map((member) => member.id)).toEqual(["scratch"])
+    expect(named.excluded).toEqual({ temporaryDirectory: 0 })
+    const plain = json<{ sessions: Array<{ id: string }> }>(
+      (await executeSession(["work", "--all", "--json", "--database", source], NOW, env)).stdout,
     )
-    expect(shown.sessions.map((member) => member.id)).toEqual(["scratch"])
+    expect(plain.sessions.map((member) => member.id)).toEqual(["work"])
   })
 })

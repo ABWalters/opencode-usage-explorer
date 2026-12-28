@@ -154,8 +154,18 @@ export async function executeUsage(
           )
         : undefined,
   })
+  const excludeTemp = !parsed.includeTemp
   const estimates = parsed.apiPricing
-    ? await readEstimates(config, deps, parsed.groupBy, period, groups, printedKeys, parsed.priceAs)
+    ? await readEstimates(
+        config,
+        deps,
+        parsed.groupBy,
+        period,
+        groups,
+        printedKeys,
+        parsed.priceAs,
+        excludeTemp,
+      )
     : undefined
   const comparedEstimates =
     parsed.apiPricing && comparison && comparedGroups
@@ -167,6 +177,7 @@ export async function executeUsage(
           comparedGroups,
           printedKeys,
           parsed.priceAs,
+          excludeTemp,
         )
       : undefined
   const compare =
@@ -290,9 +301,14 @@ async function readEstimates(
   groups: Array<UsageGroup>,
   keep: Set<string> | undefined,
   priceAs: Array<string>,
+  excludeTemp: boolean,
 ): Promise<SideEstimates> {
-  // `--price-as` changes every request of the estimate the same way, so it rides on each one.
-  const priced = priceAs.length > 0 ? { priceAs } : {}
+  // `--price-as` and temp exclusion change every request of the estimate the same way, so they
+  // ride on each one.
+  const priced = {
+    ...(priceAs.length > 0 ? { priceAs } : {}),
+    ...(excludeTemp ? { excludeTemp: true } : {}),
+  }
   return withEstimator(config, deps, async (estimate) => {
     const byKey = new Map<string, ApiEstimate>()
     if (ESTIMATED_GROUPINGS.has(groupBy)) {

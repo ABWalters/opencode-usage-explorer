@@ -25,9 +25,10 @@ function fixture() {
   addSession(db, "child", { parent: "root", created: at(95), project: "/work/gamma" })
   addSession(db, "scratch", { created: at(96), project: "/tmp/x" })
   db.run("UPDATE session_v2 SET directory = '/tmp/x' WHERE id = 'scratch'")
+  // A user message keeps its text in `text`, as OpenCode writes it; no agent is recorded.
   addMessage(db, "root", 1, "user", at(120), {
     time: { created: at(120) },
-    content: [{ type: "text", text: "Fix the parser. token=SECRET_VALUE_123" }],
+    text: "Fix the parser. token=SECRET_VALUE_123",
   })
   assistant(db, "root", 2, {
     start: at(118),
@@ -291,10 +292,7 @@ describe("events: text is off by default, and on request it is masked and clippe
     const long = "x".repeat(400)
     const { source, env } = made()
     const db = new Database(source)
-    addMessage(db, "root", 11, "user", at(20), {
-      time: { created: at(20) },
-      content: [{ type: "text", text: long }],
-    })
+    addMessage(db, "root", 11, "user", at(20), { time: { created: at(20) }, text: long })
     db.close()
     const clipped = await run(["--database", source, "--text"], env)
     const row = ofType(clipped.rows, "user").find((item) => item.chars === 400)

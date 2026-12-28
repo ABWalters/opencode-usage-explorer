@@ -72,7 +72,10 @@ function readTree(
   }
   const parents = new Map(rows.map((row) => [row.id, row.parentId]))
   const root = rootOf(sessionId, parents)
-  const window = { from: period.from, to: period.to, excludeTemp: !includeTemp }
+  // A session named here is read with its tree, even when it runs in a temp directory: naming it
+  // is the request for it. Other temp sessions of the tree stay out unless `--include-temp` is given.
+  const showAll = includeTemp || tempSessionIds(store).has(sessionId)
+  const window = { from: period.from, to: period.to, excludeTemp: !showAll }
   const sums = new Map(sessionSums(store, window).map((sum) => [sum.id, sum]))
   const byId = new Map(rows.map((row) => [row.id, row]))
   const treeIds = sessionTree(
@@ -80,7 +83,7 @@ function readTree(
     root,
   )
   // Temp sessions of the tree are left out unless asked for, and counted for the report.
-  const temp = includeTemp ? new Set<string>() : tempSessionIds(store)
+  const temp = showAll ? new Set<string>() : tempSessionIds(store)
   const ids = treeIds.filter((id) => !temp.has(id))
   return {
     period,

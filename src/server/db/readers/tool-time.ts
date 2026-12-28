@@ -13,7 +13,7 @@ export type SessionToolCall = ToolCallRow & { session: string }
  * The start of each forked session in the batch, keyed by ID. A fork's earlier messages are copies
  * of its parent's; a call made before the fork began is a copy, so it is not the fork's own work.
  */
-function forkStarts(db: Database, ids: Array<string>): Map<string, number> {
+export function forkStarts(db: Database, ids: Array<string>): Map<string, number> {
   const marks = ids.map(() => "?").join(",")
   const rows = db
     .query(

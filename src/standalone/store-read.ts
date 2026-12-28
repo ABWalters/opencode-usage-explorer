@@ -143,13 +143,14 @@ export function liveEventTexts(
   sourcePath: string,
   ids: Array<string>,
   range: { from: number; to: number },
+  max: number | null,
 ): Array<EventText> {
   if (ids.length === 0 || !existsSync(sourcePath)) {
     return []
   }
   const source = openSource(sourcePath)
   try {
-    return readEventTexts(source, ids, range)
+    return readEventTexts(source, ids, range, max)
   } finally {
     source.close()
   }

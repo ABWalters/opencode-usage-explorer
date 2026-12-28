@@ -171,7 +171,8 @@ tree groups. The field is additive and keeps the version.
 
 The store reports `usage`, `sessions`, `session`, `cache`, `drivers`, `context` and `events` SHALL
 leave out sessions whose directory is under a system temp root (`/tmp`, `/var/tmp` or the OS temp
-directory), so they count the same sessions. `--include-temp` SHALL count them. Without it, the
+directory), so they count the same sessions. `--include-temp` SHALL count them. The `--api-pricing` estimates of `usage` and `sessions` SHALL leave
+out the same sessions, so an estimate and its totals cover the same sessions. Without it, the
 JSON reports `excluded.temporaryDirectory` (the number of such sessions that had usage or rows in
 the period, or in the tree for `session`) and the text says so with `Excluded:`. With
 `--include-temp`, `excluded.temporaryDirectory` is 0. The store records the temp status of each

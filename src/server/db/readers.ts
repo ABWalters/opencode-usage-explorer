@@ -74,13 +74,15 @@ export const readers: Record<string, Reader> = {
     },
   ) => {
     const { request, models } = input
+    const excludeTemp = request.excludeTemp === true
     const scope: ApiPricingScope =
       request.scope === "range"
-        ? { range: request.window, focus: request.focus }
+        ? { range: request.window, focus: request.focus, excludeTemp }
         : {
             sessionIds: sessionTree(readMeta(db), request.rootId),
             ...(request.window ? { window: request.window } : {}),
             focus: request.focus,
+            excludeTemp,
           }
     return readApiPricing(db, models, scope, priceAsMap(request.priceAs))
   },

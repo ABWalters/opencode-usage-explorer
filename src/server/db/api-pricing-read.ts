@@ -1,6 +1,7 @@
 import type { Database } from "bun:sqlite"
 import { estimateApiCost } from "../../model/api-pricing.ts"
 import type { PricingObject } from "../../model/api-pricing.ts"
+import { isTempDirectory } from "../../model/temp-dirs.ts"
 import { QUARTER } from "../../shared/time.ts"
 import { COUNTED_FROM, COUNTED_WHERE, tokenCount } from "./usage-sql.ts"
 import type { Range } from "./usage-sql.ts"
@@ -8,8 +9,13 @@ import type { Range } from "./usage-sql.ts"
 /** A recorded model id, its rates, and the factor a Fast mode variant applies to them. */
 export type ApiPricingModel = { id: string; pricing?: PricingObject | null; multiplier?: number }
 export type ApiPricingScope =
-  | { range: Range; focus?: ApiPricingFocus }
-  | { sessionIds: Array<string>; window?: { from: number; to: number }; focus?: ApiPricingFocus }
+  | { range: Range; focus?: ApiPricingFocus; excludeTemp?: boolean }
+  | {
+      sessionIds: Array<string>
+      window?: { from: number; to: number }
+      focus?: ApiPricingFocus
+      excludeTemp?: boolean
+    }
 type ApiPricingFocus =
   | { kind: "model"; model: string }
   | { kind: "agent"; agent: string }
@@ -122,17 +128,30 @@ export function readApiPricing(
   )
 }
 
+/**
+ * The IDs of sessions run in a temp directory, read live from OpenCode's session table. The same
+ * rule as the store's totals, applied here so an estimate covers the sessions the totals cover.
+ */
+function tempSessionIdsLive(db: Database): Array<string> {
+  const rows = db
+    .query("SELECT id, directory FROM session_v2 WHERE directory IS NOT NULL")
+    .all() as Array<{ id: string; directory: string }>
+  return rows.filter((row) => isTempDirectory(row.directory)).map((row) => row.id)
+}
+
 function readRows(db: Database, scope: ApiPricingScope, consume: (row: UsageRow) => void): void {
   const isRange = "range" in scope
   const sessionMarks = isRange ? "" : marksOf(scope.sessionIds)
+  const temp = scope.excludeTemp === true ? tempSessionIdsLive(db) : []
+  const tempSql = temp.length > 0 ? ` AND m.session_id NOT IN (${marksOf(temp)})` : ""
   const span = isRange
-    ? "m.time_created >= ? AND m.time_created <= ?"
+    ? `m.time_created >= ? AND m.time_created <= ?${tempSql}`
     : `m.session_id IN (${sessionMarks})${
         scope.window ? " AND m.time_created >= ? AND m.time_created < ?" : ""
-      }`
+      }${tempSql}`
   const spanParams = isRange
-    ? [scope.range.from, scope.range.to]
-    : [...scope.sessionIds, ...(scope.window ? [scope.window.from, scope.window.to] : [])]
+    ? [scope.range.from, scope.range.to, ...temp]
+    : [...scope.sessionIds, ...(scope.window ? [scope.window.from, scope.window.to] : []), ...temp]
   const focus = scope.focus
   const agent = "coalesce(nullif(json_extract(m.data, '$.agent'), ''), 'unknown')"
   const focusParts: Array<string> = []

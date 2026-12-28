@@ -153,7 +153,9 @@ export async function executeSessions(
     shown.map((tree) => tree.root),
   )
   const totals = totalsOfTrees(trees)
-  const estimates = parsed.apiPricing ? await estimateTrees(config, deps, shown, range) : undefined
+  const estimates = parsed.apiPricing
+    ? await estimateTrees(config, deps, shown, range, !parsed.includeTemp)
+    : undefined
   // Only a cost sort is judged by recorded cost, so only it can be meaningless.
   const notes = [parsed.sort === "cost" ? costSortWarning(trees) : undefined].filter(
     (note): note is string => note !== undefined,
@@ -319,13 +321,17 @@ async function estimateTrees(
   deps: EstimateDeps,
   shown: Array<TreeRow>,
   window: { from: number; to: number },
+  excludeTemp: boolean,
 ): Promise<{ byRoot: Map<string, ApiEstimate>; total: ApiEstimate }> {
   return withEstimator(config, deps, async (estimate) => {
     const byRoot = new Map<string, ApiEstimate>()
     for (const tree of shown) {
-      byRoot.set(tree.root, await estimate({ scope: "session", rootId: tree.root, window }))
+      byRoot.set(
+        tree.root,
+        await estimate({ scope: "session", rootId: tree.root, window, excludeTemp }),
+      )
     }
-    return { byRoot, total: await estimate({ scope: "range", window }) }
+    return { byRoot, total: await estimate({ scope: "range", window, excludeTemp }) }
   })
 }
 
