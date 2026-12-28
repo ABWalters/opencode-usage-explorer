@@ -190,23 +190,31 @@ unchanged.
 ### Requirement: Price a route as another model `usage.cli-price-as`
 
 With `--api-pricing`, `usage --price-as provider/model=provider/model[,…]` SHALL price each named
-route at the list rates of the target model, where a route is `provider/model` on an eligible
-route (`openai` or `claude-agent`). A matching route counts as priced, whatever its credential, so
-a route the estimate cannot price on its own (for example `claude-agent`) can get an estimate. The
-estimate is a **list-price equivalent**, not an invoice, and the output says so: the text prints a
-note, and the JSON names the pairs under `apiPricing.priceAs` as `{from, to}`. Both sides must be
-`provider/model`. The target's provider SHALL be a models.dev provider ID (lowercase letters,
-digits and hyphens, such as `anthropic` or `openai`); any other provider exits 2 before any read.
-Each target's list rates come from its provider's models.dev shard, read once a day, and a shard is
-read only when a target needs it. An Anthropic cache write has one rate per lifetime; OpenCode does
-not record a write's lifetime, so the 5-minute rate prices every write. A source route with no
-request in the period SHALL exit 2 too, since a silent no-op would hide a mistyped route.
-`--price-as` without `--api-pricing` SHALL exit 2 before any read. An OpenAI request whose message records no credential
-is an unknown route, as are the claude-agent requests when no pair names them; naming its model as
-its own target (`openai/M=openai/M`) prices those requests at that model's list rates. No mapping is
-built in: the
-repository ships no personal route. The database is OpenCode's own: `OPENCODE_DB` names it when
-`--database` is not given, and `--database` wins over it.
+route at the list rates of the target model. Both sides are `provider/model`, and every rate is keyed
+by its provider and model, so the same model name on two providers never shares a rate. A route is
+`provider/model` on an eligible route (`openai` or `claude-agent`), and a matching route counts as
+priced whatever its credential. The estimate is a **list-price equivalent**, not an invoice, and the
+output says so: the text prints a note, and the JSON names the pairs under `apiPricing.priceAs` as
+`{from, to}`. The text note also says that Anthropic cache writes use the 5-minute rate, when a
+target is Anthropic, because OpenCode does not record a write's lifetime.
+
+Errors, each before any estimate is printed, all exit 2:
+
+- The target's provider is not a models.dev provider ID (lowercase letters, digits and hyphens); the
+  check runs before any read.
+- models.dev has no catalog for the target's provider. The message names the provider.
+- A source route has no request in the period. A silent no-op would hide a mistyped route.
+- `--price-as` is given without `--api-pricing`.
+
+A provider's catalog is read once a day from its own models.dev shard, and only when a route needs
+it. If a shard cannot be read now (a network error, or a shard that does not match its expected
+shape), only the routes that need that provider are unpriced. The other routes still get their
+estimate, and `apiPricing.status` stays `available` while any route is priced. The JSON carries
+`unavailable` only when no route could be priced for that reason. An OpenAI request whose message
+records no credential is an unknown route, as are the claude-agent requests when no pair names them;
+naming its model as its own target (`openai/M=openai/M`) prices those requests at that model's list
+rates. No mapping is built in: the repository ships no personal route. The database is OpenCode's
+own: `OPENCODE_DB` names it when `--database` is not given, and `--database` wins over it.
 
 #### Scenario: A claude-agent route
 

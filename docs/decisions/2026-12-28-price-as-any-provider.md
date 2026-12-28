@@ -18,9 +18,13 @@ OpenCode stores a write's token count but not its lifetime, so the estimate coul
   from that provider's shard, read by a catalog of its own, cached in its own file and read only when
   a target needs it. OpenAI rows keep reading the OpenAI shard, as before.
 - The provider must match the models.dev provider ID pattern. The pattern is checked before a URL or
-  a cache file is built from it.
-- An Anthropic cache write is priced at its `5m` rate, the default lifetime. Other write shapes keep
-  the rule that all write rates must match.
+  a cache file is built from it. A provider that models.dev does not list exits 2 with its name.
+- Every rate is keyed `provider/model`, from the route to the target to the catalogue. A model name
+  shared by two providers never shares a rate.
+- A provider that cannot be read leaves only its own routes unpriced; the other routes still price.
+- An Anthropic cache write is priced at its `5m` rate, the default lifetime. The text note states
+  this whenever a target is Anthropic. Other write shapes keep the rule that all write rates must
+  match.
 
 ## Consequences
 

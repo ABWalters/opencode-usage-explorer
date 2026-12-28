@@ -302,8 +302,8 @@ describe("events: edits, checks and their tree", () => {
       .filter((row) => row.session === "root" && row.group === "pnpm typecheck")
       .sort((a, b) => String(a.at).localeCompare(String(b.at)))
     // In time order: the first check; one after the child's edit (not unchanged); a rerun with no
-    // edit since (unchanged); and the same check spelt with a `cd` in front (a new label, unchanged).
-    expect(typechecks.map((row) => row.unchangedTree)).toEqual([false, false, true, true])
+    // edit since (unchanged); and the same check run after a `cd` (a different key, so not unchanged).
+    expect(typechecks.map((row) => row.unchangedTree)).toEqual([false, false, true, false])
     expect(typechecks.map((row) => row.repeat)).toEqual([false, true, true, false])
   })
 

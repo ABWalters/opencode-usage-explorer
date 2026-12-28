@@ -137,7 +137,7 @@ describe("usage --price-as: a route priced as another model's list rates", () =>
 
   test("the reader maps only well-formed pairs", () => {
     const map = priceAsMap(["claude-agent/a=openai/b", "no-equals", "=x/y"])
-    expect(map.get("claude-agent/a")).toBe("b")
+    expect(map.get("claude-agent/a")).toBe("openai/b")
     expect(map.has("no-equals")).toBe(false)
     expect(map.size).toBe(1)
   })
@@ -170,5 +170,36 @@ describe("usage --price-as: a route priced as another model's list rates", () =>
     await expect(
       executeUsage(["--price-as", "claude-agent/a=openai/b", "--database", f.source], NOW, f.env),
     ).rejects.toThrow("--price-as needs --api-pricing")
+  })
+})
+
+describe("usage --price-as: a provider that models.dev does not list", () => {
+  // covers: usage.cli-price-as
+  test("a target whose provider is not listed exits as a usage error, naming the provider", async () => {
+    const f = fixture()
+    cleanups.push(f.cleanup)
+    const notListed = {
+      get: async (selection: Array<string>) => ({
+        selection,
+        models: {},
+        stale: false,
+        available: false,
+        missing: true,
+      }),
+    }
+    await expect(
+      executeUsage(
+        [
+          "--api-pricing",
+          "--price-as",
+          "claude-agent/claude-x=nowhere/model-x",
+          "--database",
+          f.source,
+        ],
+        NOW,
+        f.env,
+        { rateCatalog: notListed },
+      ),
+    ).rejects.toThrow("models.dev does not list")
   })
 })

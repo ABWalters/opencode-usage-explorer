@@ -27,6 +27,7 @@ import {
   withEstimator,
 } from "./api-estimates.ts"
 import type { ApiEstimate, EstimateDeps } from "./api-estimates.ts"
+import { MissingProviderError } from "../shared/missing-provider.ts"
 
 /** Compare periods have no 30-day limit: the store answers any range, as `usage` always does. */
 const ANY_RANGE = Number.POSITIVE_INFINITY
@@ -338,7 +339,15 @@ async function readEstimates(
       }
     }
     return { total: await estimate({ scope: "range", window: range, ...priced }), byKey }
-  })
+  }).catch(missingProviderAsUsage)
+}
+
+/** A `--price-as` target that models.dev does not list is a bad argument: exit 2, not a failed read. */
+function missingProviderAsUsage(error: unknown): never {
+  if (error instanceof MissingProviderError) {
+    throw new UsageArgumentError(error.message)
+  }
+  throw error
 }
 
 /** Whether the store has a request on `provider/model` in the period. */
@@ -461,9 +470,14 @@ function textUsage(view: {
     )
   }
   if (view.priceAs.length > 0) {
+    const anthropic = view.priceAs.some((pair) => pair.split("=")[1]?.startsWith("anthropic/"))
     lines.push(
       "",
-      `Note: ${view.priceAs.join(", ")} priced as list-price equivalents (--price-as), not invoices`,
+      `Note: ${view.priceAs.join(", ")} priced as list-price equivalents (--price-as), not invoices.${
+        anthropic
+          ? " Anthropic cache writes use the 5-minute rate; OpenCode does not record the cache lifetime."
+          : ""
+      }`,
     )
   }
   if (rows.length === 0) {

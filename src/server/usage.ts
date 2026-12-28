@@ -17,11 +17,12 @@ import { windowProblem } from "../shared/time.ts"
 import { parseRates } from "./rates.ts"
 import { rankSessions } from "./sessions.ts"
 import { foldTotals } from "./totals.ts"
-import { catalogIdOf, priceBasisOf } from "../model/api-pricing.ts"
+import { priceBasisOf } from "../model/api-pricing.ts"
 import { createRateCatalog } from "./rate-catalog.ts"
 import { readApiRates } from "./api-rates.ts"
 import type { ApiPricingModel } from "./db/api-pricing-read.ts"
-import { priceAsProviders } from "./db/api-pricing-read.ts"
+import { qualified } from "./db/api-pricing-read.ts"
+import { MissingProviderError } from "../shared/missing-provider.ts"
 import type { ApiPricingRequest, ApiPricingResult } from "../wire/api-pricing.ts"
 import { reportTotals, standaloneTotals } from "./report.ts"
 import type { ReportGroupBy } from "./report.ts"
@@ -115,7 +116,7 @@ export function createUsage(opts: UsageOptions) {
       ...new Set(
         classification
           .filter((group) => group.unpriced > 0)
-          .map((group) => group.priceModel ?? group.model),
+          .map((group) => group.priceModel ?? qualified(group.provider, group.model)),
       ),
     ]
     if (discovered.length === 0) {
@@ -133,35 +134,26 @@ export function createUsage(opts: UsageOptions) {
           : {}),
       }
     }
-    const snapshot = await readApiRates(catalogFor, discovered, priceAsProviders(request.priceAs))
-    if (!snapshot.available) {
-      return {
-        cost: 0,
-        priced: 0,
-        unpriced: classification.reduce((sum, group) => sum + group.unpriced, 0),
-        unknownRoute: classification.reduce((sum, group) => sum + group.unknownRoute, 0),
-        eligible: classification.reduce((sum, group) => sum + group.unpriced, 0),
-        stale: false,
-        unavailable: true,
-        ...(request.models || request.other
-          ? {
-              models: pricingModelPartitions(classification, modelKeys, request.other === true),
-            }
-          : {}),
-      }
+    const snapshot = await readApiRates(catalogFor, discovered)
+    if (snapshot.missing.length > 0) {
+      throw new MissingProviderError(snapshot.missing)
     }
+    // A provider that could not be read leaves only its own routes unpriced; the rest still price.
     const models: Array<ApiPricingModel> = discovered.map((id) => ({
       id,
-      ...priceBasisOf(id, snapshot.models[catalogIdOf(id)]),
+      ...priceBasisOf(id, snapshot.models[id]),
     }))
     const groups = await read<typeof classification>("apiPricing", { request, models })
+    const priced = groups.reduce((sum, group) => sum + group.priced, 0)
     return {
       cost: groups.reduce((sum, group) => sum + group.amount, 0),
-      priced: groups.reduce((sum, group) => sum + group.priced, 0),
+      priced,
       unpriced: groups.reduce((sum, group) => sum + group.unpriced, 0),
       unknownRoute: groups.reduce((sum, group) => sum + group.unknownRoute, 0),
       eligible: groups.reduce((sum, group) => sum + group.priced + group.unpriced, 0),
       stale: snapshot.stale,
+      // Set only when no route could be priced because its provider could not be read.
+      ...(snapshot.unavailable.length > 0 && priced === 0 ? { unavailable: true } : {}),
       ...(snapshot.fetchedAt === undefined ? {} : { fetchedAt: snapshot.fetchedAt }),
       ...(request.models || request.other
         ? { models: pricingModelPartitions(groups, modelKeys, request.other === true) }

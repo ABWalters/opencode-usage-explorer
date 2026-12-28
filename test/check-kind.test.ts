@@ -85,3 +85,60 @@ describe("check kind: the check a shell command runs, from its words", () => {
     expect(checkOf("pnpm test >out.txt")?.key).toBe("pnpm test")
   })
 })
+
+describe("check kind: quoting, heredocs, packages, flag values and subshells", () => {
+  // covers: events.check-kind
+  test("quoted text is data: a newline or separator inside quotes names no check", () => {
+    expect(checkKindOf('git commit -m "fix\npnpm test"')).toBeNull()
+    expect(checkKindOf('echo "a && pnpm test"')).toBeNull()
+    expect(checkKindOf("echo 'pnpm test'")).toBeNull()
+  })
+
+  // covers: events.check-kind
+  test("a backslash-newline joins two lines into one command", () => {
+    expect(checkKindOf("pnpm \\\n  test")).toBe("test")
+    expect(checkKindOf("timeout 600 \\\npnpm test")).toBe("test")
+  })
+
+  // covers: events.check-kind
+  test("every heredoc body is skipped, not only the first", () => {
+    expect(checkKindOf("cat <<A\nhello\nA\ncat <<B\npnpm test\nB")).toBeNull()
+    expect(checkKindOf("cat <<A\nhello\nA\npnpm lint")).toBe("lint")
+    expect(checkKindOf("cat <<-EOF\n\tpnpm test\n\tEOF\npnpm lint")).toBe("lint")
+  })
+
+  // covers: events.check-kind
+  test("package commands install or search; they run no check", () => {
+    expect(checkKindOf("pnpm add -D vitest")).toBeNull()
+    expect(checkKindOf("npm install tsc")).toBeNull()
+    expect(checkKindOf("pnpm search test")).toBeNull()
+    expect(checkKindOf("cargo search clippy")).toBeNull()
+    expect(checkKindOf("bun add typescript")).toBeNull()
+  })
+
+  // covers: events.check-kind
+  test("a runner's flag value is not a task name", () => {
+    expect(checkKindOf("mise -C test run build")).toBe("build")
+    expect(checkKindOf("mise run -j 2 test")).toBe("test")
+    expect(checkKindOf("pnpm --filter test typecheck")).toBe("typecheck")
+  })
+
+  // covers: events.check-kind
+  test("a subshell and a command substitution are commands", () => {
+    expect(checkKindOf("(cd api && pnpm test)")).toBe("test")
+    expect(checkKindOf("echo $(pnpm lint)")).toBe("lint")
+  })
+
+  // covers: events.check-kind
+  test("wrapper options with a value take that value", () => {
+    expect(checkKindOf("timeout --signal KILL 600 pnpm test")).toBe("test")
+    expect(checkKindOf("timeout --kill-after 5 600 pnpm lint")).toBe("lint")
+    expect(checkKindOf("env -i FOO=1 pnpm build")).toBe("build")
+  })
+
+  // covers: events.check-kind
+  test("the directory a cd sets is part of the check's key", () => {
+    expect(checkOf("cd api && pnpm test")?.key).toBe("cd api && pnpm test")
+    expect(checkOf("cd web && pnpm test")?.key).not.toBe(checkOf("cd api && pnpm test")?.key)
+  })
+})

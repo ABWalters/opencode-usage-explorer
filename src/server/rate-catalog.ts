@@ -35,6 +35,8 @@ type RateSnapshot = {
   checkedAt?: number
   stale: boolean
   available: boolean
+  /** Set when models.dev has no shard for this provider: the provider ID names no provider. */
+  missing?: boolean
 }
 type Dependencies = {
   /** The models.dev provider whose rates this catalog reads. Defaults to OpenAI. */
@@ -49,6 +51,7 @@ type Generation = CacheData & {
 }
 type Acquisition =
   | { status: "updated"; models: Record<string, Pricing | null> }
+  | { status: "missing" }
   | { status: "unchanged" | "failed" }
 
 function isJson(value: unknown): value is JsonValue {
@@ -352,6 +355,9 @@ export function createRateCatalog(deps: Dependencies = {}) {
           retryStarted = 0
           return { status: "unchanged" }
         }
+        if (response.status === 404) {
+          return { status: "missing" }
+        }
         if (!response.ok || response.status !== 200 || response.redirected) {
           throw new Error("Unusable provider response")
         }
@@ -438,7 +444,7 @@ export function createRateCatalog(deps: Dependencies = {}) {
     if (outcome.status === "unchanged" && data && !(data.complete || covered(data, selection))) {
       outcome = await fetchProvider(false, selection)
     }
-    return outcome.status === "updated" ? outcome : undefined
+    return outcome.status === "unchanged" || outcome.status === "failed" ? undefined : outcome
   }
 
   async function addSelection(selection: Array<string>, projected: Record<string, Pricing | null>) {
@@ -466,6 +472,9 @@ export function createRateCatalog(deps: Dependencies = {}) {
         return { selection: sorted, models: {}, stale: false, available: false }
       }
       const acquisition = await resolve(sorted)
+      if (acquisition?.status === "missing") {
+        return { ...unavailable(sorted), missing: true }
+      }
       const data = generation
       if (acquisition?.status === "updated" && generation?.models === acquisition.models) {
         await addSelection(sorted, acquisition.models)

@@ -70,24 +70,30 @@ assistant or user message it belongs to. A row's other fields depend on its type
 
 ### Requirement: Check kind, repeat and unchanged tree `events.check-kind`
 
-A shell call's `checkKind` SHALL come from the command that runs, not from any word on a line. Each
-line is a command, except the body of a heredoc, which is data and names no check. A
-checker program run directly (`tsc`, `oxlint`, `prettier`, `vitest`, `playwright`) names its kind,
-whatever its path (`./node_modules/.bin/tsc` is `tsc`). A runner (`pnpm`, `npm`, `yarn`, `bun`,
-`bunx`, `npx`, `cargo`, `go`, `make`, `uv`, `poetry`, `just`, `mise`) names the kind of the first
-later word that is a script or subcommand of that kind (`typecheck`, `lint`, `format`,
-`format:check`, `test`, `build`, `check`, or a checker). A suffixed script names its check in either
-part (`lint:boards`, `specs:lint`, `check:owners`). `mise run <task>` is a runner. A wrapper such as
-`timeout 600`, `nice`, `time`, `env` or `nohup` is skipped, so the program it runs is judged; a
+A shell call's `checkKind` SHALL come from the commands that run, read as the shell reads them:
+quoted text is data (a newline or `&&` inside quotes names nothing), a backslash-newline joins two
+lines, and every heredoc body is data and names no check. A subshell `( … )` and a `$( … )`
+substitution are commands. A checker program run directly (`tsc`, `oxlint`, `prettier`, `vitest`,
+`playwright`) names its kind, whatever its path (`./node_modules/.bin/tsc` is `tsc`). A runner
+(`pnpm`, `npm`, `yarn`, `bun`, `bunx`, `npx`, `cargo`, `go`, `make`, `uv`, `poetry`, `just`, `mise`)
+names the kind of its first subcommand or script after its own flags. A flag's value is never a
+task: `mise -C test run build` is `build`, and `pnpm --filter test typecheck` is `typecheck`. `run`,
+`run-script`, `r`, `exec`, `x` and `dlx` take the next word as the script or program. A suffixed
+script names its check in either part (`lint:boards`, `specs:lint`, `check:owners`). A package
+command (`install`, `i`, `add`, `remove`, `rm`, `update`, `search`, `info`, `view`, and similar) is
+not a run: `pnpm add -D vitest` has `checkKind` null. A wrapper such as `timeout 600`, `timeout
+--signal KILL 600`, `nice`, `time`, `env` or `nohup` is skipped, so the program it runs is judged; a
 `command -v` probe is not a check. A word that is a flag or a path never counts, and `test -f x`,
 `grep test x`, `git status --check` and `which tsc` have `checkKind` null. Words set before the
-program (`CI=1 pnpm test`) are skipped. A line joined by `&&`, `||`, `;` or `|` is judged part by
-part, and the first part that runs a check decides. A check row's `group` names that part, so
-`sed -n 1p a && pnpm test` is grouped as `pnpm test`.
+program (`CI=1 pnpm test`) are skipped. Each command is judged in order, and the first that runs a
+check decides. A check row's `group` names the command that runs it, so `sed -n 1p a && pnpm test`
+is grouped as `pnpm test`. A check's key is its program and arguments, prefixed `cd <dir> && ` when
+a `cd` in the same call set the directory, so the same check run from another directory is another
+check.
 
 Within a session, a shell call is a `repeat` when the same masked command ran earlier in that
-session. A check is `unchangedTree` when an earlier run of the same check (the same program and
-arguments, as `events.check-kind` keys it) ran in the same tree and no successful `edit`, `write` or
+session. A check is `unchangedTree` when an earlier run of the same check (the same key,
+as `events.check-kind` keys it) ran in the same tree and no successful `edit`, `write` or
 `patch` came from any session of that tree between the two. The first run of a check is not
 unchanged. These are judged from the command text and the order of calls, not from the git tree, so
 a change made by a shell command (such as `git checkout`) is not seen. Those rows are marked with

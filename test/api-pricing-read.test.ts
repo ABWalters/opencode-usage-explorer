@@ -95,7 +95,7 @@ describe("API pricing database read", () => {
 
     const result = readApiPricing(
       db,
-      [{ id: "gpt-test", pricing: { text: { input: { price: 2 }, output: { price: 5 } } } }],
+      [{ id: "openai/gpt-test", pricing: { text: { input: { price: 2 }, output: { price: 5 } } } }],
       { range: { from: 1000, to: 1000 } },
     )
     expect(result).toEqual([
@@ -148,7 +148,7 @@ describe("API pricing database read", () => {
         || '"cost":0,"tokens":{"input":1}}'
       );
     `)
-    const model = [{ id: "gpt-test", pricing: { text: { input: { price: 2 } } } }]
+    const model = [{ id: "openai/gpt-test", pricing: { text: { input: { price: 2 } } } }]
     try {
       expect(readApiPricing(legacy, model, { range: { from: 0, to: 2000 } })).toMatchObject([
         { unknownRoute: 1, priced: 0 },
@@ -182,7 +182,12 @@ describe("API pricing database read", () => {
     expect(
       readApiPricing(
         db,
-        [{ id: "gpt-test", pricing: { text: { input: { price: 2 }, output: { price: 5 } } } }],
+        [
+          {
+            id: "openai/gpt-test",
+            pricing: { text: { input: { price: 2 }, output: { price: 5 } } },
+          },
+        ],
         { sessionIds: ["root"], window: { from: 1000, to: 2000 } },
       ),
     ).toMatchObject([{ priced: 1, amount: 2, unknownRoute: 0 }])
@@ -206,7 +211,7 @@ describe("API pricing database read", () => {
 
       const models = [
         {
-          id: "gpt-test",
+          id: "openai/gpt-test",
           pricing: { text: { input: { price: 2 }, output: { price: 5 } } },
         },
       ]
