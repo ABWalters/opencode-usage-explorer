@@ -51,6 +51,22 @@ export type EventRequest = {
   finish: string
 }
 
+/**
+ * One counted request, usable or not, that ran at some point in the window (from its start to its
+ * end). `usable` is the request as the request rows give it, or null when it has no tokens or no
+ * named model: its time still counts as work, but it is no request for counts or model choice.
+ * `tokens` is what the stale filter reads.
+ */
+export type TimedRequest = {
+  session: string
+  message: string
+  started: number
+  ended: number
+  tokens: number
+  finish: string
+  usable: EventRequest | null
+}
+
 /** A compaction, with the route that wrote its summary when the store knows it. */
 export type EventCompaction = {
   session: string

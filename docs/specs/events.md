@@ -261,14 +261,17 @@ Work before a session's first start is a turn with `requestId` null.
 A child session's work (requests, tool calls and compactions) belongs to the turn of the subagent call
 that started it, at any depth. When a child was started more than once (a resume), each piece of its
 work goes to the latest call at or before the piece's own time; before its first call, the first call.
-A child whose starting call falls before the period is a turn of its own, with `requestId` null.
+A child whose work falls in a turn that is not listed (see `events.turn-period`) is not listed either.
 
-The turn's primary `model` and `variant` come from the root session's own requests only; child requests are not chosen as primary but still count in `models`, `requests` and
-`childSessions`. The same stale-request and stale-call filters as the session reports apply, so a
-request or call that the session reports leave out counts for nothing here either.
+The turn's primary `model` and `variant` come from the root session's own usable requests only; child
+requests are not chosen as primary but still count in `models`, `requests` and `childSessions`. A
+counted request with no tokens or no named model is not usable: it is no request for counts or model
+choice, but its run still counts as work for timing (`events.turn-time`). The same stale-request and
+stale-call filters as the session reports apply to every request and call, so one that the session
+reports leave out counts for nothing here either.
 
 A turn row carries `type` `turn`, `session` and `root` (the root session of the tree), `parent` null,
-`depth` 0, `agent` null, `at` (when the turn's work starts, within the period), `requestId` (the user
+`depth` 0, `agent` null, `at` (when the turn's work starts, or its start message when it has no work), `requestId` (the user
 message ID, or null), `model` and `variant` (the primary pair: the model and effort of the most
 requests, or null when there is no request), `models` (each `{model, variant, requests}` the turn
 used, most requests first), `requests` (usable requests, child work included), `childSessions` (the
@@ -283,11 +286,34 @@ the time of `events.turn-time`.
 - **THEN** one turn row names the user message, has `childSessions` 1, and counts the child's request
   in `requests`
 
+### Requirement: A turn is listed by its prompt `events.turn-period`
+
+A turn SHALL be listed when its prompt (its start message) falls inside the period, with `from` and `to`
+both included. A turn whose prompt falls before the period SHALL NOT be listed, even when its work runs
+into the period. A listed turn SHALL count all of its work, including work after the period's end,
+so no turn's work is clipped at a boundary. The trees and calls are read up to the end of time for this,
+so a prompt near `to` whose reply starts after it is still found.
+
+A row with `requestId` null (an automation notice after idle, or work before a session's first prompt)
+SHALL be listed by its start message in the same way.
+
+#### Scenario: A turn that straddles the period's end
+
+- **GIVEN** a prompt 1 s before the period's last moment, and a request that runs 30 s past it
+- **WHEN** `events --turns --to <that day>` runs
+- **THEN** the turn is listed with `wallMs` 30000
+
+#### Scenario: A turn that started before the period
+
+- **GIVEN** a prompt just before the period's first moment, and a reply that runs into the period
+- **WHEN** `events --turns --from <that day>` runs
+- **THEN** that turn is not listed
+
 ### Requirement: Turn time splits the wall time `events.turn-time`
 
 Each turn row SHALL split its wall time into `modelMs`, `checkMs`, `otherToolMs`, `waitingUserMs` and
 `idleMs`, and these SHALL add up to `wallMs`. `wallMs` runs from the turn's first work to its last
-end within the period. Busy time is the union of its requests, compactions and finished tool calls,
+end, which may fall after the period's end (`events.turn-period`). Busy time is the union of its requests, compactions and finished tool calls,
 with questions left out. Model time is generation: each session's request windows minus that session's
 own tool calls, unioned over the turn's sessions. So a tool call in one session does not take time from
 a parallel child that is still generating. `checkMs` is busy time in check calls that no session is
@@ -391,8 +417,9 @@ the exit code before it trusts the rows.
   wait for the first token are one figure. `firstTokenMs` separates only the wait before the first
   token, and it is null for a request that OpenCode wrote without one.
 - Turns link messages by their order in each session, because OpenCode records no link from a reply
-  to its prompt. A turn that starts before the period shows only its in-period work, and its `at` is
-  the first in-period work, not the prompt.
+  to its prompt. A turn is listed by its prompt's time, so a turn that starts before the period is not
+  listed, and a turn that starts inside it keeps all its work, even after the period's end. Its `at`
+  is its first work, not the prompt.
 - A turn's primary model and effort are those of its most requests in the root session only. Child
   requests never choose them. Every pair the turn used, the primary one included, is in `models`.
 - Filtering on the primary pair compares turns by their root session's model. Turns whose work

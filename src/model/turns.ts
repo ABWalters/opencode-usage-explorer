@@ -1,5 +1,11 @@
 import { isTempDirectory } from "./temp-dirs.ts"
-import type { EventCompaction, EventRequest, EventSession, EventTool } from "./events.ts"
+import type {
+  EventCompaction,
+  EventRequest,
+  EventSession,
+  EventTool,
+  TimedRequest,
+} from "./events.ts"
 import { modelKey } from "./model-key.ts"
 import { EDIT_TOOLS, SUBAGENT } from "./tools/types.ts"
 import { rootOf } from "./usage-groups.ts"
@@ -81,10 +87,14 @@ type TurnInputs = {
   sessions: Array<EventSession>
   /** User, assistant, compaction, idle and synthetic messages of the trees, in any order. */
   messages: Array<TreeMessage>
-  requests: Array<EventRequest>
+  /** Every counted request of the trees, usable or not; see `TimedRequest`. */
+  requests: Array<TimedRequest>
   compactions: Array<EventCompaction>
   tools: Array<EventTool>
-  /** The period: a turn with no work is listed only when its start falls inside it. */
+  /**
+   * The period. A turn is listed when its prompt falls inside it, and then all of its work counts,
+   * even work after the period's end. The inputs must hold that work.
+   */
   window: { from: number; to: number }
 }
 
@@ -180,7 +190,10 @@ function turnResolver(inputs: TurnInputs, parents: Map<string, string | null>) {
 
 type Group = {
   turn: Turn
+  /** The usable requests: they count, and they choose the model. */
   requests: Array<EventRequest>
+  /** Every counted request: each one's run is work, even when it is not usable. */
+  timed: Array<TimedRequest>
   compactions: Array<EventCompaction>
   tools: Array<EventTool>
   sessions: Set<string>
@@ -215,7 +228,7 @@ const isScratch = (path: string | undefined) =>
 function rowOf(group: Group, parents: Map<string, string | null>) {
   const calls = group.tools.map((call) => ({ tool: call.tool, at: call.at, ms: call.ms }))
   const work = workSpans(
-    group.requests.map((request) => ({ at: request.started, ended: request.ended })),
+    group.timed.map((request) => ({ at: request.started, ended: request.ended })),
     group.compactions.map((c) => ({ kind: "compaction", at: c.created, ended: c.ended })),
     calls,
   )
@@ -225,7 +238,7 @@ function rowOf(group: Group, parents: Map<string, string | null>) {
   const models: Array<Span> = []
   for (const session of group.sessions) {
     const windows: Array<Span> = [
-      ...group.requests
+      ...group.timed
         .filter((r) => r.session === session)
         .map((r) => ({ start: r.started, end: r.ended })),
       ...group.compactions
@@ -246,7 +259,7 @@ function rowOf(group: Group, parents: Map<string, string | null>) {
   })
   // With no span at all, the turn starts at its start message, or at its first item when unowned.
   const firstItem = Math.min(
-    ...group.requests.map((r) => r.started),
+    ...group.timed.map((r) => r.started),
     ...group.compactions.map((c) => c.created),
     ...group.tools.map((call) => call.at),
   )
@@ -295,7 +308,7 @@ export function buildTurns(inputs: TurnInputs, filter: TurnFilter = {}): Array<T
   const groupOf = (turn: Turn) => {
     let group = groups.get(turn.key)
     if (group === undefined) {
-      group = { turn, requests: [], compactions: [], tools: [], sessions: new Set() }
+      group = { turn, requests: [], timed: [], compactions: [], tools: [], sessions: new Set() }
       groups.set(turn.key, group)
     }
     return group
@@ -306,17 +319,7 @@ export function buildTurns(inputs: TurnInputs, filter: TurnFilter = {}): Array<T
   // Requests and calls the session reports leave out as stale: a run that is over two hours and
   // ended in error, or a call of that length that did not end ok, is left out of every figure.
   const requests = inputs.requests.filter(
-    (r) =>
-      !isStaleRequest({
-        ms: r.ended - r.started,
-        tokens:
-          r.types.input +
-          r.types.output +
-          r.types.reasoning +
-          r.types.cacheRead +
-          r.types.cacheWrite,
-        finish: r.finish,
-      }),
+    (r) => !isStaleRequest({ ms: r.ended - r.started, tokens: r.tokens, finish: r.finish }),
   )
   const tools = inputs.tools.filter(
     (call) => !isStaleCall({ ms: call.ms ?? 0, status: call.status, exit: call.exit }),
@@ -328,7 +331,12 @@ export function buildTurns(inputs: TurnInputs, filter: TurnFilter = {}): Array<T
     into(group)
   }
   for (const request of requests) {
-    add(request.session, request.message, request.started, (g) => g.requests.push(request))
+    add(request.session, request.message, request.started, (g) => {
+      g.timed.push(request)
+      if (request.usable !== null) {
+        g.requests.push(request.usable)
+      }
+    })
   }
   for (const compaction of inputs.compactions) {
     add(compaction.session, compaction.message, compaction.created, (g) =>
@@ -341,9 +349,8 @@ export function buildTurns(inputs: TurnInputs, filter: TurnFilter = {}): Array<T
   const [from, to] = [inputs.window.from, inputs.window.to]
   return [...groups.values()]
     .flatMap((group) => {
-      const hasWork = group.requests.length + group.compactions.length + group.tools.length > 0
       const inPeriod = group.turn.at >= from && group.turn.at <= to
-      return hasWork || inPeriod ? [rowOf(group, parents)] : []
+      return inPeriod ? [rowOf(group, parents)] : []
     })
     .sort((a, b) => a.startedAt - b.startedAt)
     .flatMap((entry) => (wanted(entry.row, filter) ? [entry.row] : []))

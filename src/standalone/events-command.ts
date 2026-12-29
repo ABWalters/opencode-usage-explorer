@@ -1,5 +1,12 @@
 import { buildEvents } from "../model/events.ts"
-import type { EventRow, EventSession, EventTool, EventType, TextMode } from "../model/events.ts"
+import type {
+  EventRequest,
+  EventRow,
+  EventSession,
+  EventTool,
+  EventType,
+  TextMode,
+} from "../model/events.ts"
 import { buildTurns } from "../model/turns.ts"
 import type { TurnRow } from "../model/turns.ts"
 import { rootOf } from "../model/usage-groups.ts"
@@ -7,7 +14,11 @@ import { sessionTree } from "../server/db/readers/tree.ts"
 import type { SessionToolCall } from "../server/db/readers/tool-time.ts"
 import { firstCreated } from "../server/db/store/query.ts"
 import type { Window } from "../server/db/store/query.ts"
-import { eventCompactions, eventRequests } from "../server/db/store/events-query.ts"
+import {
+  eventCompactions,
+  eventRequests,
+  eventTimedRequests,
+} from "../server/db/store/events-query.ts"
 import {
   excludedTempSessions,
   sessionRows,
@@ -55,6 +66,12 @@ const CLIP_TEXT_MAX = 300
  */
 const TREES_PER_BATCH = 10
 
+/**
+ * The end of time for turn reads. A turn is listed by its prompt, so its work counts whole, even
+ * the work after the period's end: nothing is read only up to `to`.
+ */
+const OPEN_END = Number.MAX_SAFE_INTEGER
+
 /** What the command plans before it reads any event: the period, the trees, and the header facts. */
 type Plan = {
   period: ResolvedPeriod
@@ -94,7 +111,10 @@ function planEvents(
   period: ResolvedPeriod,
 ): Plan {
   const window: Window = { from: period.from, to: period.to, excludeTemp: !args.includeTemp }
-  const { members: all, rows } = membersOf(store, args, window)
+  // Turn trees are planned up to the end of time: a prompt near the period's end may have its
+  // reply after it.
+  const planned: Window = { ...window, to: args.turns ? OPEN_END : window.to }
+  const { members: all, rows } = membersOf(store, args, planned)
   // Sessions in temp directories are left out unless asked for, as every count report leaves them out.
   // A session named with --session is read with its tree, even when it runs in a temp directory.
   const namedTemp = args.session !== undefined
@@ -164,13 +184,15 @@ function batchRows(
 ): Array<EventRow | TurnRow> {
   const ids = batch.flat()
   const range = { from: plan.period.from, to: plan.period.to }
-  const window: Window = { ...range, excludeTemp: false }
+  // Turns read their work from the period's start to the end of time; rows and events use the period.
+  const reads = args.turns ? { from: plan.period.from, to: OPEN_END } : range
+  const window: Window = { ...reads, excludeTemp: false }
   const wants = (...types: Array<EventType>) =>
     args.types === undefined || types.some((type) => args.types?.has(type))
   const full = args.text === "full"
   const calls =
     args.turns || wants("tool", "edit", "subagent", "request")
-      ? liveToolCalls(sourcePath, ids, range, {
+      ? liveToolCalls(sourcePath, ids, reads, {
           detail: true,
           readMax: full ? null : args.text === "off" ? READ_LABEL_MIN : READ_TEXT_MAX,
           labelMax: null,
@@ -180,10 +202,18 @@ function batchRows(
   const firstTokens = new Map(
     messages.flatMap((m) => (m.firstToken === null ? [] : [[m.message, m.firstToken] as const])),
   )
-  const requests = eventRequests(store, ids, window).map((request) => ({
+  const withFirstToken = (request: EventRequest) => ({
     ...request,
     firstToken: firstTokens.get(request.message) ?? null,
-  }))
+  })
+  // Turns time every counted request, but only the usable ones are requests for counts and models.
+  const timed = args.turns
+    ? eventTimedRequests(store, ids, window).map((request) => ({
+        ...request,
+        usable: request.usable === null ? null : withFirstToken(request.usable),
+      }))
+    : []
+  const requests = args.turns ? [] : eventRequests(store, ids, window).map(withFirstToken)
   const inputs = {
     sessions: ids.flatMap((id) => plan.sessions.get(id) ?? []),
     requests,
@@ -192,7 +222,7 @@ function batchRows(
   }
   if (args.turns) {
     return buildTurns(
-      { ...inputs, messages, window: { from: range.from, to: range.to } },
+      { ...inputs, requests: timed, messages, window: { from: range.from, to: range.to } },
       { model: args.model, variant: args.variant, changed: args.changed },
     )
   }

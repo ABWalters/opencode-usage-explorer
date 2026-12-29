@@ -15,6 +15,8 @@ const BASE = NOW - 2 * HOUR
 const T = (ms: number) => BASE + ms
 /** The rules fixture starts six hours before NOW, so a three-hour request still ends before NOW. */
 const R = (ms: number) => NOW - 6 * HOUR + ms
+/** An absolute time from an ISO 8601 string, for fixtures that sit on a day boundary. */
+const at = (iso: string) => Date.parse(iso)
 
 /** A subagent call that started `child` (its own session) and ran for `ms`. */
 const spawn = (child: string, created: number, ms: number) => ({
@@ -300,6 +302,62 @@ function resumeFixture() {
   return { source, env, cleanup: temp.cleanup }
 }
 
+/**
+ * Turns at the edge of a day, in UTC. A turn whose prompt falls before the period is not listed,
+ * though its reply runs into the period. A turn whose prompt falls inside it counts its whole work,
+ * even the part after the period's end. A prompt just before the end whose reply lands after it
+ * still finds its session.
+ */
+function boundaryFixture() {
+  const temp = withTempDir("events-turns-edge-")
+  const source = join(temp.dir, "opencode.db")
+  const env = { XDG_CACHE_HOME: join(temp.dir, "cache") }
+  const db = createSourceDb(source)
+  addSession(db, "edge", { created: at("2026-12-19T23:59:00Z"), project: "/work/iota" })
+  addMessage(db, "edge", 1, "user", at("2026-12-19T23:59:50Z"), {
+    time: { created: at("2026-12-19T23:59:50Z") },
+    text: "Before the period",
+  })
+  assistant(db, "edge", 2, {
+    start: at("2026-12-19T23:59:55Z"),
+    completed: at("2026-12-20T00:00:20Z"),
+    model: "alpha",
+    input: 100,
+    output: 10,
+    cost: 0.1,
+    content: [],
+  })
+  addMessage(db, "edge", 3, "user", at("2026-12-20T23:59:30Z"), {
+    time: { created: at("2026-12-20T23:59:30Z") },
+    text: "Inside the period",
+  })
+  assistant(db, "edge", 4, {
+    start: at("2026-12-20T23:59:40Z"),
+    completed: at("2026-12-21T00:00:10Z"),
+    model: "alpha",
+    input: 100,
+    output: 10,
+    cost: 0.1,
+    content: [],
+  })
+  addSession(db, "late", { created: at("2026-12-20T23:59:00Z"), project: "/work/iota" })
+  addMessage(db, "late", 1, "user", at("2026-12-20T23:59:59Z"), {
+    time: { created: at("2026-12-20T23:59:59Z") },
+    text: "Just before the end",
+  })
+  assistant(db, "late", 2, {
+    start: at("2026-12-21T00:00:05Z"),
+    completed: at("2026-12-21T00:00:20Z"),
+    model: "alpha",
+    input: 100,
+    output: 10,
+    cost: 0.1,
+    content: [],
+  })
+  db.close()
+  return { source, env, cleanup: temp.cleanup }
+}
+
 const cleanups: Array<() => void> = []
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) {
@@ -495,14 +553,50 @@ describe("events --turns: where a turn starts and what it counts", () => {
     cleanups.push(temp.cleanup)
     const { rows } = await run(["--database", temp.source, "--turns"], temp.env)
     const mine = turns(rows).filter((row) => row.session === "rules")
-    // The failed reply has no tokens and no tool time: its user row is still listed, with no work.
+    // The failed reply has no tokens, so it is no request. Its one second of run still counts as
+    // time, and its user row is listed with that time and no model.
     expect(mine.map((row) => row.requestId)).toEqual(["rules-m1", "rules-m3", null])
-    expect(mine[0]).toMatchObject({ requests: 0, wallMs: 0, model: null, models: [] })
+    expect(mine[0]).toMatchObject({
+      requests: 0,
+      wallMs: 1000,
+      modelMs: 1000,
+      model: null,
+      models: [],
+    })
     // The subagent notice after idle joins the steer turn, so it starts nothing and adds no time.
     expect(mine[1]).toMatchObject({ requests: 1, variant: "high", wallMs: 1000, modelMs: 1000 })
     // The automation notice after idle starts its own turn. The unlabelled one after it joins.
     // The stale failed request, ended after three hours, counts for nothing.
     expect(mine[2]).toMatchObject({ requestId: null, requests: 1, wallMs: 500, modelMs: 500 })
+  })
+})
+
+describe("events --turns: a turn is listed by its prompt and counts its whole work", () => {
+  // covers: events.turn-period
+  test("the period lists turns by their prompt, and their work runs past the period's end", async () => {
+    const temp = boundaryFixture()
+    cleanups.push(temp.cleanup)
+    const { rows } = await run(
+      [
+        "--database",
+        temp.source,
+        "--turns",
+        "--from",
+        "2026-12-20",
+        "--to",
+        "2026-12-20",
+        "--tz",
+        "UTC",
+      ],
+      temp.env,
+    )
+    const listed = turns(rows).map((row) => row.requestId)
+    // The first turn's prompt is before the period, so it is not listed, even though its reply runs in.
+    expect(listed).not.toContain("edge-m1")
+    // The prompt is inside, and its 30 s of reply count whole, past midnight.
+    expect(turnOf(rows, "edge-m3")).toMatchObject({ wallMs: 30_000, modelMs: 30_000, requests: 1 })
+    // A prompt at 23:59:59 finds its session even though its reply starts after the period.
+    expect(turnOf(rows, "late-m1")).toMatchObject({ wallMs: 15_000, modelMs: 15_000, requests: 1 })
   })
 })
 
