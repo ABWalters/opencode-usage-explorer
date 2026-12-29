@@ -10,6 +10,8 @@ export const QUESTION = "question"
 export const isSub = (c: Pick<Call, "tool">) => c.tool === SUBAGENT
 /** The tools that run a shell command. */
 export const SHELL_TOOLS: ReadonlySet<string> = new Set(["shell", "bash"])
+/** The tools that change a file. */
+export const EDIT_TOOLS: ReadonlySet<string> = new Set(["edit", "write", "patch"])
 export const isShell = (c: Pick<Call, "tool">) => SHELL_TOOLS.has(c.tool)
 
 /** The group names for calls that have nothing better to be split on. */

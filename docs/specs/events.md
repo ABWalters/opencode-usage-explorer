@@ -5,7 +5,9 @@
 `usage-explorer events` lists what happened in the session trees of a period, one event per
 line, so a person or an agent can answer "why was this slow, expensive or repeated" from the
 command alone, without a SQL query. It sits beside `usage`, `sessions`, `session` and `drivers`,
-which summarise; `events` gives the rows they add up. The store holds figures only. Tool calls and
+which summarise; `events` gives the rows they add up. With `--turns` it gives one row per user message,
+with that turn's time split into model, check and other tool time, so models can be compared at one
+effort. The store holds figures only. Tool calls and
 text are read live from OpenCode's database on each run, masked, and never copied into the store.
 Related: `standalone.md` (store reports and the timeline), `drivers.md` (what fills prompts and the
 tool-time block), `cache.md` (the store), `compare.md`.
@@ -15,12 +17,13 @@ tool-time block), `cache.md` (the store), `compare.md`.
 ### Requirement: Versioned JSON lines `events.lines`
 
 `events` SHALL write UTF-8 text with one JSON object per line and a newline after each. The first
-line is a header with `type` `"header"`, `schemaVersion` `1`, `period` (`from`, `to`, `timeZone`,
-`kind`), `syncedAt` (ISO 8601 or null), `text` (`off`, `clipped` or `full`), `includeTemp`,
-`excluded` (`temporaryDirectory`) and `filter` (`session`, `types` and `agent`, each null when not
-given). Every other line is one event row. The command takes no `--json` flag: its output is always
-lines. Parsing one line never needs the next one. The command SHALL NOT print a line that is not an
-object.
+line is a header with `type` `"header"`, `schemaVersion` `1`, `mode` (`events`, or `turns` with
+`--turns`), `period` (`from`, `to`, `timeZone`, `kind`), `syncedAt` (ISO 8601 or null), `text` (`off`,
+`clipped` or `full`), `includeTemp`, `excluded` (`temporaryDirectory`) and `filter` (`session`,
+`types`, `agent`, `model`, `variant` and `changed`, each null when not given). Every other line is one
+event row, or with `--turns` one turn row (see `events.turns`). The command takes no `--json` flag: its
+output is always lines. Parsing one line never needs the next one. The command SHALL NOT print a line
+that is not an object.
 
 #### Scenario: The header comes first
 
@@ -35,7 +38,8 @@ root, one more for each step down), `agent`, `at` (ISO 8601) and `requestId`, th
 assistant or user message it belongs to. A row's other fields depend on its type:
 
 - `request`: `model` (`provider/model`), `tokens` (`input`, `output`, `reasoning`, `cacheRead`,
-  `cacheWrite`), `recordedUsd` and `finish`. A usable request only.
+  `cacheWrite`), `recordedUsd`, `finish`, and the effort and timing of `events.request-timing`. A
+  usable request only.
 - `tool`: `tool`, `group` (the shell group, such as `pnpm test`, or the tool name), `checkKind`
   (see `events.check-kind`), `status` (`ok`, `error`, `timeout` or `unfinished`), `exit` when
   not zero, `durationMs` (null when unfinished), `repeat`, `unchangedTree`, `resultChars` (the
@@ -67,6 +71,34 @@ assistant or user message it belongs to. A row's other fields depend on its type
 - **GIVEN** a request whose prompt was 2,000 tokens, then a compaction in the same session
 - **WHEN** `events` runs
 - **THEN** the compaction row has `promptBefore` 2000
+
+### Requirement: Effort and timing of a request `events.request-timing`
+
+A `request` row SHALL carry `variant`, the effort OpenCode recorded on its message (for example
+`high` or `default`), or null when none was recorded. It SHALL carry its timing in ms:
+
+- `durationMs`: from when the message was created to when it completed. OpenCode writes a request's
+  own tool calls inside that window, so the duration includes them. Null when no completion was
+  recorded or the window is not positive.
+- `firstTokenMs`: from creation to the first token. Null when OpenCode recorded no first token.
+- `toolMs`: the run time of the request's own tool calls, counted once where they overlap. A subagent
+  call and a question count here too: a child's work is its own requests, and a question is a wait.
+  Null when `durationMs` is null.
+- `modelMs`: `durationMs` minus the part `toolMs` covers. It is the part of the window that no tool
+  call of the message covers. It includes the wait before the first token, the streamed text and the
+  reasoning, which cannot be told apart, and any gap. Null when `durationMs` is null.
+
+#### Scenario: A request with a test run
+
+- **GIVEN** a request of 9 s whose test call ran 3 s, with its first token 0.5 s in
+- **WHEN** `events --type request` runs
+- **THEN** the row has `durationMs` 9000, `firstTokenMs` 500, `toolMs` 3000 and `modelMs` 6000
+
+#### Scenario: No effort recorded
+
+- **GIVEN** a request whose message recorded no model effort
+- **WHEN** `events` runs
+- **THEN** its `variant` is null
 
 ### Requirement: Check kind, repeat and unchanged tree `events.check-kind`
 
@@ -217,11 +249,87 @@ read with its whole tree, even when it runs in a temp directory: naming it is th
 A fork's messages dated before the fork began are copies of its parent's. They SHALL NOT appear as
 the fork's own user or assistant rows, and they SHALL NOT count as its tool calls or requests.
 
+### Requirement: One row per user message `events.turns`
+
+`events --turns` SHALL print one `turn` row per user message in place of the event rows. A turn is a
+user message and the work that follows it in its session, up to the next user message of that
+session. A `synthetic` or `system` notice does not start a turn. OpenCode records no link from an
+assistant message to its user message, so a message belongs to the last user message before it, in
+the session's own order. Work before a session's first user message is a turn with `requestId` null.
+
+A child session's work (requests, tool calls and compactions) belongs to the turn of the subagent call
+that started it, at any depth. A child whose starting call falls before the period is a turn of its
+own, with `requestId` null.
+
+A turn row carries `type` `turn`, `session` and `root` (the root session of the tree), `parent` null,
+`depth` 0, `agent` null, `at` (when the turn's work starts, within the period), `requestId` (the user
+message ID, or null), `model` and `variant` (the primary pair: the model and effort of the most
+requests, or null when there is no request), `models` (each `{model, variant, requests}` the turn
+used, most requests first), `requests` (usable requests, child work included), `childSessions` (the
+child sessions with work in the turn), `checks` (shell calls that run a check), `edits` (successful
+edit, write and patch calls, child work included), `filesChanged` (true when `edits` is above 0), and
+the time of `events.turn-time`.
+
+#### Scenario: A turn that starts a child
+
+- **GIVEN** a user message, a root request that starts a child session, and the child's request
+- **WHEN** `events --turns` runs
+- **THEN** one turn row names the user message, has `childSessions` 1, and counts the child's request
+  in `requests`
+
+### Requirement: Turn time splits the wall time `events.turn-time`
+
+Each turn row SHALL split its wall time into `modelMs`, `checkMs`, `otherToolMs`, `waitingUserMs` and
+`idleMs`, and these SHALL add up to `wallMs`. `wallMs` runs from the turn's first work to its last
+end within the period. Busy time is the union of its requests, compactions and finished tool calls,
+with questions left out. `modelMs` is busy time that no tool call covers. `checkMs` is busy time in
+check calls, and `otherToolMs` is the rest of busy time in tool calls. `waitingUserMs` is the time a
+question holds the turn, outside busy time, and `idleMs` is the wall time that is neither busy nor
+waiting. Work is counted once where it overlaps, so parallel calls and a child running beside its
+parent add no double time. A subagent call is not a tool call here: the child's requests carry that
+time, and they count as model time. The rules are those of the session wall split (`tree-wall`).
+
+#### Scenario: A turn that asks a question
+
+- **GIVEN** a turn whose request ran 1 s, and then a question held the turn for 5 s more
+- **WHEN** `events --turns` runs
+- **THEN** the row has `wallMs` 6000, `modelMs` 1000, `waitingUserMs` 5000 and `idleMs` 0
+
+### Requirement: Overlapping calls count once `events.turn-parallel`
+
+Two tool calls that overlap SHALL count their shared time once. The check takes its own time, and
+the other call takes the part of its time not covered by the check.
+
+#### Scenario: Two overlapping shell calls
+
+- **GIVEN** a check that ran 3 s and a shell call that ran 3 s, overlapping by 2.5 s
+- **WHEN** `events --turns` runs
+- **THEN** the turn's `checkMs` is 3000, `otherToolMs` is 500 and `modelMs` is 1500
+
+### Requirement: A fork's copies start no turn `events.turn-forks`
+
+A fork's messages dated before the fork began are copies of its parent's. They SHALL NOT start a turn
+or count as the fork's requests, as `events.forks` leaves them out of the event rows.
+
+### Requirement: Turn filters `events.turn-filters`
+
+`--changed` SHALL keep only turns with `filesChanged` true. `--model` (`provider/model`) and
+`--variant` SHALL keep only turns whose primary `model` and `variant` match. The period, `--session`
+and `--no-sync` apply as they do to event rows.
+
+### Requirement: Turn flags are checked `events.turn-args`
+
+`--turns` SHALL NOT be combined with `--type`, `--agent`, `--text` or `--full-text`; each exits 2. The
+flags `--model`, `--variant` and `--changed` SHALL need `--turns`, since they only filter turns; without
+it they exit 2.
+
 ### Requirement: Readers follow the types asked for `events.readers`
 
-Tool calls are read only when a `tool`, `edit` or `subagent` row is asked for, because edits and
-checks depend on them. Texts are read only when a `user` or `assistant` row is asked for. With text
-off, a text is read empty, so its row still carries its metadata.
+Tool calls are read when a `tool`, `edit`, `subagent` or `request` row is asked for, and for
+`--turns`, because edits, checks and request timing depend on them. Messages (their type, order,
+time and first-token time, never their text) are read for `request` rows and for `--turns`. Texts are
+read only when a `user` or `assistant` row is asked for. With text off, a text is read empty, so its
+row still carries its metadata.
 
 ### Requirement: Live reads, never stored `events.live`
 
@@ -243,3 +351,15 @@ the exit code before it trusts the rows.
 - `promptBefore` uses the requests of the period; a compaction whose previous request fell before
   the period has `null`.
 - Subagent resumes are detected from the child session ID of earlier calls in the same period.
+- `modelMs` is not thinking alone: the reasoning, the streamed text, the wait for the network and the
+  wait for the first token are one figure. `firstTokenMs` separates only the wait before the first
+  token, and it is null for a request that OpenCode wrote without one.
+- Turns link messages by their order in each session, because OpenCode records no link from a reply
+  to its prompt. A turn that starts before the period shows only its in-period work, and its `at` is
+  the first in-period work, not the prompt.
+- A turn's primary model and effort are those of its most requests, child requests included. The
+  other pairs it used are in `models`, so a comparison of models at one effort can filter on the
+  primary pair and still see the mix.
+- At the turn level, busy time with no tool call running counts as model time, including the gaps
+  between a turn's calls, as the session reports do. Time that a turn spends on a child session is
+  model time too, since the child's requests carry it.

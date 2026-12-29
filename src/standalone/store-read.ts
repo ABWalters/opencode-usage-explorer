@@ -4,7 +4,9 @@ import { readTitles } from "../server/db/readers/store-source.ts"
 import { readSessionToolCalls } from "../server/db/readers/tool-time.ts"
 import type { RawReadOptions } from "../server/db/readers/tools/raw.ts"
 import { readEventTexts } from "../server/db/readers/events-text.ts"
+import { readTreeMessages } from "../server/db/readers/tree-messages.ts"
 import type { EventText } from "../model/events.ts"
+import type { TreeMessage } from "../model/turns.ts"
 import type { SessionToolCall } from "../server/db/readers/tool-time.ts"
 import { storeDir } from "../server/db/store/paths.ts"
 import { openReadyStore, openSource, syncStore } from "../server/db/store/sync.ts"
@@ -108,6 +110,22 @@ export function liveToolCalls(
   const source = openSource(sourcePath)
   try {
     return readSessionToolCalls(source, ids, range, options)
+  } finally {
+    source.close()
+  }
+}
+
+/**
+ * The user, assistant and compaction messages of the given sessions, read live, in order. Turns
+ * need the whole tree, so no period is given: a turn's start can lie before the period.
+ */
+export function liveTreeMessages(sourcePath: string, ids: Array<string>): Array<TreeMessage> {
+  if (ids.length === 0 || !existsSync(sourcePath)) {
+    return []
+  }
+  const source = openSource(sourcePath)
+  try {
+    return readTreeMessages(source, ids)
   } finally {
     source.close()
   }

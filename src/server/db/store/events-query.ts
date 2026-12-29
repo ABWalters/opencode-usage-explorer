@@ -18,7 +18,7 @@ export function eventRequests(
   const rows = db
     .query(
       `SELECT r.session_id, r.message_id, r.started, r.ended, r.agent, r.provider, r.model,
-        r.input, r.output, r.reasoning, r.cache_read, r.cache_write, r.cost, r.finish
+        r.variant, r.input, r.output, r.reasoning, r.cache_read, r.cache_write, r.cost, r.finish
       FROM requests r
       WHERE r.usable = 1 AND r.created >= ? AND r.created <= ? AND r.session_id IN (${marksOf(ids)})${tempScope(window, "r.session_id")}
       ORDER BY r.ended, r.session_id, r.seq`,
@@ -31,6 +31,7 @@ export function eventRequests(
     agent: string
     provider: string
     model: string
+    variant: string
     input: number
     output: number
     reasoning: number
@@ -39,6 +40,7 @@ export function eventRequests(
     cost: number
     finish: string
   }>
+  // The first token is read live with the messages, so it is null here until the caller joins it.
   return rows.map((row) => ({
     session: row.session_id,
     message: row.message_id,
@@ -47,6 +49,8 @@ export function eventRequests(
     agent: row.agent,
     provider: row.provider,
     model: row.model,
+    variant: row.variant,
+    firstToken: null,
     types: tokenTypesOf(row),
     cost: row.cost,
     finish: row.finish,

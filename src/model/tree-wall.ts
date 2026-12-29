@@ -171,6 +171,23 @@ const intersectSpans = (a: Array<Span>, b: Array<Span>): Array<Span> =>
   minusSpans(a, minusSpans(a, b))
 
 /**
+ * Splits the busy time of a tree's work into check time and other tool time. `checks` are the tool
+ * spans of checks (a test, a typecheck), a subset of `tools`. Busy time outside every tool call is
+ * model time (see `wallSplit`), so the three parts add up to busy time.
+ */
+export function checkSplit(input: { work: Array<Span>; tools: Array<Span>; checks: Array<Span> }): {
+  checkMs: number
+  otherToolMs: number
+} {
+  const toolTime = intersectSpans(unionOf(input.work), input.tools)
+  const checkTime = intersectSpans(toolTime, input.checks)
+  return {
+    checkMs: lengthOf(checkTime),
+    otherToolMs: lengthOf(minusSpans(toolTime, checkTime)),
+  }
+}
+
+/**
  * Splits the wall time of a tree over the window that holds all its work and waits. Busy time
  * splits into tool and model time, and waiting on the user and idle time are what is left of the
  * window, so the four parts add up to the wall time. `tools` are the tool spans (see toolSpans),

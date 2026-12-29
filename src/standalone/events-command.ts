@@ -1,5 +1,7 @@
 import { buildEvents } from "../model/events.ts"
 import type { EventRow, EventSession, EventTool, EventType, TextMode } from "../model/events.ts"
+import { buildTurns } from "../model/turns.ts"
+import type { TurnRow } from "../model/turns.ts"
 import { rootOf } from "../model/usage-groups.ts"
 import { sessionTree } from "../server/db/readers/tree.ts"
 import type { SessionToolCall } from "../server/db/readers/tool-time.ts"
@@ -19,6 +21,7 @@ import type { EventsArgs } from "./events-args.ts"
 import {
   liveEventTexts,
   liveToolCalls,
+  liveTreeMessages,
   openCommandStore,
   inSnapshot,
   storePeriod,
@@ -148,8 +151,9 @@ function toolOf(call: SessionToolCall): EventTool {
 }
 
 /**
- * The rows of one batch of trees. Only the readers the requested types need run: edits and checks
- * depend on the tool calls, so a request for either reads them too.
+ * The rows of one batch of trees: event rows, or turn rows with `--turns`. Only the readers the
+ * requested types need run. Edits, checks and request timing depend on the tool calls, so a
+ * request for any of them reads the calls too; a turn needs the calls and every message of its tree.
  */
 function batchRows(
   store: Parameters<typeof sessionRows>[0],
@@ -157,41 +161,60 @@ function batchRows(
   args: EventsArgs,
   plan: Plan,
   batch: Array<Array<string>>,
-): Array<EventRow> {
+): Array<EventRow | TurnRow> {
   const ids = batch.flat()
   const range = { from: plan.period.from, to: plan.period.to }
   const window: Window = { ...range, excludeTemp: false }
   const wants = (...types: Array<EventType>) =>
     args.types === undefined || types.some((type) => args.types?.has(type))
   const full = args.text === "full"
-  const calls = wants("tool", "edit", "subagent")
-    ? liveToolCalls(sourcePath, ids, range, {
-        detail: true,
-        readMax: full ? null : args.text === "off" ? READ_LABEL_MIN : READ_TEXT_MAX,
-        labelMax: null,
-      })
-    : []
+  const calls =
+    args.turns || wants("tool", "edit", "subagent", "request")
+      ? liveToolCalls(sourcePath, ids, range, {
+          detail: true,
+          readMax: full ? null : args.text === "off" ? READ_LABEL_MIN : READ_TEXT_MAX,
+          labelMax: null,
+        })
+      : []
+  const messages = args.turns || wants("request") ? liveTreeMessages(sourcePath, ids) : []
+  const firstTokens = new Map(
+    messages.flatMap((m) => (m.firstToken === null ? [] : [[m.message, m.firstToken] as const])),
+  )
+  const requests = eventRequests(store, ids, window).map((request) => ({
+    ...request,
+    firstToken: firstTokens.get(request.message) ?? null,
+  }))
+  const inputs = {
+    sessions: ids.flatMap((id) => plan.sessions.get(id) ?? []),
+    requests,
+    compactions: eventCompactions(store, ids, window),
+    tools: calls.map(toolOf),
+  }
+  if (args.turns) {
+    return buildTurns(
+      { ...inputs, messages },
+      { model: args.model, variant: args.variant, changed: args.changed },
+    )
+  }
   // With text off, the texts are read empty: their rows still carry the message metadata.
   const textMax = full ? null : args.text === "off" ? 0 : READ_TEXT_MAX
   const texts = wants("user", "assistant") ? liveEventTexts(sourcePath, ids, range, textMax) : []
   return buildEvents(
-    {
-      sessions: ids.flatMap((id) => plan.sessions.get(id) ?? []),
-      requests: eventRequests(store, ids, window),
-      compactions: eventCompactions(store, ids, window),
-      tools: calls.map(toolOf),
-      texts,
-    },
+    { ...inputs, texts },
     { text: args.text, textMax: CLIP_TEXT_MAX, types: args.types, agent: args.agent },
   )
 }
 
-/** The header line: the period, the text mode, the temp count and the filters, as the spec names them. */
+/**
+ * The header line: the period, the text mode, the temp count and the filters, as the spec names
+ * them. `mode` says whether the rows are events or turns.
+ */
 function headerOf(args: EventsArgs, plan: Plan) {
   const { period } = plan
   return {
     type: "header",
     schemaVersion: EVENTS_SCHEMA_VERSION,
+    mode: args.turns ? "turns" : "events",
     period: {
       from: period.fromDate,
       to: period.toDate,
@@ -206,6 +229,9 @@ function headerOf(args: EventsArgs, plan: Plan) {
       session: args.session ?? null,
       types: args.types === undefined ? null : [...args.types],
       agent: args.agent ?? null,
+      model: args.model ?? null,
+      variant: args.variant ?? null,
+      changed: args.changed ? true : null,
     },
   }
 }

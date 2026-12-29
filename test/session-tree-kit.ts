@@ -28,14 +28,26 @@ export type Assistant = {
   agent?: string
   provider?: string
   model?: string
+  /** The effort OpenCode recorded for the message; omitted when not given. */
+  variant?: string
+  /** When the first token arrived; omitted when not given, as OpenCode omits it sometimes. */
+  firstToken?: number
   content?: Array<unknown>
 }
 
 /** An assistant message with its tokens, cost, agent and inline tool calls. */
 export function assistant(db: Database, session: string, seq: number, opts: Assistant) {
   addMessage(db, session, seq, "assistant", opts.start, {
-    time: { created: opts.start, completed: opts.completed },
-    model: { providerID: opts.provider ?? "anthropic", id: opts.model ?? "opus" },
+    time: {
+      created: opts.start,
+      completed: opts.completed,
+      ...(opts.firstToken === undefined ? {} : { firstToken: opts.firstToken }),
+    },
+    model: {
+      providerID: opts.provider ?? "anthropic",
+      id: opts.model ?? "opus",
+      ...(opts.variant === undefined ? {} : { variant: opts.variant }),
+    },
     agent: opts.agent ?? "build",
     finish: "stop",
     cost: opts.cost,

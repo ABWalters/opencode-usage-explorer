@@ -39,6 +39,8 @@ const SWITCHES: ReadonlySet<string> = new Set([
   "--tool-time",
   "--text",
   "--full-text",
+  "--turns",
+  "--changed",
 ])
 
 const CACHE_FLAGS: ReadonlySet<string> = new Set([
