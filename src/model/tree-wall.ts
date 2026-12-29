@@ -74,7 +74,7 @@ export const lengthOf = (spans: Array<Span>): number =>
   unionOf(spans).reduce((total, span) => total + (span.end - span.start), 0)
 
 /** The parts of `a` that `b` does not cover, merged and in time order. */
-function minusSpans(a: Array<Span>, b: Array<Span>): Array<Span> {
+export function minusSpans(a: Array<Span>, b: Array<Span>): Array<Span> {
   const cut = unionOf(b)
   const out: Array<Span> = []
   let first = 0
@@ -150,20 +150,40 @@ type WallSplit = {
   modelMs: number
   /** Time a question or a user turn's wait covers, outside busy time. */
   waitingUserMs: number
+  /**
+   * Busy time spent in calls that only wait (sleep, watch, poll). It is part of busy time and of
+   * tool time, so it is never added to the wall. Work lies between busy time less this and
+   * `mixedWaitMs` (a lower bound) and busy time less this alone (an upper bound).
+   */
+  waitingMs: number
+  /**
+   * Busy time in calls that wait for part of their run, or may wait on a lock, outside
+   * `waitingMs`. Their waiting cannot be told apart from their work, so this is an upper bound
+   * on the time they waited.
+   */
+  mixedWaitMs: number
   /** Wall time that is neither busy nor waiting. Never negative: the window covers both. */
   idleMs: number
 }
+
+/** The part of `a` that `b` covers, merged and in time order. */
+const intersectSpans = (a: Array<Span>, b: Array<Span>): Array<Span> =>
+  minusSpans(a, minusSpans(a, b))
 
 /**
  * Splits the wall time of a tree over the window that holds all its work and waits. Busy time
  * splits into tool and model time, and waiting on the user and idle time are what is left of the
  * window, so the four parts add up to the wall time. `tools` are the tool spans (see toolSpans),
- * and `waits` are the spans a question or a waiting user turn covers.
+ * and `waits` are the spans a question or a waiting user turn covers. `waiting` and `mixed` are
+ * the tool spans of calls that only wait, and of calls that may wait; both are read inside busy
+ * time only, so they split busy time without adding to the wall.
  */
 export function wallSplit(input: {
   work: Array<Span>
   tools: Array<Span>
   waits: Array<Span>
+  waiting?: Array<Span>
+  mixed?: Array<Span>
 }): WallSplit {
   const everything = [...input.work, ...input.waits]
   const startedAt = everything.length === 0 ? 0 : Math.min(...everything.map((span) => span.start))
@@ -172,6 +192,8 @@ export function wallSplit(input: {
   const busyMs = lengthOf(busy)
   const modelMs = lengthOf(minusSpans(busy, input.tools))
   const waitingUserMs = lengthOf(minusSpans(input.waits, busy))
+  const waiting = intersectSpans(busy, input.waiting ?? [])
+  const mixed = minusSpans(intersectSpans(busy, input.mixed ?? []), waiting)
   const wallMs = endedAt - startedAt
   return {
     startedAt,
@@ -181,6 +203,8 @@ export function wallSplit(input: {
     toolBusyMs: busyMs - modelMs,
     modelMs,
     waitingUserMs,
+    waitingMs: lengthOf(waiting),
+    mixedWaitMs: lengthOf(mixed),
     idleMs: wallMs - busyMs - waitingUserMs,
   }
 }

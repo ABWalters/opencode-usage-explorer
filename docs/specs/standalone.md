@@ -408,6 +408,52 @@ as `usage` does. `--api-pricing` cannot be combined with `--timeline`, and that 
 - **GIVEN** a request that runs for three hours and has no tokens
 - **THEN** it counts no busy time, and its tokens and cost stay in the totals
 
+### Requirement: Waiting inside busy time `usage.cli-session-waits`
+
+The wall split SHALL also give `waitingMs` and `mixedWaitMs`. Both are parts of busy time, so they are
+never added to the wall. Work lies between two figures: busy time less both (`busyMs − waitingMs −
+mixedWaitMs`) is a lower bound, and busy time less the waiting alone (`busyMs − waitingMs`) is an upper
+bound. The lower bound holds because `mixedWaitMs` can include work that a mixed call did. A shell call is a **waiting** call when every
+part of its command only sleeps or watches (`sleep`, `watch`, `wait`, `gh … watch`, `gh … --watch`), or is
+a poll: a `while` or `until` loop that sleeps, whose condition and read-only checks (`curl`, `grep`,
+`test`, `gh run view`, `gh pr checks`, …) only ask whether something is done yet. `--watch` counts only
+for `gh`. A `cd`, a loop header and `break` are structure, not work. Its run time counts in `waitingMs`.
+
+A call that mixes waiting with work (`pnpm test && sleep 5`), or a `flock` whose run time covers both the
+wait for a lock and the work under it, is a **mixed** call. Its run time counts in `mixedWaitMs`, which is
+an upper bound: the waiting inside it cannot be told apart from its work. Waits for the user are not
+waiting calls; they stay in `waitingUserMs`. The classifier reads the whole masked command, split on
+`&&`, `||`, `;`, `|`, `&` and newlines, without parsing quotes, so a separator inside a quoted string
+splits it too.
+
+#### Scenario: A sleep call
+
+- **GIVEN** a shell call `sleep 30` that ran 30 seconds inside a request
+- **WHEN** the user runs `session <id> --json`
+- **THEN** `waitingMs` is 30 seconds, and `busyMs` still includes those 30 seconds
+
+#### Scenario: A mixed call
+
+- **GIVEN** a shell call `pnpm test && sleep 20` that ran 20 seconds
+- **THEN** it counts in `mixedWaitMs` and not in `waitingMs`
+
+### Requirement: API-price estimate per agent and model row `usage.cli-session-row-prices`
+
+With `--api-pricing`, each row of `agentModels` SHALL carry `apiPricing` (`usd`, null when no request
+in the row could be priced, and `coverage` with `priced`, `unpriced` and `unknownRoute`), and the text
+table SHALL add an `API-price estimate` column. A row is one agent's requests on one model in the tree
+and period, priced as the tree estimate prices them, with `--price-as` applied. A partly priced row
+is marked as partial, as the tree figure is. Rows are not estimated for each child session: the
+estimate has no scope for one session without its subagents, so a child's figure would include its own
+children's and add up wrongly. Each request is in exactly one row, so the rows' USD figures add up to
+the tree estimate. The rows are estimates, not invoices.
+
+#### Scenario: A row with an unlisted model
+
+- **GIVEN** a row whose model has no rate
+- **WHEN** the user runs `session <id> --api-pricing --json`
+- **THEN** its `usd` is null and its `coverage.unpriced` counts its requests
+
 ### Requirement: CLI session timeline `usage.cli-session-timeline`
 
 `usage-explorer session <id> --timeline` SHALL list the tree's entries in time

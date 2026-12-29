@@ -94,7 +94,13 @@ in `excluded.unmeasured`.
 ### Requirement: Estimated parts `context.estimated-parts`
 
 The skill list, each other instruction key, and the first message SHALL be
-estimated from characters at one ratio for prompt text, 0.41 tokens per character (`PROMPT_TOKENS_PER_CHAR`).
+estimated from characters at the session's ratio for prompt text. The ratio is per provider:
+each provider that has a measured ratio (`PROMPT_TOKENS_PER_CHAR_BY_PROVIDER`) uses it, and every
+other provider uses the default, 0.41 tokens per character (`PROMPT_TOKENS_PER_CHAR`). A session
+uses the ratio of the provider of its first request. The report states the ratio each provider used
+(`providerRatios` in JSON, `method.tokensPerCharByProvider`). One ratio cannot fit every tokenizer:
+the default over-counts prompt text from some providers, and their estimated parts are scaled
+down (see below).
 
 - The skill list is the rendered `<available_skills>` text, as OpenCode renders
   it: the wrapper lines, then for each skill five lines (`<skill>`, `<id>`,
@@ -109,7 +115,13 @@ estimated from characters at one ratio for prompt text, 0.41 tokens per characte
   schemas.
 
 Method: 0.41 is the ratio the `drivers` report uses, fitted on tool-result growth. The conventional
-0.25 for English prose is not used. One ratio is used for all prompt parts.
+0.25 for English prose is not used. The per-provider ratios were measured on the prompts of real
+sessions, not on tool results: within each agent, the measured prompt was regressed on the characters
+of each estimated part, so an agent's base prompt and tool schemas do not count as skill text. The
+values are in `PROMPT_TOKENS_PER_CHAR_BY_PROVIDER` in the code, so they are public. The sessions they
+were measured on are the maintainer's own and are not in the repository, so the measurement cannot be
+rerun from it. A provider with no
+measured ratio keeps the default, and its scaled count shows where that default does not fit.
 
 If the estimated parts add up to more than the measured prompt, they are scaled down in proportion
 so that the rest is never negative. The report counts the sessions it scaled as `coverage.scaled`
@@ -132,9 +144,11 @@ a sign to test `--ratio`. Skill shares are estimates, not exact figures.
 
 ### Requirement: Ratio override `context.ratio`
 
-`--ratio N` SHALL set tokens per character for the estimates, from 0.05 to 1,
-default 0.41. The value in use SHALL be printed in text and reported in JSON as
-`method.tokensPerChar`. The flag exists to test the method, not to tune results.
+`--ratio N` SHALL set tokens per character for the estimates of every provider, from 0.05 to 1. Without
+it, each provider uses its own ratio (see `context.estimated-parts`). The value in use SHALL be printed
+in text and reported in JSON: `method.tokensPerChar` is the override, or the default when there is none,
+and `method.tokensPerCharByProvider` lists the ratio each provider used, empty under the override. The
+flag exists to test the method, not to tune results.
 
 #### Scenario: Override is reported
 

@@ -30,6 +30,8 @@ describe("wall time: spans of a session tree", () => {
       toolBusyMs: 2,
       modelMs: 18,
       waitingUserMs: 8,
+      waitingMs: 0,
+      mixedWaitMs: 0,
       idleMs: 2,
     })
     expect(split.busyMs + split.waitingUserMs + split.idleMs).toBe(split.wallMs)
@@ -51,6 +53,8 @@ describe("wall time: spans of a session tree", () => {
       toolBusyMs: 0,
       modelMs: 70,
       waitingUserMs: 30,
+      waitingMs: 0,
+      mixedWaitMs: 0,
       idleMs: 0,
     })
   })

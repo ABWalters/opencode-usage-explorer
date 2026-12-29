@@ -139,9 +139,10 @@ function jsonView(view: View) {
     },
     method: {
       tokensPerChar: report.ratio,
+      tokensPerCharByProvider: report.providerRatios,
       measured: "input + cache read + cache write of the first counted request",
       estimated:
-        "skill list, other instruction keys and first message (its text and invoked skills' text), at tokensPerChar",
+        "skill list, other instruction keys and first message (its text and invoked skills' text), at the session's tokensPerCharByProvider entry, or tokensPerChar when its provider has none; --ratio sets both",
     },
     includeTemp,
     excluded,
@@ -210,10 +211,23 @@ function notesFor(view: View): Array<string> {
   }
   if (all.scaled > 0) {
     notes.push(
-      `${all.scaled.toLocaleString()} estimated sessions had estimated parts larger than the measured prompt at ${report.ratio} tokens per character; those parts are scaled down to fit it, so the ratio is too high for their text.`,
+      `${all.scaled.toLocaleString()} estimated sessions had estimated parts larger than the measured prompt (${ratioText(report)}); those parts are scaled down to fit it, so the ratio is too high for their text.`,
     )
   }
   return notes
+}
+
+/**
+ * The ratio the estimates used, as text: one number under `--ratio`, else each provider's ratio.
+ */
+function ratioText(report: ContextReport): string {
+  const named = Object.entries(report.providerRatios).map(([provider, ratio]) => {
+    return `${provider} ${ratio}`
+  })
+  if (named.length === 0) {
+    return `${report.ratio} tokens per character`
+  }
+  return `tokens per character by provider: ${named.join(", ")}`
 }
 
 function textView(view: View): string {
@@ -222,7 +236,7 @@ function textView(view: View): string {
   const lines = [
     `Starting context · ${period.fromDate} – ${period.toDate} · ${period.timeZone} · ${all.toLocaleString()} sessions`,
     "Measured: the prompt of each session's first request (input + cache read + cache write).",
-    `Estimated: the other parts, from the instruction records at ${report.ratio} tokens per character (--ratio).`,
+    `Estimated: the other parts, from the instruction records at ${ratioText(report)}.`,
     "",
     [
       "Scope",

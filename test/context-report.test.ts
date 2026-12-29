@@ -14,6 +14,7 @@ function session(overrides: Partial<ContextSession> & { id: string }): ContextSe
   return {
     parent: null,
     agent: "build",
+    provider: "anthropic",
     directory: "/work/synthetic-repo",
     firstAt: 0,
     measured: 10_000,
@@ -267,6 +268,74 @@ describe("starting context report", () => {
     expect(isUnderTempRoot("/work/project", ["/tmp", "/"])).toBe(false)
   })
 })
+
+describe("starting context uses each provider's measured ratio", () => {
+  // covers: context.ratio
+  test("a session uses its provider's ratio, and the report says which ratio each provider used", () => {
+    const list = [skill("alpha"), skill("beta")]
+    const anthropic = session({ id: "a", provider: "anthropic", skills: list, measured: 1e9 })
+    const openai = session({ id: "o", provider: "openai", skills: list, measured: 1e9 })
+    const report = buildContextReport([anthropic, openai], [])
+    expect(skillTokensOf(anthropic)).toBe(Math.round(0.41 * renderedLength(list)))
+    expect(skillTokensOf(openai)).toBe(Math.round(0.25 * renderedLength(list)))
+    expect(report.providerRatios).toEqual({ anthropic: 0.41, openai: 0.25 })
+    expect(report.ratio).toBe(0.41)
+  })
+
+  // covers: context.ratio
+  test("a provider with no measured ratio uses the default ratio", () => {
+    const other = session({
+      id: "x",
+      provider: "some-host",
+      skills: [skill("alpha")],
+      measured: 1e9,
+    })
+    const report = buildContextReport([other], [])
+    expect(report.providerRatios).toEqual({ "some-host": 0.41 })
+    expect(groupOf(report, "all").skillTokens).toBe(
+      Math.round(0.41 * renderedLength([skill("alpha")])),
+    )
+  })
+
+  // covers: context.ratio
+  test("an override applies to every provider and clears the per-provider list", () => {
+    const sessions = [
+      session({ id: "a", provider: "anthropic", skills: [skill("alpha")], measured: 1e9 }),
+      session({ id: "o", provider: "openai", skills: [skill("alpha")], measured: 1e9 }),
+    ]
+    const report = buildContextReport(sessions, [], 0.5)
+    expect(report.ratio).toBe(0.5)
+    expect(report.providerRatios).toEqual({})
+    const all = groupOf(report, "all")
+    expect(all.skillTokens).toBe(Math.round(0.5 * renderedLength([skill("alpha")])))
+  })
+
+  // covers: context.estimated-parts
+  test("a session whose text fits its provider's ratio is not scaled, though the default would scale it", () => {
+    const list = [skill("alpha"), skill("beta")]
+    const measured = Math.round(0.3 * renderedLength(list))
+    const openai = session({ id: "o", provider: "openai", skills: list, measured })
+    expect(buildContextReport([openai], []).groups[0]?.coverage.scaled).toBe(0)
+    expect(buildContextReport([openai], [], 0.41).groups[0]?.coverage.scaled).toBe(1)
+  })
+})
+
+/** The skill tokens of one session, reported alone. */
+const skillTokensOf = (s: ContextSession) => buildContextReport([s], []).groups[0]?.skillTokens
+
+/** The characters of the rendered list, as the report renders it: wrapper and five lines per skill. */
+function renderedLength(list: Array<SkillEntry>): number {
+  const entries = list.map((s) =>
+    [
+      "  <skill>",
+      `    <id>${s.id}</id>`,
+      `    <name>${s.name}</name>`,
+      `    <description>${s.description}</description>`,
+      "  </skill>",
+    ].join("\n"),
+  )
+  return ["<available_skills>", ...entries, "</available_skills>"].join("\n").length
+}
 
 describe("starting context never estimates more than the measured prompt", () => {
   test("estimated parts larger than the measured prompt are scaled down to fit it", () => {

@@ -2,6 +2,7 @@ import type { Database } from "bun:sqlite"
 import { clipLabel } from "../../../../model/tools/label.ts"
 import { redactSecrets } from "../../../../model/tools/redact.ts"
 import { checkOf } from "../../../../model/check-kind.ts"
+import { waitKindOf } from "../../../../model/wait-kind.ts"
 import { SHELL_TOOLS, SUBAGENT } from "../../../../model/tools/types.ts"
 import type { ToolStatus } from "../../../../wire/tools.ts"
 import type { ToolCallRow } from "../../../../model/tools/types.ts"
@@ -168,6 +169,10 @@ function rowOf(r: Raw, u: number, clip: number | null, detail: boolean): ToolCal
         typeof r.workdir === "string" ? r.workdir : undefined,
       )
     : undefined
+  // The wait is read from the whole command too, for the same reason.
+  const wait = SHELL_TOOLS.has(name)
+    ? waitKindOf(redactSecrets(typeof r.command === "string" ? r.command : label))
+    : null
   const ms =
     typeof r.completed === "number" && typeof r.ran === "number" && r.completed > r.ran
       ? r.completed - r.ran
@@ -184,6 +189,7 @@ function rowOf(r: Raw, u: number, clip: number | null, detail: boolean): ToolCal
     status,
     ...(exit !== undefined ? { exit } : {}),
     ...(check !== undefined ? { check } : {}),
+    ...(wait !== null ? { wait } : {}),
     ...(child !== undefined ? { child } : {}),
     ...(typeof r.agent === "string" ? { agent: r.agent } : {}),
     ...(typeof r.completed === "number" ? {} : { unfinished: true }),

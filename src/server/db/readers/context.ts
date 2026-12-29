@@ -35,7 +35,9 @@ const FIRST_USER = `SELECT data FROM session_message
  * The measured start and agent of a first message, or null when it is not a request with a model
  * and usage. A first step that was interrupted has no usage, so the session is not measured.
  */
-function measuredOf(data: Record<string, unknown>): { measured: number; agent: string } | null {
+function measuredOf(
+  data: Record<string, unknown>,
+): { measured: number; agent: string; provider: string } | null {
   const model = record(data.model)
   if (!isRecord(data.tokens) || text(model.providerID) === "" || text(model.id) === "") {
     return null
@@ -45,6 +47,7 @@ function measuredOf(data: Record<string, unknown>): { measured: number; agent: s
   return {
     measured: count(tokens.input) + count(cache.read) + count(cache.write),
     agent: text(data.agent),
+    provider: text(model.providerID),
   }
 }
 
@@ -111,6 +114,7 @@ export function readContextSessions(
       id,
       parent: owner?.parent ?? null,
       agent: request.agent,
+      provider: request.provider,
       directory: owner?.directory ?? "",
       firstAt: message.at,
       measured: request.measured,
