@@ -35,6 +35,16 @@ Each prompt and its cost SHALL be split over sources that add up to the whole: t
 kept until a compaction), and `unattributed`. Estimates larger than a prompt SHALL be scaled down.
 The report SHALL state the median ratio of estimated to measured tokens.
 
+Each estimated text part SHALL be priced at its session's provider ratio, the same ratio `context`
+uses (`prompt-estimate.ts`). A tool input also adds a fixed per-call allowance. A tool result is
+priced by its characters at that provider ratio, not at the tool-result ratio of `tool-calls`.
+
+#### Scenario: The same message in two providers
+
+- **GIVEN** two sessions with the same 4,000-character user message, one on OpenAI and one on Anthropic
+- **WHEN** the report is built
+- **THEN** the OpenAI message is estimated at 0.25 tokens per character and the Anthropic one at 0.41
+
 #### Scenario: A tool result is read again
 
 - **GIVEN** a tool result followed by two requests and then a compaction

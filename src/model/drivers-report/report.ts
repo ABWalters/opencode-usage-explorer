@@ -218,7 +218,7 @@ function addSession(totals: Totals, session: Session, scope: Scope) {
     born ??= item.start
     position++
     const prompt = promptOf(item)
-    const { shares, coverage } = context.compose(prompt)
+    const { shares, coverage } = context.compose(prompt, item.model.split("/")[0] ?? "")
     // Quiet means no tool call in the whole turn, so every request counts here, not only those in scope.
     turn.quiet &&= item.tools.length === 0
     const inScope =
