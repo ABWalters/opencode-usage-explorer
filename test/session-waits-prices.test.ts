@@ -4,7 +4,7 @@ import type { createRateCatalog } from "../src/server/rate-catalog.ts"
 import { addMessage, addSession, createSourceDb, NOW } from "./cache-fixture.ts"
 import { at, json } from "./usage-store-kit.ts"
 import { withTempDir } from "./tmp-kit.ts"
-import { SECOND } from "../src/shared/time.ts"
+import { MINUTE, SECOND } from "../src/shared/time.ts"
 import { shell } from "./session-tree-kit.ts"
 import { executeSession } from "../src/standalone/session-command.ts"
 
@@ -163,5 +163,55 @@ describe("session: API-price estimate per agent and model row", () => {
     ).stdout
     expect(text).toContain("API-price estimate")
     expect(text).toContain("(partial)")
+  })
+})
+
+/**
+ * A parent sleeps for ten minutes while its child works over the same stretch, then sleeps alone for
+ * a minute. Only the lone minute is waiting: the rest of the sleep overlaps the child's work.
+ */
+function parentAndChild() {
+  const temp = withTempDir("session-waits-parent-child-")
+  const source = join(temp.dir, "opencode.db")
+  const env = { XDG_CACHE_HOME: join(temp.dir, "cache") }
+  const db = createSourceDb(source)
+  addSession(db, "root", { created: at(70), project: "/work/gamma" })
+  addSession(db, "child", { parent: "root", created: at(50), project: "/work/gamma" })
+  const assistant = (
+    session: string,
+    seq: number,
+    start: number,
+    end: number,
+    content: Array<unknown>,
+  ) =>
+    addMessage(db, session, seq, "assistant", start, {
+      time: { created: start, completed: end },
+      agent: session === "root" ? "build" : "explore",
+      model: { providerID: "openai", id: "gpt-priced" },
+      finish: "stop",
+      cost: 0,
+      tokens: { input: 1000, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
+      content,
+    })
+  assistant("root", 1, at(60), at(1), [
+    shell(at(50), 10 * MINUTE, "sleep 600"),
+    shell(at(20), MINUTE, "sleep 60"),
+  ])
+  assistant("child", 1, at(50), at(40), [])
+  db.close()
+  return { source, env, cleanup: temp.cleanup }
+}
+
+describe("session: waiting beside another session's work", () => {
+  // covers: usage.cli-session-waits
+  test("a parent's sleep that overlaps its child's work is not waiting; a lone sleep is", async () => {
+    const { source, env, cleanup } = parentAndChild()
+    cleanups.push(cleanup)
+    const wall = json<{ wall: WallJson }>(
+      (await executeSession(["root", "--json", "--database", source], NOW, env)).stdout,
+    ).wall
+    expect(wall.waitingMs).toBe(MINUTE)
+    expect(wall.mixedWaitMs).toBe(0)
+    expect(wall.busyMs + wall.waitingUserMs + wall.idleMs).toBe(wall.wallMs)
   })
 })

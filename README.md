@@ -138,8 +138,9 @@ measured prompt size, and the estimated share taken by the skill list,
 instructions and the first message. It lists each skill's estimated cost per
 session, how often it was advertised, how often it was called and how often the
 user invoked it, and the per-session cost of skills that were advertised but
-never used. Estimates use
-0.25 tokens per character for prompt text (`--ratio` changes it). Sessions in
+never used. Estimates use a measured
+tokens-per-character ratio for each provider's prompt text: 0.25 for OpenAI models, 0.41 for Anthropic
+and other providers (`--ratio` overrides all of them). Sessions in
 system temp directories are left out unless `--include-temp` is given, and the
 count is printed. Compacted sessions keep their measured start but are left out
 of the estimates. It reads OpenCode's database directly and keeps no store. See

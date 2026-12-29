@@ -74,7 +74,7 @@ export const lengthOf = (spans: Array<Span>): number =>
   unionOf(spans).reduce((total, span) => total + (span.end - span.start), 0)
 
 /** The parts of `a` that `b` does not cover, merged and in time order. */
-function minusSpans(a: Array<Span>, b: Array<Span>): Array<Span> {
+export function minusSpans(a: Array<Span>, b: Array<Span>): Array<Span> {
   const cut = unionOf(b)
   const out: Array<Span> = []
   let first = 0
@@ -152,7 +152,8 @@ type WallSplit = {
   waitingUserMs: number
   /**
    * Busy time spent in calls that only wait (sleep, watch, poll). It is part of busy time and of
-   * tool time, so it is never added to the wall: work is busy time less this and `mixedWaitMs`.
+   * tool time, so it is never added to the wall. Work lies between busy time less this and
+   * `mixedWaitMs` (a lower bound) and busy time less this alone (an upper bound).
    */
   waitingMs: number
   /**

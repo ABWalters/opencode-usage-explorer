@@ -393,8 +393,9 @@ function treeJson(r: TreeRender & { parsed: SessionArgs }): { stdout: string; ex
       modelMs: wall.modelMs,
       waitingUserMs: wall.waitingUserMs,
       idleMs: wall.idleMs,
-      // Added in this version: waiting inside busy time, never added to the wall. Work is at least
-      // busy time less these two. `mixedWaitMs` is an upper bound (see wait-kind.ts).
+      // Added in this version: waiting inside busy time, never added to the wall. Work lies between
+      // busy time less both (a lower bound) and busy time less `waitingMs` (an upper bound), since
+      // `mixedWaitMs` is an upper bound on the waiting in mixed calls (see wait-kind.ts).
       waitingMs: wall.waitingMs,
       mixedWaitMs: wall.mixedWaitMs,
     },

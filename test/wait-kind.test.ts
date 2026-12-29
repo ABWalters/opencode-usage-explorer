@@ -12,8 +12,27 @@ describe("shell calls that wait", () => {
   })
 
   // covers: usage.cli-session-waits
-  test("a poll loop whose check is piped is mixed: the pipe is work, so it is not counted", () => {
-    expect(waitKindOf("until gh run view 9 | grep -q done; do sleep 10; done")).toBe("mixed")
+  test("a poll loop whose check is piped waits too: its probes are part of the poll", () => {
+    expect(waitKindOf("until gh run view 9 | grep -q done; do sleep 10; done")).toBe("wait")
+  })
+
+  // covers: usage.cli-session-waits
+  test("a poll loop with a curl, a for loop with a gh check, and a cd before a watch are waits", () => {
+    expect(waitKindOf("while ! curl -s localhost:8080; do sleep 2; done")).toBe("wait")
+    expect(waitKindOf("for i in 1 2 3; do gh pr checks 7 && break; sleep 30; done")).toBe("wait")
+    expect(waitKindOf("cd app && gh run watch 1")).toBe("wait")
+  })
+
+  // covers: usage.cli-session-waits
+  test("work inside a poll loop is mixed: the loop's probe waits, its work does not", () => {
+    expect(waitKindOf("until pnpm test; do sleep 2; done")).toBe("mixed")
+    expect(waitKindOf("for f in a b; do pnpm test $f; sleep 5; done")).toBe("mixed")
+  })
+
+  // covers: usage.cli-session-waits
+  test("a loop with no sleep is not a poll: its checks are work", () => {
+    expect(waitKindOf("for f in a b; do gh pr checks 7; done")).toBeNull()
+    expect(waitKindOf("gh pr merge 7 --auto")).toBeNull()
   })
 
   // covers: usage.cli-session-waits

@@ -118,7 +118,9 @@ Method: 0.41 is the ratio the `drivers` report uses, fitted on tool-result growt
 0.25 for English prose is not used. The per-provider ratios were measured on the prompts of real
 sessions, not on tool results: within each agent, the measured prompt was regressed on the characters
 of each estimated part, so an agent's base prompt and tool schemas do not count as skill text. The
-measured values are kept in the code and are not published with the repository. A provider with no
+values are in `PROMPT_TOKENS_PER_CHAR_BY_PROVIDER` in the code, so they are public. The sessions they
+were measured on are the maintainer's own and are not in the repository, so the measurement cannot be
+rerun from it. A provider with no
 measured ratio keeps the default, and its scaled count shows where that default does not fit.
 
 If the estimated parts add up to more than the measured prompt, they are scaled down in proportion

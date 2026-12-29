@@ -411,10 +411,13 @@ as `usage` does. `--api-pricing` cannot be combined with `--timeline`, and that 
 ### Requirement: Waiting inside busy time `usage.cli-session-waits`
 
 The wall split SHALL also give `waitingMs` and `mixedWaitMs`. Both are parts of busy time, so they are
-never added to the wall. Work is at least busy time less both: a mixed call's own work is inside its
-`mixedWaitMs`, so that residual is a lower bound on work, not the work itself. A shell call is a **waiting** call when every
-part of its command only sleeps, watches or polls (`sleep`, `watch`, `wait`, `gh … watch`, `gh … --watch`,
-or an `until` loop whose body waits). Its run time counts in `waitingMs`.
+never added to the wall. Work lies between two figures: busy time less both (`busyMs − waitingMs −
+mixedWaitMs`) is a lower bound, and busy time less the waiting alone (`busyMs − waitingMs`) is an upper
+bound. The lower bound holds because `mixedWaitMs` can include work that a mixed call did. A shell call is a **waiting** call when every
+part of its command only sleeps or watches (`sleep`, `watch`, `wait`, `gh … watch`, `gh … --watch`), or is
+a poll: a `while` or `until` loop that sleeps, whose condition and read-only checks (`curl`, `grep`,
+`test`, `gh run view`, `gh pr checks`, …) only ask whether something is done yet. `--watch` counts only
+for `gh`. A `cd`, a loop header and `break` are structure, not work. Its run time counts in `waitingMs`.
 
 A call that mixes waiting with work (`pnpm test && sleep 5`), or a `flock` whose run time covers both the
 wait for a lock and the work under it, is a **mixed** call. Its run time counts in `mixedWaitMs`, which is
