@@ -30,10 +30,11 @@ function fixture() {
     end: number,
     model: string,
     content: Array<unknown>,
+    agent = "build",
   ) =>
     addMessage(db, "root", seq, "assistant", start, {
       time: { created: start, completed: end },
-      agent: "build",
+      agent,
       model: { providerID: "openai", id: model },
       credentialID: "sub",
       finish: "stop",
@@ -45,6 +46,8 @@ function fixture() {
   request(1, at(110), at(100), "gpt-priced", [shell(at(108), 30 * SECOND, "sleep 30")])
   // One request that mixes a check with a sleep: the whole call is mixed, not waiting.
   request(2, at(90), at(80), "gpt-unlisted", [shell(at(88), 20 * SECOND, "pnpm test && sleep 20")])
+  // A request with no agent rolls up under `unknown`; its row must price like any other.
+  request(3, at(70), at(60), "gpt-priced", [], "")
   db.close()
   return { source, env, cleanup: temp.cleanup }
 }
@@ -112,6 +115,7 @@ describe("session: API-price estimate per agent and model row", () => {
     const { source, env } = made()
     const report = json<{
       agentModels: Array<{
+        agent: string
         model: string
         apiPricing?: { usd: number | null; coverage: { priced: number; unpriced: number } }
       }>
@@ -123,7 +127,13 @@ describe("session: API-price estimate per agent and model row", () => {
         })
       ).stdout,
     )
-    const priced = report.agentModels.find((row) => row.model === "openai/gpt-priced")
+    const noAgent = report.agentModels.find(
+      (row) => row.agent === "unknown" && row.model === "openai/gpt-priced",
+    )
+    expect(noAgent?.apiPricing?.usd).toBeGreaterThan(0)
+    const priced = report.agentModels.find(
+      (row) => row.agent === "build" && row.model === "openai/gpt-priced",
+    )
     const unlisted = report.agentModels.find((row) => row.model === "openai/gpt-unlisted")
     expect(priced?.apiPricing?.usd).toBeGreaterThan(0)
     expect(priced?.apiPricing?.coverage.unpriced).toBe(0)

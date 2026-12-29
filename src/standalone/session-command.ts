@@ -237,7 +237,8 @@ function rowEstimates(
   for (const request of view.requests) {
     const agent = request.agent === "" ? UNKNOWN_AGENT : request.agent
     const model = modelKey(request.provider ?? "", request.model ?? "")
-    pairs.set(rowKeyOf(agent, model), { agent: request.agent, model })
+    // The normalized agent: the pricing filter matches `unknown` for a request with no agent.
+    pairs.set(rowKeyOf(agent, model), { agent, model })
   }
   const priced = parsed.priceAs.length > 0 ? { priceAs: parsed.priceAs } : {}
   return withEstimator(config, deps, async (estimate) => {
