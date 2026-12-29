@@ -9,8 +9,10 @@ import type { SessionRow } from "../model/usage-groups.ts"
 import { StoreError } from "../server/db/store/sync.ts"
 import { clipSpan, questionSpans, wallSplit } from "../model/tree-wall.ts"
 import type { Span } from "../model/tree-wall.ts"
-import { agentModelRollup, delegationRollup } from "../model/session-rollup.ts"
+import { agentModelRollup, delegationRollup, rowKeyOf } from "../model/session-rollup.ts"
 import type { AgentModelRow, DelegationRow } from "../model/session-rollup.ts"
+import { UNKNOWN_AGENT } from "../model/agent-key.ts"
+import { modelKey } from "../model/model-key.ts"
 import type { ResolvedPeriod } from "./period.ts"
 import { assertPriceAsMatched, priceAsJson, priceAsNote, unmatchedPriceAs } from "./price-as.ts"
 import {
@@ -155,6 +157,7 @@ export async function executeSession(
     })
   }
   const estimate = parsed.apiPricing ? await treeEstimate(config, deps, view, parsed) : undefined
+  const rowPrices = parsed.apiPricing ? await rowEstimates(config, deps, view, parsed) : undefined
   const details = memberDetails(memberIds, view.requests, view.events, calls)
   const shown = keepMembers(view.members, parsed.limit, new Set([view.root, parsed.id]))
   const titles = liveTitles(config.path, memberIds)
@@ -187,6 +190,7 @@ export async function executeSession(
     wall,
     rollup,
     estimate,
+    rowPrices,
     priceAs: parsed.priceAs,
   }
   if (parsed.json) {
@@ -217,6 +221,49 @@ function treeEstimate(
   )
 }
 
+/**
+ * The API-price estimate of each agent-and-model row of the tree, keyed by `rowKeyOf`. Each row is
+ * one request to the estimate: the agent's requests on the row's model, in the tree and period,
+ * priced as the tree estimate prices them, with `--price-as` applied. A row's requests add up to
+ * its agent's share of the tree estimate. A row no request could price has no USD figure.
+ */
+function rowEstimates(
+  config: Config,
+  deps: EstimateDeps,
+  view: TreeView,
+  parsed: SessionArgs,
+): Promise<Map<string, ApiEstimate>> {
+  const pairs = new Map<string, { agent: string; model: string }>()
+  for (const request of view.requests) {
+    const agent = request.agent === "" ? UNKNOWN_AGENT : request.agent
+    const model = modelKey(request.provider ?? "", request.model ?? "")
+    pairs.set(rowKeyOf(agent, model), { agent: request.agent, model })
+  }
+  const priced = parsed.priceAs.length > 0 ? { priceAs: parsed.priceAs } : {}
+  return withEstimator(config, deps, async (estimate) => {
+    const rows = new Map<string, ApiEstimate>()
+    for (const [key, { agent, model }] of pairs) {
+      const result = await estimate({
+        scope: "session",
+        rootId: view.root,
+        window: { from: view.period.from, to: view.period.to },
+        excludeTemp: !parsed.includeTemp,
+        focus: { kind: "agent", agent },
+        models: [model],
+        ...priced,
+      })
+      const row = result.models?.find((named) => named.key === model)
+      rows.set(key, {
+        usd: row !== undefined && row.priced > 0 ? row.cost : undefined,
+        priced: row?.priced ?? 0,
+        unpriced: row?.unpriced ?? 0,
+        unknownRoute: row?.unknownRoute ?? 0,
+      })
+    }
+    return rows
+  })
+}
+
 /** The wall-time split of a tree: its busy, tool, model, waiting and idle time, in ms. */
 type WallBlock = ReturnType<typeof wallSplit>
 
@@ -238,7 +285,13 @@ function wallOf(view: TreeView, calls: Array<SessionToolCall>): WallBlock {
       return span === null ? [] : [span]
     }),
   ]
-  return wallSplit({ work: activity.work, tools: activity.tools, waits })
+  return wallSplit({
+    work: activity.work,
+    tools: activity.tools,
+    waits,
+    waiting: activity.waiting,
+    mixed: activity.mixed,
+  })
 }
 
 /** Formats a tool run time, or a dash when there is none. */
@@ -257,6 +310,8 @@ type TreeRender = {
   rollup: { agentModels: Array<AgentModelRow>; delegations: Array<DelegationRow> }
   /** The tree's API-price estimate, when `--api-pricing` asked for one. */
   estimate: ApiEstimate | undefined
+  /** Each agent-and-model row's estimate, when `--api-pricing` asked for one (see `rowKeyOf`). */
+  rowPrices: Map<string, ApiEstimate> | undefined
   /** The `--price-as` pairs the estimate used; empty when not given. */
   priceAs: Array<string>
 }
@@ -279,6 +334,7 @@ function treeJson(r: TreeRender & { parsed: SessionArgs }): { stdout: string; ex
     wall,
     rollup,
     estimate,
+    rowPrices,
   } = r
   const { period } = view
   const report = {
@@ -336,15 +392,24 @@ function treeJson(r: TreeRender & { parsed: SessionArgs }): { stdout: string; ex
       modelMs: wall.modelMs,
       waitingUserMs: wall.waitingUserMs,
       idleMs: wall.idleMs,
+      // Added in this version: waiting inside busy time, never added to the wall. Work is busy time
+      // less these two. `mixedWaitMs` is an upper bound (see wait-kind.ts).
+      waitingMs: wall.waitingMs,
+      mixedWaitMs: wall.mixedWaitMs,
     },
-    agentModels: rollup.agentModels.map((row) => ({
-      agent: row.agent,
-      model: row.model,
-      requests: row.requests,
-      tokens: row.tokens,
-      meanPrompt: row.meanPrompt,
-      peakPrompt: row.peakPrompt,
-    })),
+    agentModels: rollup.agentModels.map((row) => {
+      const price = rowPrices?.get(rowKeyOf(row.agent, row.model))
+      return {
+        agent: row.agent,
+        model: row.model,
+        requests: row.requests,
+        tokens: row.tokens,
+        meanPrompt: row.meanPrompt,
+        peakPrompt: row.peakPrompt,
+        // Added in this version, with `--api-pricing`: the row's API-price estimate.
+        ...(price ? { apiPricing: { usd: price.usd ?? null, coverage: coverageOf(price) } } : {}),
+      }
+    }),
     delegations: rollup.delegations,
     truncated,
   }
@@ -369,9 +434,10 @@ function treeText(r: TreeRender & { rootTitle: string }): { stdout: string; exit
     rootTitle,
     wall,
     rollup,
+    rowPrices,
   } = r
   const { period } = view
-  const priceNote = r.estimate ? priceAsNote(r.priceAs) : undefined
+  const priceNote = r.estimate || rowPrices ? priceAsNote(r.priceAs) : undefined
   const lines = [
     `Session tree ${rootTitle} · ${period.fromDate} – ${period.toDate} · ${period.timeZone} · ${syncedText(syncedAt)}`,
     `Sessions ${totals.sessions.toLocaleString()} · Requests ${totals.requests.toLocaleString()} · Tokens ${totals.tokens.toLocaleString()} · Recorded USD: ${formatRecordedOrDash(totals.recordedUsd, totals.unpriced)} · Re-sent ${totals.resentTokens.toLocaleString()} tokens`,
@@ -437,11 +503,20 @@ function treeText(r: TreeRender & { rootTitle: string }): { stdout: string; exit
     `Compactions ${compaction.count.toLocaleString()}: ${compactionCostText(compaction.recordedUsd, compaction.count)} recorded, outside the totals`,
     "",
     `Wall time ${elapsed(wall.wallMs)}: busy ${elapsed(wall.busyMs)} (model ${elapsed(wall.modelMs)}, tool ${elapsed(wall.toolBusyMs)}) · waiting on the user ${elapsed(wall.waitingUserMs)} · idle ${elapsed(wall.idleMs)}`,
+    `Waiting inside busy time: sleep, watch or poll calls ${elapsed(wall.waitingMs)}; calls that may wait, up to ${elapsed(wall.mixedWaitMs)} (not told apart from work)`,
     ...(r.estimate ? [`API-price estimate for the tree: ${estimateText(r.estimate)}`] : []),
     ...(priceNote === undefined ? [] : [priceNote]),
     "",
     "Agent by model",
-    ["Agent", "Model", "Requests", "Tokens", "Mean prompt", "Peak prompt"].join("\t"),
+    [
+      "Agent",
+      "Model",
+      "Requests",
+      "Tokens",
+      "Mean prompt",
+      "Peak prompt",
+      ...(rowPrices ? ["API-price estimate"] : []),
+    ].join("\t"),
     ...rollup.agentModels.map((row) =>
       [
         row.agent,
@@ -450,6 +525,7 @@ function treeText(r: TreeRender & { rootTitle: string }): { stdout: string; exit
         row.tokens.toLocaleString(),
         row.meanPrompt.toLocaleString(),
         row.peakPrompt.toLocaleString(),
+        ...(rowPrices ? [estimateText(rowPrices.get(rowKeyOf(row.agent, row.model)))] : []),
       ].join("\t"),
     ),
     "",

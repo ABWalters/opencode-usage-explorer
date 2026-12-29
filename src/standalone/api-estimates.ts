@@ -1,6 +1,6 @@
 import type { Config } from "../server/options.ts"
 import { createUsage } from "../server/usage.ts"
-import type { ApiPricingRequest } from "../wire/api-pricing.ts"
+import type { ApiPricingModelResult, ApiPricingRequest } from "../wire/api-pricing.ts"
 import type { UsageGroupBy } from "./usage-args.ts"
 import { missingProviderAsUsage } from "./price-as.ts"
 import { PARTIAL, formatRecordedUsd } from "./usd.ts"
@@ -15,6 +15,8 @@ export type ApiEstimate = {
   priced: number
   unpriced: number
   unknownRoute: number
+  /** The figures of each model the request named, when it named any (see `ApiPricingRequest`). */
+  models?: Array<ApiPricingModelResult>
 }
 
 /** The JSON form of a coverage: the three request counts, named the same everywhere. */
@@ -58,6 +60,7 @@ export async function withEstimator<T>(
       priced: result.priced,
       unpriced: result.unpriced,
       unknownRoute: result.unknownRoute,
+      ...(result.models === undefined ? {} : { models: result.models }),
     }
   }
   try {

@@ -14,6 +14,8 @@ export type ContextSession = {
   parent: string | null
   /** The agent named on the first request's message, or "" when it names none. */
   agent: string
+  /** The provider of the first request's model, or "" when it names none. */
+  provider: string
   /** The directory the session ran in. The command leaves out system temp directories. */
   directory: string
   /** When its first counted request was made (ms). */
@@ -43,12 +45,29 @@ export type ContextSession = {
 export type SkillUse = { skill: string; invoked: boolean }
 
 /**
- * Tokens per character of prompt text, the same ratio `drivers` uses for tool results. It is the
- * one ratio, fitted on tool-result growth. The common
- * rule of thumb for English prose, 0.25, was never measured here, so it is not the default. The
- * ratio is about right for claude-agent prompts and high for OpenAI ones; `--ratio` tests another.
+ * Tokens per character of prompt text, for a provider with no measured ratio of its own. It is the
+ * ratio `drivers` uses for tool results, fitted on tool-result growth. The common rule of thumb for
+ * English prose, 0.25, was never measured here, so it is not the default.
  */
-export const PROMPT_TOKENS_PER_CHAR = TOKENS_PER_CHAR
+const PROMPT_TOKENS_PER_CHAR = TOKENS_PER_CHAR
+
+/**
+ * Tokens per character of prompt text by provider, where a ratio was measured. The measurement
+ * regresses each session's measured prompt on the characters of each estimated part, within each
+ * agent, so an agent's base prompt does not count as skill text. Providers not listed use
+ * `PROMPT_TOKENS_PER_CHAR`, and the report says which ratio each provider used. Tokenizers differ
+ * between providers, so one ratio cannot fit them all: the 0.41 default over-counts prompt text
+ * from some providers, and their estimates are scaled down (see `estimateOf`).
+ */
+const PROMPT_TOKENS_PER_CHAR_BY_PROVIDER: Readonly<Record<string, number>> = {
+  anthropic: 0.41,
+  openai: 0.25,
+}
+
+/** The ratio for one session: the `--ratio` override when given, else its provider's ratio. */
+function ratioOf(session: Pick<ContextSession, "provider">, override?: number): number {
+  return override ?? PROMPT_TOKENS_PER_CHAR_BY_PROVIDER[session.provider] ?? PROMPT_TOKENS_PER_CHAR
+}
 
 /** What OpenCode's guidance renders when no skill is available. */
 const NO_SKILLS = "No skills are currently available."
@@ -91,10 +110,11 @@ type Estimate = {
  * add up to more than the measured prompt: when the ratio over-counts this text, they are scaled
  * down to fit, and `scaled` is set. So the rest is never negative.
  */
-function estimateOf(session: ContextSession, ratio: number): Estimate | null {
+function estimateOf(session: ContextSession, override?: number): Estimate | null {
   if (session.compacted) {
     return null
   }
+  const ratio = ratioOf(session, override)
   const list = session.skills ? tokensOf(renderSkillList(session.skills).length, ratio) : 0
   const instructionChars = Object.values(session.partChars).reduce((sum, chars) => sum + chars, 0)
   const instruction = tokensOf(instructionChars, ratio)
@@ -161,7 +181,7 @@ export type GroupSummary = {
   restTokens: number | null
 }
 
-function coverageOf(sessions: Array<ContextSession>, ratio: number): Coverage {
+function coverageOf(sessions: Array<ContextSession>, override?: number): Coverage {
   const estimated = sessions.filter((s) => !s.compacted)
   return {
     sessions: sessions.length,
@@ -169,7 +189,7 @@ function coverageOf(sessions: Array<ContextSession>, ratio: number): Coverage {
     compacted: sessions.length - estimated.length,
     noRecord: sessions.filter((s) => !s.record).length,
     withoutSkillList: estimated.filter((s) => s.skills === null).length,
-    scaled: estimated.filter((s) => estimateOf(s, ratio)?.scaled === true).length,
+    scaled: estimated.filter((s) => estimateOf(s, override)?.scaled === true).length,
   }
 }
 
@@ -177,10 +197,10 @@ function summaryOf(
   scope: GroupSummary["scope"],
   agent: string | null,
   sessions: Array<ContextSession>,
-  ratio: number,
+  override?: number,
 ): GroupSummary {
   const estimates = sessions.flatMap((s) => {
-    const estimate = estimateOf(s, ratio)
+    const estimate = estimateOf(s, override)
     return estimate ? [{ estimate, measured: s.measured }] : []
   })
   const pick = (field: Exclude<keyof Estimate, "scaled">) =>
@@ -188,7 +208,7 @@ function summaryOf(
   return {
     scope,
     agent,
-    coverage: coverageOf(sessions, ratio),
+    coverage: coverageOf(sessions, override),
     measured: median(sessions.map((s) => s.measured)),
     skillTokens: pick("skillTokens"),
     skillShare: median(
@@ -204,7 +224,7 @@ function summaryOf(
  * Rows for all sessions, main, subagent, then one row per agent name. Agent rows are ordered by
  * session count, then name. Sessions are never dropped: each row states its coverage.
  */
-function summarizeGroups(sessions: Array<ContextSession>, ratio: number): Array<GroupSummary> {
+function summarizeGroups(sessions: Array<ContextSession>, override?: number): Array<GroupSummary> {
   const byAgent = new Map<string, Array<ContextSession>>()
   for (const session of sessions) {
     byAgent.set(session.agent, [...(byAgent.get(session.agent) ?? []), session])
@@ -213,20 +233,20 @@ function summarizeGroups(sessions: Array<ContextSession>, ratio: number): Array<
     ([nameA, a], [nameB, b]) => b.length - a.length || nameA.localeCompare(nameB),
   )
   return [
-    summaryOf("all", null, sessions, ratio),
+    summaryOf("all", null, sessions, override),
     summaryOf(
       "main",
       null,
       sessions.filter((s) => s.parent === null),
-      ratio,
+      override,
     ),
     summaryOf(
       "subagent",
       null,
       sessions.filter((s) => s.parent !== null),
-      ratio,
+      override,
     ),
-    ...agents.map(([name, group]) => summaryOf("agent", name, group, ratio)),
+    ...agents.map(([name, group]) => summaryOf("agent", name, group, override)),
   ]
 }
 
@@ -266,19 +286,28 @@ export type ContextReport = {
   }
   /** Estimated list tokens summed once per estimated session. */
   sessionListTokens: number
-  /** The tokens-per-character ratio the estimates use. */
+  /**
+   * The tokens-per-character ratio for providers with no measured ratio, or the `--ratio` override
+   * when one was given.
+   */
   ratio: number
+  /**
+   * The ratio each provider in the session set used, by provider name. Empty when `--ratio`
+   * overrode every provider.
+   */
+  providerRatios: Record<string, number>
 }
 
 /**
  * The report over the sessions and uses of one period. The session set gives the advertised lists
  * and the per-session figures. Uses count from every session given, and a skill used but never
- * advertised shows with no per-session cost.
+ * advertised shows with no per-session cost. `override` is the `--ratio` value, applied to every
+ * provider; without it each session uses its provider's ratio.
  */
 export function buildContextReport(
   sessions: Array<ContextSession>,
   uses: Array<SkillUse>,
-  ratio = PROMPT_TOKENS_PER_CHAR,
+  override?: number,
 ): ContextReport {
   const calls = new Map<string, number>()
   const invokes = new Map<string, number>()
@@ -290,10 +319,11 @@ export function buildContextReport(
   const perSkill = new Map<string, Array<{ tokens: number; share: number }>>()
   let sessionListTokens = 0
   for (const session of sessions) {
-    const estimate = estimateOf(session, ratio)
+    const estimate = estimateOf(session, override)
     if (!estimate || !session.skills) {
       continue
     }
+    const ratio = ratioOf(session, override)
     sessionListTokens += estimate.listTokens
     for (const skill of session.skills) {
       const tokens = tokensOf(renderSkillEntry(skill).join("\n").length, ratio)
@@ -323,17 +353,25 @@ export function buildContextReport(
   const unusedIds = new Set(unused.map((s) => s.id))
   const unusedTokens = unused.reduce((sum, s) => sum + s.summedListTokens, 0)
   return {
-    groups: summarizeGroups(sessions, ratio),
+    groups: summarizeGroups(sessions, override),
     skills,
     neverUsed: {
       count: unused.length,
       summedListTokens: unusedTokens,
       shareOfList: sessionListTokens > 0 ? unusedTokens / sessionListTokens : null,
-      perSession: unusedPerSession(sessions, unusedIds, ratio),
+      perSession: unusedPerSession(sessions, unusedIds, override),
     },
     sessionListTokens,
-    ratio,
+    ratio: override ?? PROMPT_TOKENS_PER_CHAR,
+    providerRatios: override === undefined ? providerRatiosOf(sessions) : {},
   }
+}
+
+/** The ratio each provider in the sessions uses, by provider name. */
+function providerRatiosOf(sessions: Array<ContextSession>): Record<string, number> {
+  return Object.fromEntries(
+    sessions.map((s) => [s.provider, ratioOf(s)] as const).sort(([a], [b]) => (a < b ? -1 : 1)),
+  )
 }
 
 /**
@@ -343,12 +381,13 @@ export function buildContextReport(
 function unusedPerSession(
   sessions: Array<ContextSession>,
   unusedIds: Set<string>,
-  ratio: number,
+  override?: number,
 ): number | null {
   const perSession = sessions.flatMap((session) => {
-    if (estimateOf(session, ratio) === null) {
+    if (estimateOf(session, override) === null) {
       return []
     }
+    const ratio = ratioOf(session, override)
     const entries = session.skills ?? []
     const tokens = entries
       .filter((skill) => unusedIds.has(skill.id))

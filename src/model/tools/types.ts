@@ -1,5 +1,6 @@
 import type { Call, ToolStatus } from "../../wire/tools.ts"
 import type { Check } from "../check-kind.ts"
+import type { WaitKind } from "../wait-kind.ts"
 
 export type ToolMetric = "calls" | "time" | "tokens"
 
@@ -32,6 +33,11 @@ export type ToolCallRow = {
    * command runs no check. Absent for other tools.
    */
   check?: Check | null
+  /**
+   * A shell call that waits (`wait`: it only sleeps, watches or polls) or may wait without a way to
+   * tell it from work (`mixed`). Absent for other tools and for shell calls that only work.
+   */
+  wait?: WaitKind
   /** The agent type a subagent call dispatched (explore, general…); only on `subagent` calls. */
   sub?: string
   /** When the call was created, ms. */

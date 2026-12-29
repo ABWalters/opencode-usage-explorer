@@ -46,13 +46,16 @@ const byTokensThenKey = (
   (a.agent < b.agent ? -1 : a.agent > b.agent ? 1 : 0) ||
   (a.model < b.model ? -1 : a.model > b.model ? 1 : 0)
 
+/** The key of one agent-and-model row: the display agent and the model key. */
+export const rowKeyOf = (agent: string, model: string) => `${agent}\u0000${model}`
+
 /** Requests grouped by agent and model, largest tokens first. */
 export function agentModelRollup(requests: Array<RollupRequest>): Array<AgentModelRow> {
   const groups = new Map<string, { row: AgentModelRow; prompts: number }>()
   for (const request of requests) {
     const agent = request.agent === "" ? UNKNOWN_AGENT : request.agent
     const model = modelKey(request.provider ?? "", request.model ?? "")
-    const key = `${agent}\u0000${model}`
+    const key = rowKeyOf(agent, model)
     const group = groups.get(key) ?? {
       row: { agent, model, requests: 0, tokens: 0, meanPrompt: 0, peakPrompt: 0 },
       prompts: 0,

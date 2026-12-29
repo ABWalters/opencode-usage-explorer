@@ -10,6 +10,7 @@ import {
 } from "../model/tree-wall.ts"
 import type { Span } from "../model/tree-wall.ts"
 import type { SessionToolCall } from "../server/db/readers/tool-time.ts"
+import type { WaitKind } from "../model/wait-kind.ts"
 import { memberEvents, memberWork } from "../server/db/store/session-query.ts"
 import type { MemberEvent, MemberWork } from "../server/db/store/session-query.ts"
 
@@ -50,10 +51,17 @@ export type Activity = {
   toolRunMs: number
   work: Array<Span>
   tools: Array<Span>
+  /** Run time of the calls that only wait (see `wait-kind.ts`), inside the period. */
+  waiting: Array<Span>
+  /** Run time of the calls that may wait without a way to tell it from work, inside the period. */
+  mixed: Array<Span>
 }
 
-/** A tool call as the wall and tool time read it: clipped to the period, null when it covers no run time. */
-type WindowedTool = { tool: string; at: number; ms: number | null }
+/**
+ * A tool call as the wall and tool time read it: clipped to the period, null when it covers no run
+ * time. `wait` is the call's wait kind, when it has one.
+ */
+type WindowedTool = { tool: string; at: number; ms: number | null; wait?: WaitKind }
 
 /**
  * The calls as the period counts them. Each run is clipped to the window, so time before or after
@@ -64,15 +72,22 @@ export function windowedTools(
   window: { from: number; to: number },
 ): Array<WindowedTool> {
   return calls.map((call) => {
+    const wait = call.wait === undefined ? {} : { wait: call.wait }
     if (call.unfinished || isStaleCall({ ms: call.ms, status: call.status, exit: call.exit })) {
-      return { tool: call.tool, at: call.at, ms: null }
+      return { tool: call.tool, at: call.at, ms: null, ...wait }
     }
     const span = clipSpan({ start: call.at, end: call.at + call.ms }, window)
     return span === null
-      ? { tool: call.tool, at: call.at, ms: 0 }
-      : { tool: call.tool, at: span.start, ms: span.end - span.start }
+      ? { tool: call.tool, at: call.at, ms: 0, ...wait }
+      : { tool: call.tool, at: span.start, ms: span.end - span.start, ...wait }
   })
 }
+
+/** The run spans of the windowed calls of one wait kind. A call that never finished has none. */
+const waitSpansOf = (tools: Array<WindowedTool>, kind: WaitKind): Array<Span> =>
+  tools.flatMap((t) =>
+    t.wait === kind && t.ms !== null ? [{ start: t.at, end: t.at + t.ms }] : [],
+  )
 
 /**
  * The activity of one tree from its rows and calls, inside the period. Stale requests (see
@@ -118,5 +133,7 @@ export function activityOf(
     toolRunMs,
     work: spans,
     tools: toolSpans(tools),
+    waiting: waitSpansOf(tools, "wait"),
+    mixed: waitSpansOf(tools, "mixed"),
   }
 }
