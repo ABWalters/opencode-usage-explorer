@@ -9,8 +9,8 @@ import { pageOf, rankCalls } from "../src/model/tools/rank.ts"
 import type { ToolCallRow, ToolCallsData } from "../src/model/tools/types.ts"
 
 const units: Array<UnitFacts> = [
-  { agent: "build", depth: 0 },
-  { agent: "explore", depth: 1 },
+  { agent: "build", depth: 0, provider: "" },
+  { agent: "explore", depth: 1, provider: "" },
 ]
 const usage = new Map([["kid", { tokens: 1000, cost: 0.5, wall: MINUTE }]])
 const call = (over: Partial<ToolCallRow>): ToolCallRow => ({
@@ -58,6 +58,15 @@ describe("buildCalls", () => {
     expect(calls[0]?.tok).toBe(474)
     expect(calls[3]).toMatchObject({ agent: "explore", tok: 1704 })
     expect(calls[0]?.agent).toBe("build")
+  })
+  test("a call's result tokens use its session's provider ratio", () => {
+    const openai = buildCalls(
+      data([call({ chars: 1000 })]),
+      [{ agent: "build", depth: 0, provider: "openai" }, ...units.slice(1)],
+      usage,
+    )
+    // 1,000 characters at 0.25 tokens per character, plus 64 for the call.
+    expect(openai[0]?.tok).toBe(314)
   })
   test("a subagent call carries its child's exact usage and wall time, shared between resumes", () => {
     expect(calls[4]).toMatchObject({ tok: 500, cost: 0.25, ms: 30_000 })

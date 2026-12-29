@@ -114,7 +114,7 @@ down (see below).
 - The rest is the measured start minus these parts: the base prompt and tool
   schemas.
 
-Method: 0.41 is the ratio the `drivers` report uses, fitted on tool-result growth. The conventional
+Method: 0.41 is the default ratio, fitted on tool-result growth; it applies to providers with no measured ratio. The conventional
 0.25 for English prose is not used. The per-provider ratios were measured on the prompts of real
 sessions, not on tool results: within each agent, the measured prompt was regressed on the characters
 of each estimated part, so an agent's base prompt and tool schemas do not count as skill text. The

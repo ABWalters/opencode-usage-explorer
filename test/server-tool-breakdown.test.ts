@@ -5,6 +5,37 @@ import { validOutput } from "./contract-kit.ts"
 import { breakdownTree, part, timed } from "./tool-tree-kit.ts"
 import { fixture } from "./server-fixture.ts"
 
+/** A child session on `providerID` that makes one read of `chars` characters. */
+function readOn(providerID: string, chars: number) {
+  const f = fixture([
+    ["root", "", "Root", "build", "900"],
+    ["child", "root", "Child", "explore", "1000"],
+  ])
+  f.msg("child", "assistant", 1000, {
+    content: [
+      part(
+        "read",
+        {
+          status: "completed",
+          input: { filePath: "src/child.ts" },
+          content: [{ text: "x".repeat(chars) }],
+        },
+        { time: timed(1000, 7) },
+      ),
+    ],
+  })
+  f.msg("child", "assistant", 2000, {
+    model: { providerID, id: "model" },
+    cost: 0,
+    tokens: { input: 1, output: 1, reasoning: 0, cache: { read: 0, write: 0 } },
+    time: { completed: 2000 },
+    content: [],
+  })
+  return createToolCalls()
+    .breakdown(f.db, { id: "root" })
+    .tools.find((t) => t.tool === "read")
+}
+
 describe("breakdown numbers", () => {
   test("match the aggregate of the same calls, with the subagent's exact usage", () => {
     const b = createToolCalls().breakdown(breakdownTree(), { id: "root" })
@@ -67,5 +98,14 @@ describe("breakdown numbers", () => {
     const b = createToolCalls().breakdown(f.db, { id: "root" })
     expect(b.ordinary).toMatchObject({ n: 1, ms: 7 })
     expect(b.tools.find((tool) => tool.tool === "read")).toMatchObject({ n: 1, ms: 7 })
+  })
+})
+
+describe("estimated result tokens by provider", () => {
+  test("a call in an OpenAI session uses the OpenAI ratio, one in an Anthropic session its own", () => {
+    // covers: usage.calls-token-estimate
+    // 1,000 characters: 0.25 per character plus 64 for OpenAI, 0.41 per character plus 64 for Anthropic.
+    expect(readOn("openai", 1000)).toMatchObject({ tok: 314 })
+    expect(readOn("anthropic", 1000)).toMatchObject({ tok: 474 })
   })
 })

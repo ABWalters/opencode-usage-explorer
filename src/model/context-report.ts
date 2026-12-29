@@ -1,4 +1,4 @@
-import { TOKENS_PER_CHAR } from "./tools/estimate.ts"
+import { DEFAULT_TOKENS_PER_CHAR, fitScale, tokensPerCharOf } from "./token-ratio.ts"
 /**
  * The starting context of each session: what the first request of a session carries before the
  * model has done anything. The prompt size is measured; the parts are estimated from the
@@ -43,31 +43,6 @@ export type ContextSession = {
  * session set.
  */
 export type SkillUse = { skill: string; invoked: boolean }
-
-/**
- * Tokens per character of prompt text, for a provider with no measured ratio of its own. It is the
- * ratio `drivers` uses for tool results, fitted on tool-result growth. The common rule of thumb for
- * English prose, 0.25, was never measured here, so it is not the default.
- */
-const PROMPT_TOKENS_PER_CHAR = TOKENS_PER_CHAR
-
-/**
- * Tokens per character of prompt text by provider, where a ratio was measured. The measurement
- * regresses each session's measured prompt on the characters of each estimated part, within each
- * agent, so an agent's base prompt does not count as skill text. Providers not listed use
- * `PROMPT_TOKENS_PER_CHAR`, and the report says which ratio each provider used. Tokenizers differ
- * between providers, so one ratio cannot fit them all: the 0.41 default over-counts prompt text
- * from some providers, and their estimates are scaled down (see `estimateOf`).
- */
-const PROMPT_TOKENS_PER_CHAR_BY_PROVIDER: Readonly<Record<string, number>> = {
-  anthropic: 0.41,
-  openai: 0.25,
-}
-
-/** The ratio for one session: the `--ratio` override when given, else its provider's ratio. */
-function ratioOf(session: Pick<ContextSession, "provider">, override?: number): number {
-  return override ?? PROMPT_TOKENS_PER_CHAR_BY_PROVIDER[session.provider] ?? PROMPT_TOKENS_PER_CHAR
-}
 
 /** What OpenCode's guidance renders when no skill is available. */
 const NO_SKILLS = "No skills are currently available."
@@ -114,13 +89,13 @@ function estimateOf(session: ContextSession, override?: number): Estimate | null
   if (session.compacted) {
     return null
   }
-  const ratio = ratioOf(session, override)
+  const ratio = tokensPerCharOf(session.provider, override)
   const list = session.skills ? tokensOf(renderSkillList(session.skills).length, ratio) : 0
   const instructionChars = Object.values(session.partChars).reduce((sum, chars) => sum + chars, 0)
   const instruction = tokensOf(instructionChars, ratio)
   const user = tokensOf(session.firstMessageChars, ratio)
   const total = list + instruction + user
-  const fit = total > session.measured && total > 0 ? session.measured / total : 1
+  const fit = fitScale(total, session.measured)
   // Flooring keeps the scaled parts at or below the measured prompt, so the rest stays >= 0.
   const listTokens = Math.floor(list * fit)
   const instructionTokens = Math.floor(instruction * fit)
@@ -323,7 +298,7 @@ export function buildContextReport(
     if (!estimate || !session.skills) {
       continue
     }
-    const ratio = ratioOf(session, override)
+    const ratio = tokensPerCharOf(session.provider, override)
     sessionListTokens += estimate.listTokens
     for (const skill of session.skills) {
       const tokens = tokensOf(renderSkillEntry(skill).join("\n").length, ratio)
@@ -362,7 +337,7 @@ export function buildContextReport(
       perSession: unusedPerSession(sessions, unusedIds, override),
     },
     sessionListTokens,
-    ratio: override ?? PROMPT_TOKENS_PER_CHAR,
+    ratio: override ?? DEFAULT_TOKENS_PER_CHAR,
     providerRatios: override === undefined ? providerRatiosOf(sessions) : {},
   }
 }
@@ -370,7 +345,9 @@ export function buildContextReport(
 /** The ratio each provider in the sessions uses, by provider name. */
 function providerRatiosOf(sessions: Array<ContextSession>): Record<string, number> {
   return Object.fromEntries(
-    sessions.map((s) => [s.provider, ratioOf(s)] as const).sort(([a], [b]) => (a < b ? -1 : 1)),
+    sessions
+      .map((s) => [s.provider, tokensPerCharOf(s.provider)] as const)
+      .sort(([a], [b]) => (a < b ? -1 : 1)),
   )
 }
 
@@ -387,7 +364,7 @@ function unusedPerSession(
     if (estimateOf(session, override) === null) {
       return []
     }
-    const ratio = ratioOf(session, override)
+    const ratio = tokensPerCharOf(session.provider, override)
     const entries = session.skills ?? []
     const tokens = entries
       .filter((skill) => unusedIds.has(skill.id))

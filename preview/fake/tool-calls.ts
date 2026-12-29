@@ -139,7 +139,8 @@ function callsFor(fx: Fixture, id: string): Array<Call> {
     throw new Error(`Unknown session ${id}`)
   }
   const data = { id: s.id, units: s.units.map((u) => u.id), calls: callsOf(s) }
-  return buildCalls(data, s.units, usageOf(s))
+  const units = s.units.map((u) => ({ agent: u.agent, depth: u.depth, provider: "" }))
+  return buildCalls(data, units, usageOf(s))
 }
 
 /** The ToolBreakdown call: the tool calls of one root session, as the server sends them. */

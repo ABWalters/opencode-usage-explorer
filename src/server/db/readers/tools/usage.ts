@@ -56,3 +56,31 @@ export function readStamp(db: Database, ids: Array<string>): string {
     .get(...ids) as { n: number; created: number | null; updated: number | null }
   return `${ids.length}:${row.n}:${row.created ?? 0}:${row.updated ?? 0}`
 }
+
+/**
+ * The provider of each session's model, from its counted messages: the one most of them used. A
+ * session with no counted message has no entry. Uses the same filter as `readUsage`.
+ */
+export function readProviders(db: Database, ids: Array<string>): Map<string, string> {
+  const marks = ids.map(() => "?").join(",")
+  const rows = db
+    .query(
+      `SELECT m.session_id AS session, json_extract(m.data, '$.model.providerID') AS provider,
+        count(*) AS n
+      FROM ${COUNTED_FROM}
+      WHERE m.session_id IN (${marks}) AND ${COUNTED_WHERE}
+        AND json_extract(m.data, '$.tokens') IS NOT NULL
+        AND coalesce(json_extract(m.data, '$.model.providerID'), '') <> ''
+        AND coalesce(json_extract(m.data, '$.model.id'), '') <> ''
+      GROUP BY m.session_id, provider
+      ORDER BY m.session_id, n DESC`,
+    )
+    .all(...ids) as Array<{ session: string; provider: string; n: number }>
+  const out = new Map<string, string>()
+  for (const r of rows) {
+    if (!out.has(r.session)) {
+      out.set(r.session, r.provider)
+    }
+  }
+  return out
+}

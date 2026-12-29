@@ -14,17 +14,25 @@ import { readMeta } from "./meta.ts"
 import type { SessionMeta } from "./meta.ts"
 import { createCallCache } from "./tools/cache.ts"
 import { readToolRows } from "./tools/raw.ts"
-import { readStamp, readUsage } from "./tools/usage.ts"
+import { readProviders, readStamp, readUsage } from "./tools/usage.ts"
 import { sessionTree } from "./tree.ts"
 
 /** Agent and depth of each session of the tree, in tree order (a parent precedes its children). */
-function unitFacts(byId: Map<string, SessionMeta>, ids: Array<string>): Array<UnitFacts> {
+function unitFacts(
+  byId: Map<string, SessionMeta>,
+  ids: Array<string>,
+  providers: Map<string, string>,
+): Array<UnitFacts> {
   const depth = new Map<string, number>([[ids[0] ?? "", 0]])
   for (const id of ids.slice(1)) {
     const parent = byId.get(id)?.parent_id ?? ""
     depth.set(id, (depth.get(parent) ?? 0) + 1)
   }
-  return ids.map((id) => ({ agent: byId.get(id)?.agent ?? "", depth: depth.get(id) ?? 0 }))
+  return ids.map((id) => ({
+    agent: byId.get(id)?.agent ?? "",
+    depth: depth.get(id) ?? 0,
+    provider: providers.get(id) ?? "",
+  }))
 }
 
 /** Every call of the tree, built on the server: grouped, with estimated and exact tokens. */
@@ -37,7 +45,7 @@ function treeCalls(
   const byId = new Map(meta.map((s) => [s.id, s]))
   const created = new Map(ids.map((id) => [id, byId.get(id)?.created ?? 0]))
   const data = { id: root, units: ids, calls: readToolRows(db, ids) }
-  return buildCalls(data, unitFacts(byId, ids), readUsage(db, ids, created))
+  return buildCalls(data, unitFacts(byId, ids, readProviders(db, ids)), readUsage(db, ids, created))
 }
 
 /**
