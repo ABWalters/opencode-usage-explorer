@@ -411,7 +411,8 @@ as `usage` does. `--api-pricing` cannot be combined with `--timeline`, and that 
 ### Requirement: Waiting inside busy time `usage.cli-session-waits`
 
 The wall split SHALL also give `waitingMs` and `mixedWaitMs`. Both are parts of busy time, so they are
-never added to the wall, and work is busy time less both. A shell call is a **waiting** call when every
+never added to the wall. Work is at least busy time less both: a mixed call's own work is inside its
+`mixedWaitMs`, so that residual is a lower bound on work, not the work itself. A shell call is a **waiting** call when every
 part of its command only sleeps, watches or polls (`sleep`, `watch`, `wait`, `gh … watch`, `gh … --watch`,
 or an `until` loop whose body waits). Its run time counts in `waitingMs`.
 
