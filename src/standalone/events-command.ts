@@ -192,7 +192,7 @@ function batchRows(
   }
   if (args.turns) {
     return buildTurns(
-      { ...inputs, messages },
+      { ...inputs, messages, window: { from: range.from, to: range.to } },
       { model: args.model, variant: args.variant, changed: args.changed },
     )
   }
@@ -252,6 +252,7 @@ export async function executeEvents(
   now = Date.now(),
   env: Record<string, string | undefined> = process.env,
   sink?: (chunk: string) => void,
+  stderr?: (text: string) => void,
 ): Promise<{ stdout: string; exitCode: number }> {
   const parsed = parseEventsArgs(args)
   const { config, store } = openCommandStore(parsed, now, env)
@@ -262,12 +263,24 @@ export async function executeEvents(
       const period = storePeriod(parsed.period, firstCreated(store), now)
       const plan = planEvents(store, parsed, period)
       write(`${JSON.stringify(headerOf(parsed, plan))}\n`)
+      let printed = 0
       for (let start = 0; start < plan.trees.length; start += TREES_PER_BATCH) {
         const batch = plan.trees.slice(start, start + TREES_PER_BATCH)
         const rows = batchRows(store, config.path, parsed, plan, batch)
+        printed += rows.length
         if (rows.length > 0) {
           write(`${rows.map((row) => JSON.stringify(row)).join("\n")}\n`)
         }
+      }
+      // A turn filter that matches nothing is not an error, but it should not look like no work.
+      if (
+        parsed.turns &&
+        printed === 0 &&
+        (parsed.model !== undefined || parsed.variant !== undefined)
+      ) {
+        stderr?.(
+          "No turn matched: --model and --variant compare a turn's primary pair (provider/model and effort).\n",
+        )
       }
     })
   } finally {

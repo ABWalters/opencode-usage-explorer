@@ -32,6 +32,8 @@ export type Assistant = {
   variant?: string
   /** When the first token arrived; omitted when not given, as OpenCode omits it sometimes. */
   firstToken?: number
+  /** The message's finish reason; `stop` when not given. */
+  finish?: string
   content?: Array<unknown>
 }
 
@@ -49,7 +51,7 @@ export function assistant(db: Database, session: string, seq: number, opts: Assi
       ...(opts.variant === undefined ? {} : { variant: opts.variant }),
     },
     agent: opts.agent ?? "build",
-    finish: "stop",
+    finish: opts.finish ?? "stop",
     cost: opts.cost,
     tokens: {
       input: opts.input,

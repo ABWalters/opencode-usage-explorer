@@ -74,6 +74,10 @@ export function parseEventsArgs(args: Array<string>): EventsArgs {
   if (!turns && turnOnly.length > 0) {
     throw new UsageArgumentError(`${turnOnly[0]} filters turns: add --turns.`)
   }
+  const model = text(flags, "--model")
+  if (model !== undefined && !model.includes("/")) {
+    throw new UsageArgumentError("--model needs provider/model, for example anthropic/opus.")
+  }
   return {
     ...reportOptions(flags, false),
     session: text(flags, "--session"),
@@ -81,7 +85,7 @@ export function parseEventsArgs(args: Array<string>): EventsArgs {
     agent: text(flags, "--agent"),
     text: full ? "full" : flags.has("--text") ? "clipped" : "off",
     turns,
-    model: text(flags, "--model"),
+    model,
     variant: text(flags, "--variant"),
     changed: flags.has("--changed"),
   }

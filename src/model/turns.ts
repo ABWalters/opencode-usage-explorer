@@ -1,26 +1,39 @@
+import { isTempDirectory } from "./temp-dirs.ts"
 import type { EventCompaction, EventRequest, EventSession, EventTool } from "./events.ts"
 import { modelKey } from "./model-key.ts"
 import { EDIT_TOOLS, SUBAGENT } from "./tools/types.ts"
 import { rootOf } from "./usage-groups.ts"
-import { checkSplit, questionSpans, toolSpans, wallSplit, workSpans } from "./tree-wall.ts"
+import {
+  isStaleCall,
+  isStaleRequest,
+  minusSpans,
+  questionSpans,
+  splitTurn,
+  toolSpans,
+  workSpans,
+} from "./tree-wall.ts"
+import type { Span } from "./tree-wall.ts"
 
 /**
- * One row per turn: a user message and the work that follows it up to the next user message of
- * the same session, with the work of the child sessions it started. OpenCode records no link from
- * an assistant message to its user message, so order decides: a message belongs to the last user
- * message before it. Times come from `tree-wall`, so overlapping work counts once.
+ * One row per turn. A turn starts at each user message, and at an automation or unlabelled notice
+ * that arrives after the session went idle. Its work runs up to the next start in the same session.
+ * A subagent notice never starts a turn. OpenCode records no link from a reply to its prompt, so
+ * a message belongs to the last start before it. A child session's work goes to the call that
+ * started it: the latest such call at or before the work's own time.
  */
 
-/** A message of a session tree that a turn is built from. Only these three types are read. */
+/** A message of a session tree that a turn is built from. */
 export type TreeMessage = {
   session: string
   message: string
-  type: "user" | "assistant" | "compaction"
+  type: "user" | "assistant" | "compaction" | "idle" | "synthetic"
   /** The position in its session, oldest first. */
   seq: number
   at: number
   /** When the first token arrived (assistant messages), or null when none was recorded. */
   firstToken: number | null
+  /** A notice's `metadata.source` (`subagent`, `shell`, …), or null when it has none. */
+  source: string | null
 }
 
 /** The model and effort of some of a turn's requests, and how many of them. */
@@ -35,29 +48,30 @@ export type TurnRow = {
   parent: null
   depth: 0
   agent: null
-  /** When the turn's work starts, within the period. */
+  /** When the turn's work starts, or when its start message came if it has no work. */
   at: string
-  /** The user message that starts the turn; null for work no user message started. */
+  /** The user message that starts the turn; null for an automation or unlabelled notice. */
   requestId: string | null
-  /** The model and effort of the most requests, the turn's primary; null when it has none. */
+  /** The primary model and effort: those of the root session's requests the most. Null if none. */
   model: string | null
   variant: string | null
-  /** Every model and effort the turn used, most requests first. */
+  /** Every model and effort the turn used, root and child requests, most requests first. */
   models: Array<TurnModel>
+  /** Usable requests of the turn, child sessions included. */
   requests: number
-  /** Child sessions whose work is in the turn. */
+  /** Child sessions with work in the turn. */
   childSessions: number
   /** Shell calls that run a check, such as a test or a typecheck. */
   checks: number
-  /** Successful edit, write and patch calls, in the turn and its children. */
+  /** Successful edit, write and patch calls outside temp and scratch paths. */
   edits: number
   filesChanged: boolean
   wallMs: number
-  /** Busy time with no tool call running: the model, and gaps between calls. */
+  /** Busy time with no tool call of its own session running, in any session's generation. */
   modelMs: number
   checkMs: number
   otherToolMs: number
-  /** Time the turn waited for the user (a question), outside busy time. */
+  /** Time a question held the turn, outside busy time. */
   waitingUserMs: number
   /** Wall time that is neither busy nor waiting. */
   idleMs: number
@@ -65,23 +79,29 @@ export type TurnRow = {
 
 type TurnInputs = {
   sessions: Array<EventSession>
-  /** User, assistant and compaction messages of the trees, in any order. */
+  /** User, assistant, compaction, idle and synthetic messages of the trees, in any order. */
   messages: Array<TreeMessage>
   requests: Array<EventRequest>
   compactions: Array<EventCompaction>
   tools: Array<EventTool>
+  /** The period: a turn with no work is listed only when its start falls inside it. */
+  window: { from: number; to: number }
 }
 
 /** The turn filters: the primary model, the primary effort, and only turns that changed files. */
 type TurnFilter = { model?: string; variant?: string; changed?: boolean }
 
-/** The turn a message or a session belongs to: its key, and the user message that starts it. */
-type Turn = { key: string; user: string | null }
+/** A turn: its key, the user message (or null) that starts it, when it started and its root. */
+type Turn = { key: string; user: string | null; at: number; root: string }
 
 /** A guard against a cycle of spawned sessions; no real tree comes near it. */
 const MAX_NESTING = 32
 
-/** Which turn each root message belongs to, and where each child session's work goes. */
+/** Automation and unlabelled notices start a turn; a subagent's notice joins the turn it is in. */
+const startsTurn = (message: TreeMessage, idle: boolean) =>
+  message.type === "synthetic" && message.source !== "subagent" && idle
+
+/** Each turn start, the turn each root message is in, and each child's spawn calls. */
 function turnResolver(inputs: TurnInputs, parents: Map<string, string | null>) {
   const isRoot = (session: string) => (parents.get(session) ?? null) === null
   const bySession = new Map<string, Array<TreeMessage>>()
@@ -92,42 +112,74 @@ function turnResolver(inputs: TurnInputs, parents: Map<string, string | null>) {
       bySession.set(message.session, held)
     }
   }
+  const starts: Array<Turn> = []
   const messageTurn = new Map<string, Turn>()
   for (const [session, messages] of bySession) {
-    let current: Turn = { key: `session:${session}`, user: null }
+    let current: Turn = { key: `session:${session}`, user: null, at: 0, root: session }
+    let idle = false
     for (const message of [...messages].sort((a, b) => a.seq - b.seq)) {
-      if (message.type === "user") {
-        current = { key: `user:${message.message}`, user: message.message }
+      if (message.type === "user" || startsTurn(message, idle)) {
+        current = {
+          key: `${message.type === "user" ? "user" : "auto"}:${message.message}`,
+          user: message.type === "user" ? message.message : null,
+          at: message.at,
+          root: session,
+        }
+        starts.push(current)
+        idle = false
+      } else if (message.type === "idle") {
+        idle = true
+      } else if (message.type !== "synthetic") {
+        idle = false
       }
       messageTurn.set(message.message, current)
     }
   }
-  // A child session's work goes to the turn of the call that started it, at any depth.
-  const spawnOf = new Map<string, { session: string; message: string }>()
+  const spawns = new Map<string, Array<{ session: string; message: string; at: number }>>()
   for (const call of inputs.tools) {
     if (call.tool === SUBAGENT && call.child !== undefined) {
-      spawnOf.set(call.child, { session: call.session, message: call.message })
+      const held = spawns.get(call.child) ?? []
+      held.push({ session: call.session, message: call.message, at: call.at })
+      spawns.set(
+        call.child,
+        held.sort((a, b) => a.at - b.at),
+      )
     }
   }
-  const ofMessage = (session: string, message: string, depth: number): Turn => {
+  // The latest call at or before `at`; before any call, the first one.
+  const spawnFor = (child: string, at: number) => {
+    const calls = spawns.get(child)
+    let chosen = calls?.[0]
+    for (const call of calls ?? []) {
+      if (call.at <= at) {
+        chosen = call
+      }
+    }
+    return chosen
+  }
+  const ofMessage = (session: string, message: string, at: number, depth: number): Turn => {
     if (!isRoot(session)) {
-      return ofChild(session, depth)
+      return ofChild(session, at, depth)
     }
-    return messageTurn.get(message) ?? { key: `session:${session}`, user: null }
+    return (
+      messageTurn.get(message) ?? { key: `session:${session}`, user: null, at: 0, root: session }
+    )
   }
-  const ofChild = (session: string, depth: number): Turn => {
-    const spawn = spawnOf.get(session)
+  const ofChild = (session: string, at: number, depth: number): Turn => {
+    const spawn = spawnFor(session, at)
     if (spawn === undefined || depth >= MAX_NESTING) {
-      return { key: `child:${session}`, user: null }
+      return { key: `child:${session}`, user: null, at: 0, root: rootOf(session, parents) }
     }
-    return ofMessage(spawn.session, spawn.message, depth + 1)
+    return ofMessage(spawn.session, spawn.message, spawn.at, depth + 1)
   }
-  return (session: string, message: string) => ofMessage(session, message, 0)
+  return {
+    starts,
+    turnOf: (session: string, message: string, at: number) => ofMessage(session, message, at, 0),
+  }
 }
 
 type Group = {
   turn: Turn
-  root: string
   requests: Array<EventRequest>
   compactions: Array<EventCompaction>
   tools: Array<EventTool>
@@ -151,40 +203,67 @@ function modelsOf(requests: Array<EventRequest>): Array<TurnModel> {
   return [...counts.values()].sort((a, b) => b.requests - a.requests)
 }
 
+/** A finished call's span, or null when it never finished. */
+const spanOf = (call: EventTool): Span | null =>
+  call.ms === null ? null : { start: call.at, end: call.at + call.ms }
+
+/** A notice or an edit path in a temp directory or a `scratch` folder is not a change to keep. */
+const isScratch = (path: string | undefined) =>
+  path !== undefined && (isTempDirectory(path) || /(^|\/)scratch\//.test(path))
+
 /** One turn's row, with the time it starts (for ordering). */
 function rowOf(group: Group, parents: Map<string, string | null>) {
   const calls = group.tools.map((call) => ({ tool: call.tool, at: call.at, ms: call.ms }))
-  const checkCalls = group.tools.filter((call) => Boolean(call.check))
   const work = workSpans(
     group.requests.map((request) => ({ at: request.started, ended: request.ended })),
     group.compactions.map((c) => ({ kind: "compaction", at: c.created, ended: c.ended })),
     calls,
   )
-  const tools = toolSpans(calls)
   const waits = questionSpans(calls)
-  const split = wallSplit({ work, tools, waits })
-  const parts = checkSplit({
+  const checkCalls = group.tools.filter((call) => Boolean(call.check))
+  // Each session generates on its own timeline: its own tool calls take time from its requests only.
+  const models: Array<Span> = []
+  for (const session of group.sessions) {
+    const windows: Array<Span> = [
+      ...group.requests
+        .filter((r) => r.session === session)
+        .map((r) => ({ start: r.started, end: r.ended })),
+      ...group.compactions
+        .filter((c) => c.session === session)
+        .map((c) => ({ start: c.created, end: c.ended })),
+    ]
+    const own = group.tools.flatMap((call) => {
+      const span = call.session === session ? spanOf(call) : null
+      return span === null ? [] : [span]
+    })
+    models.push(...minusSpans(windows, own))
+  }
+  const split = splitTurn({
     work,
-    tools,
+    waits,
+    models,
     checks: toolSpans(checkCalls.map((call) => ({ tool: call.tool, at: call.at, ms: call.ms }))),
   })
-  // With no span at all, the turn starts at its first item, not at zero.
-  const firstAt = Math.min(
-    ...group.requests.map((request) => request.started),
+  // With no span at all, the turn starts at its start message, or at its first item when unowned.
+  const firstItem = Math.min(
+    ...group.requests.map((r) => r.started),
     ...group.compactions.map((c) => c.created),
     ...group.tools.map((call) => call.at),
   )
-  const startedAt = work.length + waits.length > 0 ? split.startedAt : firstAt
-  const edits = group.tools.filter((call) => EDIT_TOOLS.has(call.tool) && call.status === "ok")
-  const models = modelsOf(group.requests)
-  const primary = models[0]
+  const startedAt = work.length + waits.length > 0 ? split.startedAt : group.turn.at || firstItem
+  const edits = group.tools.filter(
+    (call) => EDIT_TOOLS.has(call.tool) && call.status === "ok" && !isScratch(call.path),
+  )
+  // The primary model and effort come from the root session's own requests.
+  const rootRequests = group.requests.filter((r) => r.session === group.turn.root)
+  const primary = modelsOf(rootRequests)[0]
   const childSessions = [...group.sessions].filter((s) => (parents.get(s) ?? null) !== null)
   return {
     startedAt,
     row: {
       type: "turn",
-      session: group.root,
-      root: group.root,
+      session: group.turn.root,
+      root: group.turn.root,
       parent: null,
       depth: 0,
       agent: null,
@@ -192,7 +271,7 @@ function rowOf(group: Group, parents: Map<string, string | null>) {
       requestId: group.turn.user,
       model: primary?.model ?? null,
       variant: primary?.variant ?? null,
-      models,
+      models: modelsOf(group.requests),
       requests: group.requests.length,
       childSessions: childSessions.length,
       checks: checkCalls.length,
@@ -200,8 +279,8 @@ function rowOf(group: Group, parents: Map<string, string | null>) {
       filesChanged: edits.length > 0,
       wallMs: split.wallMs,
       modelMs: split.modelMs,
-      checkMs: parts.checkMs,
-      otherToolMs: parts.otherToolMs,
+      checkMs: split.checkMs,
+      otherToolMs: split.otherToolMs,
       waitingUserMs: split.waitingUserMs,
       idleMs: split.idleMs,
     } satisfies TurnRow,
@@ -211,39 +290,63 @@ function rowOf(group: Group, parents: Map<string, string | null>) {
 /** The turn rows of the inputs, oldest first, keeping those the filter wants. */
 export function buildTurns(inputs: TurnInputs, filter: TurnFilter = {}): Array<TurnRow> {
   const parents = new Map(inputs.sessions.map((session) => [session.id, session.parentId]))
-  const turnOf = turnResolver(inputs, parents)
+  const resolver = turnResolver(inputs, parents)
   const groups = new Map<string, Group>()
-  const groupFor = (session: string, message: string) => {
-    const turn = turnOf(session, message)
+  const groupOf = (turn: Turn) => {
     let group = groups.get(turn.key)
     if (group === undefined) {
-      group = {
-        turn,
-        root: rootOf(session, parents),
-        requests: [],
-        compactions: [],
-        tools: [],
-        sessions: new Set(),
-      }
+      group = { turn, requests: [], compactions: [], tools: [], sessions: new Set() }
       groups.set(turn.key, group)
     }
-    group.sessions.add(session)
     return group
   }
-  for (const request of inputs.requests) {
-    groupFor(request.session, request.message).requests.push(request)
+  for (const start of resolver.starts) {
+    groupOf(start)
+  }
+  // Requests and calls the session reports leave out as stale: a run that is over two hours and
+  // ended in error, or a call of that length that did not end ok, is left out of every figure.
+  const requests = inputs.requests.filter(
+    (r) =>
+      !isStaleRequest({
+        ms: r.ended - r.started,
+        tokens:
+          r.types.input +
+          r.types.output +
+          r.types.reasoning +
+          r.types.cacheRead +
+          r.types.cacheWrite,
+        finish: r.finish,
+      }),
+  )
+  const tools = inputs.tools.filter(
+    (call) => !isStaleCall({ ms: call.ms ?? 0, status: call.status, exit: call.exit }),
+  )
+  const add = (session: string, message: string, at: number, into: (group: Group) => void) => {
+    const turn = resolver.turnOf(session, message, at)
+    const group = groupOf(turn)
+    group.sessions.add(session)
+    into(group)
+  }
+  for (const request of requests) {
+    add(request.session, request.message, request.started, (g) => g.requests.push(request))
   }
   for (const compaction of inputs.compactions) {
-    groupFor(compaction.session, compaction.message).compactions.push(compaction)
+    add(compaction.session, compaction.message, compaction.created, (g) =>
+      g.compactions.push(compaction),
+    )
   }
-  for (const call of inputs.tools) {
-    groupFor(call.session, call.message).tools.push(call)
+  for (const call of tools) {
+    add(call.session, call.message, call.at, (g) => g.tools.push(call))
   }
+  const [from, to] = [inputs.window.from, inputs.window.to]
   return [...groups.values()]
-    .map((group) => rowOf(group, parents))
+    .flatMap((group) => {
+      const hasWork = group.requests.length + group.compactions.length + group.tools.length > 0
+      const inPeriod = group.turn.at >= from && group.turn.at <= to
+      return hasWork || inPeriod ? [rowOf(group, parents)] : []
+    })
     .sort((a, b) => a.startedAt - b.startedAt)
-    .map((entry) => entry.row)
-    .filter((row) => wanted(row, filter))
+    .flatMap((entry) => (wanted(entry.row, filter) ? [entry.row] : []))
 }
 
 const wanted = (row: TurnRow, filter: TurnFilter) =>

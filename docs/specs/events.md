@@ -251,15 +251,21 @@ the fork's own user or assistant rows, and they SHALL NOT count as its tool call
 
 ### Requirement: One row per user message `events.turns`
 
-`events --turns` SHALL print one `turn` row per user message in place of the event rows. A turn is a
-user message and the work that follows it in its session, up to the next user message of that
-session. A `synthetic` or `system` notice does not start a turn. OpenCode records no link from an
-assistant message to its user message, so a message belongs to the last user message before it, in
-the session's own order. Work before a session's first user message is a turn with `requestId` null.
+`events --turns` SHALL print one `turn` row per user message in place of the event rows, including a
+user message whose reply failed without tokens (that row has no work). A turn runs from its start to
+the next start in the same session. A user message SHALL start a turn, also one sent while a run is
+going (a steering message), which splits that run. OpenCode records no link from an assistant message
+to its user message, so a message belongs to the last start before it, in the session's own order.
+Work before a session's first start is a turn with `requestId` null.
 
 A child session's work (requests, tool calls and compactions) belongs to the turn of the subagent call
-that started it, at any depth. A child whose starting call falls before the period is a turn of its
-own, with `requestId` null.
+that started it, at any depth. When a child was started more than once (a resume), each piece of its
+work goes to the latest call at or before the piece's own time; before its first call, the first call.
+A child whose starting call falls before the period is a turn of its own, with `requestId` null.
+
+The turn's primary `model` and `variant` come from the root session's own requests only; child requests are not chosen as primary but still count in `models`, `requests` and
+`childSessions`. The same stale-request and stale-call filters as the session reports apply, so a
+request or call that the session reports leave out counts for nothing here either.
 
 A turn row carries `type` `turn`, `session` and `root` (the root session of the tree), `parent` null,
 `depth` 0, `agent` null, `at` (when the turn's work starts, within the period), `requestId` (the user
@@ -282,12 +288,14 @@ the time of `events.turn-time`.
 Each turn row SHALL split its wall time into `modelMs`, `checkMs`, `otherToolMs`, `waitingUserMs` and
 `idleMs`, and these SHALL add up to `wallMs`. `wallMs` runs from the turn's first work to its last
 end within the period. Busy time is the union of its requests, compactions and finished tool calls,
-with questions left out. `modelMs` is busy time that no tool call covers. `checkMs` is busy time in
-check calls, and `otherToolMs` is the rest of busy time in tool calls. `waitingUserMs` is the time a
-question holds the turn, outside busy time, and `idleMs` is the wall time that is neither busy nor
-waiting. Work is counted once where it overlaps, so parallel calls and a child running beside its
-parent add no double time. A subagent call is not a tool call here: the child's requests carry that
-time, and they count as model time. The rules are those of the session wall split (`tree-wall`).
+with questions left out. Model time is generation: each session's request windows minus that session's
+own tool calls, unioned over the turn's sessions. So a tool call in one session does not take time from
+a parallel child that is still generating. `checkMs` is busy time in check calls that no session is
+generating through, and `otherToolMs` is the rest of busy time outside generation. `waitingUserMs` is
+the time a question holds the turn, outside busy time, and `idleMs` is the wall time that is neither
+busy nor waiting. Work is counted once where it overlaps, so parallel calls and a child running beside
+its parent add no double time. A subagent call is not a tool call here: the child's own requests carry
+that time as model time, and any wait the parent spends outside its children counts as other tool time.
 
 #### Scenario: A turn that asks a question
 
@@ -311,17 +319,45 @@ the other call takes the part of its time not covered by the check.
 A fork's messages dated before the fork began are copies of its parent's. They SHALL NOT start a turn
 or count as the fork's requests, as `events.forks` leaves them out of the event rows.
 
+### Requirement: Turn starts `events.turn-starts`
+
+A user message SHALL start a turn. An automation or unlabelled `synthetic` notice SHALL start a turn only
+when it arrives after the session's idle marker, with `requestId` null; it then joins the turn that
+follows. A subagent notice SHALL NOT start a turn: it joins the turn it arrives in. A `system` notice
+SHALL NOT start a turn.
+
+#### Scenario: Notices after the session went idle
+
+- **GIVEN** a user message, an idle marker, then a subagent notice and then an automation notice, each
+  followed by a request
+- **WHEN** `events --turns` runs
+- **THEN** the subagent notice adds no row, and the automation notice starts a row with `requestId` null
+
+### Requirement: Parallel children keep their generation `events.turn-parallel-models`
+
+A child's test SHALL NOT take model time from a parallel child that is generating in the same turn. The
+turn's `modelMs` SHALL count each moment of generation once, across all its sessions, and `otherToolMs`
+SHALL hold the parent's wait that no child request covers.
+
 ### Requirement: Turn filters `events.turn-filters`
 
 `--changed` SHALL keep only turns with `filesChanged` true. `--model` (`provider/model`) and
 `--variant` SHALL keep only turns whose primary `model` and `variant` match. The period, `--session`
-and `--no-sync` apply as they do to event rows.
+and `--no-sync` apply as they do to event rows. A turn's `edits` and `filesChanged` SHALL NOT count
+writes to a temp directory or to a `scratch/` folder. `--changed` sees only edit, write and patch
+calls; a file changed by a shell command is not seen.
+
+### Requirement: Filters that match nothing `events.turn-filters-empty`
+
+A turn filter that matches no turn SHALL print no turn row and SHALL print a note on stderr saying no
+turn matched. It SHALL NOT exit with an error.
 
 ### Requirement: Turn flags are checked `events.turn-args`
 
 `--turns` SHALL NOT be combined with `--type`, `--agent`, `--text` or `--full-text`; each exits 2. The
 flags `--model`, `--variant` and `--changed` SHALL need `--turns`, since they only filter turns; without
-it they exit 2.
+it they exit 2. `--model` SHALL be `provider/model`; a value without a `/` exits 2 rather than matching
+nothing.
 
 ### Requirement: Readers follow the types asked for `events.readers`
 
@@ -357,9 +393,12 @@ the exit code before it trusts the rows.
 - Turns link messages by their order in each session, because OpenCode records no link from a reply
   to its prompt. A turn that starts before the period shows only its in-period work, and its `at` is
   the first in-period work, not the prompt.
-- A turn's primary model and effort are those of its most requests, child requests included. The
-  other pairs it used are in `models`, so a comparison of models at one effort can filter on the
-  primary pair and still see the mix.
-- At the turn level, busy time with no tool call running counts as model time, including the gaps
-  between a turn's calls, as the session reports do. Time that a turn spends on a child session is
-  model time too, since the child's requests carry it.
+- A turn's primary model and effort are those of its most requests in the root session only. Child
+  requests never choose them. Every pair the turn used, the primary one included, is in `models`.
+- Filtering on the primary pair compares turns by their root session's model. Turns whose work
+  ran mostly in children are judged by the root model, so read `models` for the full mix.
+- Between a turn's own calls, busy time counts as model time, as in the session reports. Within a
+  session, a gap with no call and no request is idle, not model time.
+- Fan-out turns: model time counts each moment once across sessions. When children generate at the
+  same time, `modelMs` is lower than the sum of their request times, and it never exceeds `wallMs`.
+- A subagent call that is not covered by any child's request is other tool time.
