@@ -1,11 +1,24 @@
 import { buildEvents } from "../model/events.ts"
-import type { EventRow, EventSession, EventTool, EventType, TextMode } from "../model/events.ts"
+import type {
+  EventRequest,
+  EventRow,
+  EventSession,
+  EventTool,
+  EventType,
+  TextMode,
+} from "../model/events.ts"
+import { buildTurns } from "../model/turns.ts"
+import type { TurnRow } from "../model/turns.ts"
 import { rootOf } from "../model/usage-groups.ts"
 import { sessionTree } from "../server/db/readers/tree.ts"
 import type { SessionToolCall } from "../server/db/readers/tool-time.ts"
 import { firstCreated } from "../server/db/store/query.ts"
 import type { Window } from "../server/db/store/query.ts"
-import { eventCompactions, eventRequests } from "../server/db/store/events-query.ts"
+import {
+  eventCompactions,
+  eventRequests,
+  eventTimedRequests,
+} from "../server/db/store/events-query.ts"
 import {
   excludedTempSessions,
   sessionRows,
@@ -19,6 +32,7 @@ import type { EventsArgs } from "./events-args.ts"
 import {
   liveEventTexts,
   liveToolCalls,
+  liveTreeMessages,
   openCommandStore,
   inSnapshot,
   storePeriod,
@@ -51,6 +65,12 @@ const CLIP_TEXT_MAX = 300
  * bounds the memory a run holds; batches are printed in tree order as they finish.
  */
 const TREES_PER_BATCH = 10
+
+/**
+ * The end of time for turn reads. A turn is listed by its prompt, so its work counts whole, even
+ * the work after the period's end: nothing is read only up to `to`.
+ */
+const OPEN_END = Number.MAX_SAFE_INTEGER
 
 /** What the command plans before it reads any event: the period, the trees, and the header facts. */
 type Plan = {
@@ -91,7 +111,10 @@ function planEvents(
   period: ResolvedPeriod,
 ): Plan {
   const window: Window = { from: period.from, to: period.to, excludeTemp: !args.includeTemp }
-  const { members: all, rows } = membersOf(store, args, window)
+  // Turn trees are planned up to the end of time: a prompt near the period's end may have its
+  // reply after it.
+  const planned: Window = { ...window, to: args.turns ? OPEN_END : window.to }
+  const { members: all, rows } = membersOf(store, args, planned)
   // Sessions in temp directories are left out unless asked for, as every count report leaves them out.
   // A session named with --session is read with its tree, even when it runs in a temp directory.
   const namedTemp = args.session !== undefined
@@ -148,8 +171,9 @@ function toolOf(call: SessionToolCall): EventTool {
 }
 
 /**
- * The rows of one batch of trees. Only the readers the requested types need run: edits and checks
- * depend on the tool calls, so a request for either reads them too.
+ * The rows of one batch of trees: event rows, or turn rows with `--turns`. Only the readers the
+ * requested types need run. Edits, checks and request timing depend on the tool calls, so a
+ * request for any of them reads the calls too; a turn needs the calls and every message of its tree.
  */
 function batchRows(
   store: Parameters<typeof sessionRows>[0],
@@ -157,41 +181,70 @@ function batchRows(
   args: EventsArgs,
   plan: Plan,
   batch: Array<Array<string>>,
-): Array<EventRow> {
+): Array<EventRow | TurnRow> {
   const ids = batch.flat()
   const range = { from: plan.period.from, to: plan.period.to }
-  const window: Window = { ...range, excludeTemp: false }
+  // Turns read their work from the period's start to the end of time; rows and events use the period.
+  const reads = args.turns ? { from: plan.period.from, to: OPEN_END } : range
+  const window: Window = { ...reads, excludeTemp: false }
   const wants = (...types: Array<EventType>) =>
     args.types === undefined || types.some((type) => args.types?.has(type))
   const full = args.text === "full"
-  const calls = wants("tool", "edit", "subagent")
-    ? liveToolCalls(sourcePath, ids, range, {
-        detail: true,
-        readMax: full ? null : args.text === "off" ? READ_LABEL_MIN : READ_TEXT_MAX,
-        labelMax: null,
-      })
+  const calls =
+    args.turns || wants("tool", "edit", "subagent", "request")
+      ? liveToolCalls(sourcePath, ids, reads, {
+          detail: true,
+          readMax: full ? null : args.text === "off" ? READ_LABEL_MIN : READ_TEXT_MAX,
+          labelMax: null,
+        })
+      : []
+  const messages = args.turns || wants("request") ? liveTreeMessages(sourcePath, ids) : []
+  const firstTokens = new Map(
+    messages.flatMap((m) => (m.firstToken === null ? [] : [[m.message, m.firstToken] as const])),
+  )
+  const withFirstToken = (request: EventRequest) => ({
+    ...request,
+    firstToken: firstTokens.get(request.message) ?? null,
+  })
+  // Turns time every counted request, but only the usable ones are requests for counts and models.
+  const timed = args.turns
+    ? eventTimedRequests(store, ids, window).map((request) => ({
+        ...request,
+        usable: request.usable === null ? null : withFirstToken(request.usable),
+      }))
     : []
+  const requests = args.turns ? [] : eventRequests(store, ids, window).map(withFirstToken)
+  const inputs = {
+    sessions: ids.flatMap((id) => plan.sessions.get(id) ?? []),
+    requests,
+    compactions: eventCompactions(store, ids, window),
+    tools: calls.map(toolOf),
+  }
+  if (args.turns) {
+    return buildTurns(
+      { ...inputs, requests: timed, messages, window: { from: range.from, to: range.to } },
+      { model: args.model, variant: args.variant, changed: args.changed },
+    )
+  }
   // With text off, the texts are read empty: their rows still carry the message metadata.
   const textMax = full ? null : args.text === "off" ? 0 : READ_TEXT_MAX
   const texts = wants("user", "assistant") ? liveEventTexts(sourcePath, ids, range, textMax) : []
   return buildEvents(
-    {
-      sessions: ids.flatMap((id) => plan.sessions.get(id) ?? []),
-      requests: eventRequests(store, ids, window),
-      compactions: eventCompactions(store, ids, window),
-      tools: calls.map(toolOf),
-      texts,
-    },
+    { ...inputs, texts },
     { text: args.text, textMax: CLIP_TEXT_MAX, types: args.types, agent: args.agent },
   )
 }
 
-/** The header line: the period, the text mode, the temp count and the filters, as the spec names them. */
+/**
+ * The header line: the period, the text mode, the temp count and the filters, as the spec names
+ * them. `mode` says whether the rows are events or turns.
+ */
 function headerOf(args: EventsArgs, plan: Plan) {
   const { period } = plan
   return {
     type: "header",
     schemaVersion: EVENTS_SCHEMA_VERSION,
+    mode: args.turns ? "turns" : "events",
     period: {
       from: period.fromDate,
       to: period.toDate,
@@ -206,6 +259,9 @@ function headerOf(args: EventsArgs, plan: Plan) {
       session: args.session ?? null,
       types: args.types === undefined ? null : [...args.types],
       agent: args.agent ?? null,
+      model: args.model ?? null,
+      variant: args.variant ?? null,
+      changed: args.changed ? true : null,
     },
   }
 }
@@ -226,6 +282,7 @@ export async function executeEvents(
   now = Date.now(),
   env: Record<string, string | undefined> = process.env,
   sink?: (chunk: string) => void,
+  stderr?: (text: string) => void,
 ): Promise<{ stdout: string; exitCode: number }> {
   const parsed = parseEventsArgs(args)
   const { config, store } = openCommandStore(parsed, now, env)
@@ -236,12 +293,24 @@ export async function executeEvents(
       const period = storePeriod(parsed.period, firstCreated(store), now)
       const plan = planEvents(store, parsed, period)
       write(`${JSON.stringify(headerOf(parsed, plan))}\n`)
+      let printed = 0
       for (let start = 0; start < plan.trees.length; start += TREES_PER_BATCH) {
         const batch = plan.trees.slice(start, start + TREES_PER_BATCH)
         const rows = batchRows(store, config.path, parsed, plan, batch)
+        printed += rows.length
         if (rows.length > 0) {
           write(`${rows.map((row) => JSON.stringify(row)).join("\n")}\n`)
         }
+      }
+      // A turn filter that matches nothing is not an error, but it should not look like no work.
+      if (
+        parsed.turns &&
+        printed === 0 &&
+        (parsed.model !== undefined || parsed.variant !== undefined)
+      ) {
+        stderr?.(
+          "No turn matched: --model and --variant compare a turn's primary pair (provider/model and effort).\n",
+        )
       }
     })
   } finally {

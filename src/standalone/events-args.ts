@@ -20,6 +20,10 @@ const EVENTS_FLAGS: ReadonlySet<string> = new Set([
   "--agent",
   "--text",
   "--full-text",
+  "--turns",
+  "--model",
+  "--variant",
+  "--changed",
 ])
 
 export type EventsArgs = ReportOptions & {
@@ -29,6 +33,12 @@ export type EventsArgs = ReportOptions & {
   types: ReadonlySet<EventType> | undefined
   agent: string | undefined
   text: TextMode
+  /** One row per turn (a user message and its work) instead of one row per event. */
+  turns: boolean
+  /** Turns only: the primary model (`provider/model`), the primary effort, and changed files only. */
+  model: string | undefined
+  variant: string | undefined
+  changed: boolean
 }
 
 const isEventType = (value: string): value is EventType =>
@@ -54,11 +64,29 @@ function parseTypes(value: string | undefined): ReadonlySet<EventType> | undefin
 export function parseEventsArgs(args: Array<string>): EventsArgs {
   const flags = scan(args, EVENTS_FLAGS)
   const full = flags.has("--full-text")
+  const turns = flags.has("--turns")
+  const turnOnly = ["--model", "--variant", "--changed"].filter((flag) => flags.has(flag))
+  if (turns && ["--type", "--agent", "--text", "--full-text"].some((f) => flags.has(f))) {
+    throw new UsageArgumentError(
+      "--turns gives one row per user message, so it does not take --type, --agent or text flags.",
+    )
+  }
+  if (!turns && turnOnly.length > 0) {
+    throw new UsageArgumentError(`${turnOnly[0]} filters turns: add --turns.`)
+  }
+  const model = text(flags, "--model")
+  if (model !== undefined && !model.includes("/")) {
+    throw new UsageArgumentError("--model needs provider/model, for example anthropic/opus.")
+  }
   return {
     ...reportOptions(flags, false),
     session: text(flags, "--session"),
     types: parseTypes(text(flags, "--type")),
     agent: text(flags, "--agent"),
     text: full ? "full" : flags.has("--text") ? "clipped" : "off",
+    turns,
+    model,
+    variant: text(flags, "--variant"),
+    changed: flags.has("--changed"),
   }
 }

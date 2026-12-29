@@ -85,6 +85,7 @@ export PATH="/path/to/opencode-usage-explorer:$PATH"
 ./usage-explorer drivers --tool-time --last 7d
 ./usage-explorer events --session <id> --type tool,edit --last 7d
 ./usage-explorer events --session <id> --text --type user,assistant
+./usage-explorer events --turns --last 7d --model <provider/model> --variant high
 ./usage-explorer sync --check
 ./usage-explorer serve
 ```
@@ -119,7 +120,9 @@ grouped by a keyed hash.
 request, tool call, edit, subagent call, compaction and user or final assistant turn,
 with its session tree, depth and agent. Commands, inputs, paths, errors and message text
 are left out unless `--text` (clipped) or `--full-text` is given, and they are masked
-before they print. See [the events spec](docs/specs/events.md).
+before they print. `events --turns` prints one row per user message instead: its wall time,
+split into model, check, other tool, waiting and idle time, with the primary model and effort, so
+models can be compared at one effort. See [the events spec](docs/specs/events.md).
 
 `cache` reports where a session lost its prompt cache, over any period (`--all`
 for the whole history). Each row gives the hit rate, the misses, the re-sent

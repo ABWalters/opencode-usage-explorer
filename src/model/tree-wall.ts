@@ -170,6 +170,61 @@ type WallSplit = {
 const intersectSpans = (a: Array<Span>, b: Array<Span>): Array<Span> =>
   minusSpans(a, minusSpans(a, b))
 
+/** The first start and the last end of some spans; both 0 when there are none. */
+function boundsOf(spans: Array<Span>): { startedAt: number; endedAt: number } {
+  if (spans.length === 0) {
+    return { startedAt: 0, endedAt: 0 }
+  }
+  return {
+    startedAt: Math.min(...spans.map((span) => span.start)),
+    endedAt: Math.max(...spans.map((span) => span.end)),
+  }
+}
+
+/**
+ * Splits a turn's wall time. `models` are the spans where some session generates: each session's
+ * request windows minus that session's own tool calls, unioned over the sessions. A tool call of
+ * one session therefore does not take time from another session that is generating, so parallel
+ * children keep their model time. Busy time that no model span covers is tool time; `checks` are
+ * the spans of check calls, and they take their share of it first. So model, check and other tool
+ * time add up to busy time, and busy, waiting on the user and idle add up to the wall time.
+ */
+export function splitTurn(input: {
+  work: Array<Span>
+  waits: Array<Span>
+  models: Array<Span>
+  checks: Array<Span>
+}): {
+  startedAt: number
+  wallMs: number
+  busyMs: number
+  modelMs: number
+  checkMs: number
+  otherToolMs: number
+  waitingUserMs: number
+  idleMs: number
+} {
+  const { startedAt, endedAt } = boundsOf([...input.work, ...input.waits])
+  const busy = unionOf(input.work)
+  const model = intersectSpans(busy, input.models)
+  const toolOnly = minusSpans(busy, model)
+  const busyMs = lengthOf(busy)
+  const modelMs = lengthOf(model)
+  const checkMs = lengthOf(intersectSpans(toolOnly, input.checks))
+  const waitingUserMs = lengthOf(minusSpans(input.waits, busy))
+  const wallMs = endedAt - startedAt
+  return {
+    startedAt,
+    wallMs,
+    busyMs,
+    modelMs,
+    checkMs,
+    otherToolMs: busyMs - modelMs - checkMs,
+    waitingUserMs,
+    idleMs: wallMs - busyMs - waitingUserMs,
+  }
+}
+
 /**
  * Splits the wall time of a tree over the window that holds all its work and waits. Busy time
  * splits into tool and model time, and waiting on the user and idle time are what is left of the
@@ -185,9 +240,7 @@ export function wallSplit(input: {
   waiting?: Array<Span>
   mixed?: Array<Span>
 }): WallSplit {
-  const everything = [...input.work, ...input.waits]
-  const startedAt = everything.length === 0 ? 0 : Math.min(...everything.map((span) => span.start))
-  const endedAt = everything.length === 0 ? 0 : Math.max(...everything.map((span) => span.end))
+  const { startedAt, endedAt } = boundsOf([...input.work, ...input.waits])
   const busy = unionOf(input.work)
   const busyMs = lengthOf(busy)
   const modelMs = lengthOf(minusSpans(busy, input.tools))

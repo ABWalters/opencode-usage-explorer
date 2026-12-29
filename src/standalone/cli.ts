@@ -182,7 +182,7 @@ const STORE_COMMANDS: ReadonlySet<string> = new Set([
 function storeCommand(
   command: string,
   args: Array<string>,
-  output: { stdout: (text: string) => void },
+  output: { stdout: (text: string) => void; stderr: (text: string) => void },
 ) {
   switch (command) {
     case "usage":
@@ -195,7 +195,13 @@ function storeCommand(
       return executeSession(args)
     case "events":
       // Rows are printed as each batch of trees is built, not after the whole period.
-      return executeEvents(args, Date.now(), process.env, (chunk) => output.stdout(chunk))
+      return executeEvents(
+        args,
+        Date.now(),
+        process.env,
+        (chunk) => output.stdout(chunk),
+        (text) => output.stderr(text),
+      )
     case "drivers":
       return executeDrivers(args)
     default:

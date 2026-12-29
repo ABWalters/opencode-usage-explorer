@@ -1,9 +1,10 @@
 import { UNKNOWN_AGENT } from "./agent-key.ts"
 import type { Check, CheckKind } from "./check-kind.ts"
+import { callSpansByMessage, requestTiming } from "./event-timing.ts"
 import { modelKey } from "./model-key.ts"
 import { clipLabel } from "./tools/label.ts"
 import { shellGroup } from "./tools/shell-group.ts"
-import { QUESTION, SHELL_TOOLS, SUBAGENT } from "./tools/types.ts"
+import { EDIT_TOOLS, QUESTION, SHELL_TOOLS, SUBAGENT } from "./tools/types.ts"
 import { rootOf } from "./usage-groups.ts"
 import type { TokenTypes } from "./usage-groups.ts"
 
@@ -31,7 +32,10 @@ export type TextMode = "off" | "clipped" | "full"
 /** A session of the tree and its parent, from the store. */
 export type EventSession = { id: string; parentId: string | null }
 
-/** A usable request: one assistant message with tokens and a model. */
+/**
+ * A usable request: one assistant message with tokens and a model. `variant` is the effort the
+ * message recorded, or "" when none; `firstToken` is when its first token arrived, or null.
+ */
 export type EventRequest = {
   session: string
   message: string
@@ -40,9 +44,27 @@ export type EventRequest = {
   agent: string
   provider: string
   model: string
+  variant: string
+  firstToken: number | null
   types: TokenTypes
   cost: number
   finish: string
+}
+
+/**
+ * One counted request, usable or not, that ran at some point in the window (from its start to its
+ * end). `usable` is the request as the request rows give it, or null when it has no tokens or no
+ * named model: its time still counts as work, but it is no request for counts or model choice.
+ * `tokens` is what the stale filter reads.
+ */
+export type TimedRequest = {
+  session: string
+  message: string
+  started: number
+  ended: number
+  tokens: number
+  finish: string
+  usable: EventRequest | null
 }
 
 /** A compaction, with the route that wrote its summary when the store knows it. */
@@ -153,8 +175,6 @@ const DOC_EXTENSIONS = /\.(md|mdx|markdown|txt|rst|adoc)$/i
 const docOrCode = (path: string | undefined): "code" | "doc" =>
   path !== undefined && DOC_EXTENSIONS.test(path) ? "doc" : "code"
 
-const EDIT_TOOLS: ReadonlySet<string> = new Set(["edit", "write", "patch"])
-
 /** Text of a message as a row shows it, or nothing when text is off. `chars` is its true length. */
 function textFields(text: EventText, options: EventOptions) {
   if (options.text === "off") {
@@ -196,10 +216,12 @@ export function buildEvents(inputs: EventInputs, options: EventOptions): Array<E
 
   // Requests and what each compaction followed, so a compaction can report its prompt size.
   const requests = [...inputs.requests].sort((a, b) => a.ended - b.ended)
+  const callsOf = callSpansByMessage(inputs.tools)
   for (const request of requests) {
     const tokens: TokenTypes = request.types
     push("request", request.session, request.started, UNKNOWN(request.agent), request.message, {
       model: modelKey(request.provider, request.model),
+      variant: request.variant === "" ? null : request.variant,
       tokens: {
         input: tokens.input,
         output: tokens.output,
@@ -209,6 +231,7 @@ export function buildEvents(inputs: EventInputs, options: EventOptions): Array<E
       },
       recordedUsd: request.cost,
       finish: request.finish,
+      ...requestTiming(request, callsOf.get(request.message) ?? []),
     })
   }
   for (const compaction of inputs.compactions) {
