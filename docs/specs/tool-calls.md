@@ -126,13 +126,21 @@ When a call row is opened, the system SHALL show the full command and how the ca
 
 ### Requirement: Estimated result tokens `usage.calls-token-estimate`
 
-The system SHALL estimate each call's result tokens as 0.41 per result character plus 64.
+The system SHALL estimate each call's result tokens as the tokens per character of the call's
+session provider per result character, plus 64. The ratio is the same one `context` and `drivers`
+use: 0.25 for OpenAI models, 0.41 for Anthropic and other providers (`token-ratio.ts`).
 
 #### Scenario: Estimate
 
-- **GIVEN** a call with a 1,000-character result
+- **GIVEN** a call with a 1,000-character result in an Anthropic session
 - **WHEN** its tokens are shown
 - **THEN** it reads about 474 tokens
+
+#### Scenario: Estimate on another provider
+
+- **GIVEN** a call with a 1,000-character result in an OpenAI session
+- **WHEN** its tokens are shown
+- **THEN** it reads about 314 tokens
 
 ### Requirement: Estimate marker `usage.calls-estimate-marker`
 

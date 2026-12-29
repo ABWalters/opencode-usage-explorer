@@ -95,10 +95,11 @@ describe("groupOf", () => {
 })
 
 describe("estimateTokens", () => {
-  test("0.41 per character plus 64 per call", () => {
-    expect(estimateTokens(0)).toBe(64)
-    expect(estimateTokens(1000)).toBe(474)
-    expect(estimateTokens(-5)).toBe(64)
+  test("the provider's tokens per character plus 64 per call", () => {
+    expect(estimateTokens(0, 0.41)).toBe(64)
+    expect(estimateTokens(1000, 0.41)).toBe(474)
+    expect(estimateTokens(1000, 0.25)).toBe(314)
+    expect(estimateTokens(-5, 0.41)).toBe(64)
   })
 })
 

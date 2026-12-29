@@ -1,5 +1,6 @@
 import type { ToolCallsData } from "./types.ts"
 import { estimateTokens } from "./estimate.ts"
+import { tokensPerCharOf } from "../token-ratio.ts"
 import { groupOf } from "./group.ts"
 import { isSub } from "./types.ts"
 import type { Call } from "../../wire/tools.ts"
@@ -7,8 +8,11 @@ import type { Call } from "../../wire/tools.ts"
 /** Exact usage of one session of the tree, from its own messages. */
 export type WallSpend = { tokens: number; cost: number; wall: number }
 
-/** What the call builder needs to know about a session: its agent name and depth in the tree. */
-export type UnitFacts = { agent: string; depth: number }
+/**
+ * What the call builder needs to know about a session: its agent name, its depth in the tree, and
+ * the provider of its model (empty when unknown, which uses the default ratio).
+ */
+export type UnitFacts = { agent: string; depth: number; provider: string }
 
 /** The agent name a session shows as: its own, else `main` for the root and `agent` for subagents. */
 const agentName = (u: UnitFacts) => u.agent || (u.depth === 0 ? "main" : "agent")
@@ -25,7 +29,7 @@ export function buildCalls(
   usage: Map<string, WallSpend>,
 ): Array<Call> {
   const agents = new Map(
-    data.units.map((id, i) => [id, agentName(units[i] ?? { agent: "", depth: 1 })]),
+    data.units.map((id, i) => [id, agentName(units[i] ?? { agent: "", depth: 1, provider: "" })]),
   )
   const shares = new Map<string, number>()
   for (const c of data.calls) {
@@ -43,7 +47,11 @@ export function buildCalls(
       label: c.label,
       at: c.at,
       ms: exact ? exact.wall / share : c.ms,
-      tok: exact ? exact.tokens / share : isSub(c) ? 0 : estimateTokens(c.chars),
+      tok: exact
+        ? exact.tokens / share
+        : isSub(c)
+          ? 0
+          : estimateTokens(c.chars, tokensPerCharOf(units[c.u]?.provider ?? "")),
       cost: exact ? exact.cost / share : 0,
       status: c.status,
       ...(c.exit === undefined ? {} : { exit: c.exit }),

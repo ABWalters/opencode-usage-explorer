@@ -1,5 +1,5 @@
 import { TOKENS_PER_CALL } from "../tools/estimate.ts"
-import { fitScale, promptRatioOf } from "../prompt-estimate.ts"
+import { fitScale, tokensPerCharOf } from "../token-ratio.ts"
 import type { Entry, Request } from "./types.ts"
 
 /**
@@ -8,7 +8,7 @@ import type { Entry, Request } from "./types.ts"
  * until a compaction. The part of a prompt that none of these explains is "unattributed".
  *
  * Every text part (messages, notices, skill text, what the model wrote and reasoned, tool inputs and
- * results) is priced at its provider's ratio (see `prompt-estimate.ts`). The only fixed tokens are the
+ * results) is priced at its provider's ratio (see `token-ratio.ts`). The only fixed tokens are the
  * per-call allowance of a tool input. A provider's tokenizer applies to the whole prompt, not only to
  * the messages, so the ratio is per provider for all of it.
  */
@@ -113,7 +113,7 @@ export function createContext() {
           }
         }
       }
-      const ratio = promptRatioOf(provider)
+      const ratio = tokensPerCharOf(provider)
       const tokensOf = ({ tokens, promptChars }: Live) =>
         tokens + Math.round(ratio * Math.max(0, promptChars))
       const known: Composition = new Map([[START, Math.min(start, prompt)]])

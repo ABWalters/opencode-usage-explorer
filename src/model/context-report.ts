@@ -1,4 +1,4 @@
-import { PROMPT_TOKENS_PER_CHAR, fitScale, promptRatioOf } from "./prompt-estimate.ts"
+import { DEFAULT_TOKENS_PER_CHAR, fitScale, tokensPerCharOf } from "./token-ratio.ts"
 /**
  * The starting context of each session: what the first request of a session carries before the
  * model has done anything. The prompt size is measured; the parts are estimated from the
@@ -89,7 +89,7 @@ function estimateOf(session: ContextSession, override?: number): Estimate | null
   if (session.compacted) {
     return null
   }
-  const ratio = promptRatioOf(session.provider, override)
+  const ratio = tokensPerCharOf(session.provider, override)
   const list = session.skills ? tokensOf(renderSkillList(session.skills).length, ratio) : 0
   const instructionChars = Object.values(session.partChars).reduce((sum, chars) => sum + chars, 0)
   const instruction = tokensOf(instructionChars, ratio)
@@ -298,7 +298,7 @@ export function buildContextReport(
     if (!estimate || !session.skills) {
       continue
     }
-    const ratio = promptRatioOf(session.provider, override)
+    const ratio = tokensPerCharOf(session.provider, override)
     sessionListTokens += estimate.listTokens
     for (const skill of session.skills) {
       const tokens = tokensOf(renderSkillEntry(skill).join("\n").length, ratio)
@@ -337,7 +337,7 @@ export function buildContextReport(
       perSession: unusedPerSession(sessions, unusedIds, override),
     },
     sessionListTokens,
-    ratio: override ?? PROMPT_TOKENS_PER_CHAR,
+    ratio: override ?? DEFAULT_TOKENS_PER_CHAR,
     providerRatios: override === undefined ? providerRatiosOf(sessions) : {},
   }
 }
@@ -346,7 +346,7 @@ export function buildContextReport(
 function providerRatiosOf(sessions: Array<ContextSession>): Record<string, number> {
   return Object.fromEntries(
     sessions
-      .map((s) => [s.provider, promptRatioOf(s.provider)] as const)
+      .map((s) => [s.provider, tokensPerCharOf(s.provider)] as const)
       .sort(([a], [b]) => (a < b ? -1 : 1)),
   )
 }
@@ -364,7 +364,7 @@ function unusedPerSession(
     if (estimateOf(session, override) === null) {
       return []
     }
-    const ratio = promptRatioOf(session.provider, override)
+    const ratio = tokensPerCharOf(session.provider, override)
     const entries = session.skills ?? []
     const tokens = entries
       .filter((skill) => unusedIds.has(skill.id))

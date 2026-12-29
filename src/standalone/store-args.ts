@@ -184,7 +184,7 @@ export function parseContextArgs(args: Array<string>): ContextArgs {
 
 /**
  * Tokens per character from 0.05 to 1, or undefined when the flag is absent: each provider then
- * uses its own ratio (see `PROMPT_TOKENS_PER_CHAR_BY_PROVIDER`).
+ * uses its own ratio (see `TOKENS_PER_CHAR_BY_PROVIDER`).
  */
 function tokensPerChar(value: string | undefined): number | undefined {
   if (value === undefined) {
